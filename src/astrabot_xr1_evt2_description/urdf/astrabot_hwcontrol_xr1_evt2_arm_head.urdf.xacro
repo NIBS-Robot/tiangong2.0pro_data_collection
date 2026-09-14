@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="astra_robot">
+  
+  <!-- Import rmbot robot macro -->
+  <xacro:include filename="$(find astrabot_xr1_evt2_description)/urdf/astrabot_xr1_evt2_description.urdf"/>
+  
+  <!-- Import rmbot ros2_control description -->
+  <xacro:include filename="$(find astrabot_xr1_evt2_description)/ros2_control/astrabot_hwcontrol_xr1_arm_head.ros2_control.xacro" />
+
+  <xacro:astrabot_body_v1_ros2_control
+    name="AstraBodyHW" />
+
+  <xacro:astrabot_neck_v1_ros2_control
+    name="AstraNeckHW" />
+
+</robot>

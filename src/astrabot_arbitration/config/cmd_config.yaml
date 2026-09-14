@@ -1,0 +1,57 @@
+# ctrl_mode:
+#   MotionLess = 0,
+#   PassiveMotion = 1,
+#   QuickFollow = 2,
+#   SlowFollow = 3,
+#   FollowPoint = 4
+
+# config: 0- disable config
+#         1- enable config
+
+human_interv:
+    left_arm_mode: 2
+    right_arm_mode: 2
+    trunk_mode: 0
+    chassis_mode: 0
+    delay_time: 0.5
+
+    left_arm_config: 0
+    right_arm_config: 0
+    trunk_config: 0
+    chassis_config: 0
+
+remote_operation:
+    left_arm_mode: 2
+    right_arm_mode: 2
+    trunk_mode: 2
+    chassis_mode: 2
+    delay_time: 2.0
+
+    left_arm_config: 0
+    right_arm_config: 0
+    trunk_config: 0
+    chassis_config: 0
+
+automated_ctrl:
+    left_arm_mode: 3
+    right_arm_mode: 3
+    trunk_mode: 0
+    chassis_mode: 0
+    delay_time: 5.0
+
+    left_arm_config: 1
+    right_arm_config: 1
+    trunk_config: 1
+    chassis_config: 1
+
+policy_ctrl:
+    left_arm_mode: 2
+    right_arm_mode: 2
+    trunk_mode: 0
+    chassis_mode: 0
+    delay_time: 2.0
+
+    left_arm_config: 1
+    right_arm_config: 1
+    trunk_config: 1
+    chassis_config: 1

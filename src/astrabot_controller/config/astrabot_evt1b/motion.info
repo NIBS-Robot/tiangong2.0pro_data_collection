@@ -1,0 +1,245 @@
+list
+{
+  [0] 10
+  [1] 11
+  [2] 12
+  [3] 13
+  [4] 20
+  [5] 21
+  [6] 22
+  [7] 23
+  [8] 30
+  [9] 31
+  [10] 32
+  [11] 33
+  [12] 40
+  [13] 41
+  [14] 42
+  [15] 43
+}
+10
+{
+   chain_names
+   {
+     [0]     left_arm
+   }
+   control_mode 1
+   {
+     [0]     0
+   }
+   follow_target
+   {
+   }
+}
+11
+{
+   chain_names
+   {
+     [0]     left_arm
+   }
+   control_mode 1
+   {
+     [0]     1
+   }
+   follow_target
+   {
+   }
+}
+12
+{
+   chain_names
+   {
+     [0]     left_arm
+   }
+   control_mode 1
+   {
+     [0]     2
+   }
+   follow_target
+   {
+   }
+}
+13
+{
+   chain_names
+   {
+     [0]     left_arm
+   }
+   control_mode 1
+   {
+     [0]     3
+   }
+   follow_target
+   {
+   }
+}
+20
+{
+   chain_names
+   {
+     [0]     right_arm
+   }
+   control_mode
+   {
+     [0]     0
+   }
+   follow_target
+   {
+   }
+}
+21
+{
+   chain_names
+   {
+     [0]     right_arm
+   }
+   control_mode
+   {
+     [0]     1
+   }
+   follow_target
+   {
+   }
+}
+22
+{
+   chain_names
+   {
+     [0]     right_arm
+   }
+   control_mode
+   {
+     [0]     2
+   }
+   follow_target
+   {
+   }
+}
+23
+{
+   chain_names
+   {
+     [0]     right_arm
+   }
+   control_mode
+   {
+     [0]     3
+   }
+   follow_target
+   {
+   }
+}
+30
+{
+   chain_names
+   {
+     [0]     trunk
+   }
+   control_mode
+   {
+     [0]     0
+   }
+   follow_target
+   {
+   }
+}
+31
+{
+   chain_names
+   {
+     [0]     trunk
+   }
+   control_mode
+   {
+     [0]     1
+   }
+   follow_target
+   {
+   }
+}
+32
+{
+   chain_names
+   {
+     [0]     trunk
+   }
+   control_mode
+   {
+     [0]     2
+   }
+   follow_target
+   {
+   }
+}
+33
+{
+   chain_names
+   {
+     [0]     trunk
+   }
+   control_mode
+   {
+     [0]     3
+   }
+   follow_target
+   {
+   }
+}
+
+40
+{
+   chain_names
+   {
+     [0]     chassis
+   }
+   control_mode
+   {
+     [0]     0
+   }
+   follow_target
+   {
+   }
+}
+
+41
+{
+   chain_names
+   {
+     [0]     chassis
+   }
+   control_mode
+   {
+     [0]     1
+   }
+   follow_target
+   {
+   }
+}
+42
+{
+   chain_names
+   {
+     [0]     chassis
+   }
+   control_mode
+   {
+     [0]     2
+   }
+   follow_target
+   {
+   }
+}
+43
+{
+   chain_names
+   {
+     [0]     chassis
+   }
+   control_mode
+   {
+     [0]     3
+   }
+   follow_target
+   {
+   }
+}

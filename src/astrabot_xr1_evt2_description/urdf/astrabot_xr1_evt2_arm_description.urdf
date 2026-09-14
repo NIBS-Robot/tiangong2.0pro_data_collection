@@ -1,0 +1,2084 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- This URDF was automatically created by SolidWorks to URDF Exporter! Originally created by Stephen Brawner (brawner@gmail.com) 
+     Commit Version: 1.6.1-13-g25da24a-dirty-VDu  Build Version: 1.6.9526.22783
+     For more information, please see http://wiki.ros.org/sw_urdf_exporter -->
+<robot
+  name="astrabot_xr1_evt2_description">
+  <link
+    name="base_link">
+    <inertial>
+      <origin
+        xyz="0.00541355268197885 -0.0049620988295167 0.227427570620899"
+        rpy="0 0 0" />
+      <mass
+        value="8.90187082061937" />
+      <inertia
+        ixx="0.185028555663687"
+        ixy="0.000237123158744151"
+        ixz="-0.00679538846403577"
+        iyy="0.135691239177007"
+        iyz="-0.000144433678792982"
+        izz="0.176265172157597" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/base_link.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/base_link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <link
+    name="platform_link">
+    <inertial>
+      <origin
+        xyz="0.0967958436584757 -1.03656729407153E-05 0.00258859574777837"
+        rpy="0 0 0" />
+      <mass
+        value="0.433083772476252" />
+      <inertia
+        ixx="0.00490819543251029"
+        ixy="-4.36471250146951E-07"
+        ixz="-4.67517260560466E-06"
+        iyy="0.00266657794510745"
+        iyz="-3.56463140273408E-08"
+        izz="0.00749274624023712" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/platform_link.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/platform_link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="platform_joint"
+    type="fixed">
+    <origin
+      xyz="0 0 0.44164"
+      rpy="0 0 0" />
+    <parent
+      link="base_link" />
+    <child
+      link="platform_link" />
+    <axis
+      xyz="0 0 0" />
+    <limit
+      lower="-3"
+      upper="3"
+      effort="3"
+      velocity="3" />
+  </joint>
+  <link
+    name="head_yaw_link">
+    <inertial>
+      <origin
+        xyz="-0.0314687047430209 0.0102300462458394 0.0330502890915235"
+        rpy="0 0 0" />
+      <mass
+        value="0.535004443878704" />
+      <inertia
+        ixx="0.00186788408705899"
+        ixy="-8.55750038992416E-06"
+        ixz="1.96272646724526E-06"
+        iyy="0.00103174252311272"
+        iyz="3.86497252121106E-06"
+        izz="0.00170325198055715" />
+    </inertial>
+  </link>
+  <joint
+    name="head_yaw_joint"
+    type="fixed">
+    <origin
+      xyz="-0.04024 0 0.76076"
+      rpy="0 0 0" />
+    <parent
+      link="platform_link" />
+    <child
+      link="head_yaw_link" />
+    <axis
+      xyz="0 0 -1" />
+    <limit
+      lower="-3.1"
+      upper="3.1"
+      effort="3.1"
+      velocity="3.1" />
+  </joint>
+  <link
+    name="head_pitch_link">
+    <inertial>
+      <origin
+        xyz="-0.0314687047430209 0.0102300462458394 0.0330502890915235"
+        rpy="0 0 0" />
+      <mass
+        value="0.535004443878704" />
+      <inertia
+        ixx="0.00186788408705899"
+        ixy="-8.55750038992416E-06"
+        ixz="1.96272646724526E-06"
+        iyy="0.00103174252311272"
+        iyz="3.86497252121106E-06"
+        izz="0.00170325198055715" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/head_link.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/head_link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="head_pitch_joint"
+    type="fixed">
+    <origin
+      xyz="0 0 0"
+      rpy="0 0 0" />
+    <parent
+      link="head_yaw_link" />
+    <child
+      link="head_pitch_link" />
+    <axis
+      xyz="0 1 0" />
+    <limit
+      lower="-3.1"
+      upper="3.1"
+      effort="3.1"
+      velocity="3.1" />
+  </joint>
+  <link
+    name="zed_camera_link">
+    <inertial>
+      <origin
+        xyz="-0.0183644948000624 6.78208826122295E-05 -0.000760583822878469"
+        rpy="0 0 0" />
+      <mass
+        value="0.156276931134784" />
+      <inertia
+        ixx="0.000494250060852809"
+        ixy="1.51214628867513E-07"
+        ixz="1.80084980212618E-06"
+        iyy="0.000118362481091129"
+        iyz="1.1205149063762E-07"
+        izz="0.000522831281791631" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/zed_camera_link.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/zed_camera_link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="zed_camera_joint"
+    type="fixed">
+    <origin
+      xyz="0.08943 -0.0014533 0.14056"
+      rpy="0 0.087304 -0.016357" />
+    <parent
+      link="head_pitch_link" />
+    <child
+      link="zed_camera_link" />
+    <axis
+      xyz="0 1 0" />
+    <limit
+      lower="-3.1"
+      upper="3.1"
+      effort="3.1"
+      velocity="3.1" />
+  </joint>
+  <link
+    name="left_arm_1_link">
+    <inertial>
+      <origin
+        xyz="0.00121242416896317 -0.00206044109345338 0.0653573850910944"
+        rpy="0 0 0" />
+      <mass
+        value="0.13628366931294" />
+      <inertia
+        ixx="0.000373737834004707"
+        ixy="1.22348904010734E-06"
+        ixz="-5.46522727606536E-06"
+        iyy="0.000177926437681088"
+        iyz="3.79399316649143E-06"
+        izz="0.000282110050741196" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/left_arm_1_link.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/left_arm_1_link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="left_arm_1_joint"
+    type="revolute">
+    <origin
+      xyz="-0.04024 0.12526 0.5719"
+      rpy="-1.3963 0 0" />
+    <parent
+      link="platform_link" />
+    <child
+      link="left_arm_1_link" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      lower="-3.1"
+      upper="3.1"
+      effort="3.1"
+      velocity="3.1" />
+  </joint>
+  <link
+    name="left_arm_2_link">
+    <inertial>
+      <origin
+        xyz="0.0698870457015814 0.00127689515964777 0.000433182646854102"
+        rpy="0 0 0" />
+      <mass
+        value="0.126884955272212" />
+      <inertia
+        ixx="0.000120764431194871"
+        ixy="6.09552175256147E-06"
+        ixz="4.49334798136849E-06"
+        iyy="0.000230669930245573"
+        iyz="4.64070207995373E-07"
+        izz="0.000259732115315525" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/left_arm_2_link.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/left_arm_2_link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="left_arm_2_joint"
+    type="revolute">
+    <origin
+      xyz="-0.000885 0 0.0855"
+      rpy="1.5708 -0.1744 1.5708" />
+    <parent
+      link="left_arm_1_link" />
+    <child
+      link="left_arm_2_link" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      lower="-0.174"
+      upper="3.05"
+      effort="3.1"
+      velocity="3.1" />
+  </joint>
+  <link
+    name="left_arm_3_link">
+    <inertial>
+      <origin
+        xyz="-0.0224244920339525 0.000817737693130274 0.12058942864434"
+        rpy="0 0 0" />
+      <mass
+        value="0.274496188369558" />
+      <inertia
+        ixx="0.00102067659994276"
+        ixy="-1.73550835666703E-07"
+        ixz="1.77605427449858E-05"
+        iyy="0.000784215872187585"
+        iyz="5.18329633174163E-06"
+        izz="0.000317754944210655" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/left_arm_3_link.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/left_arm_3_link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="left_arm_3_joint"
+    type="revolute">
+    <origin
+      xyz="0.1405 0 0"
+      rpy="1.5708 -1.5708 1.5708" />
+    <parent
+      link="left_arm_2_link" />
+    <child
+      link="left_arm_3_link" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      lower="-3.1"
+      upper="3.1"
+      effort="3.1"
+      velocity="3.1" />
+  </joint>
+  <link
+    name="left_arm_4_link">
+    <inertial>
+      <origin
+        xyz="0.0378956226062564 0.00216249210025532 0.00235477812039392"
+        rpy="0 0 0" />
+      <mass
+        value="0.107124488317518" />
+      <inertia
+        ixx="9.55465079850428E-05"
+        ixy="-2.58765485010136E-06"
+        ixz="1.3484288067862E-05"
+        iyy="0.000325252600090713"
+        iyz="9.03531351852791E-07"
+        izz="0.000267652206102832" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/left_arm_4_link.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/left_arm_4_link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="left_arm_4_joint"
+    type="revolute">
+    <origin
+      xyz="0 0 0.1695"
+      rpy="1.5708 -1.5708 0" />
+    <parent
+      link="left_arm_3_link" />
+    <child
+      link="left_arm_4_link" />
+    <axis
+      xyz="0 0 -1" />
+    <limit
+      lower="-0.139"
+      upper="2.355"
+      effort="3.1"
+      velocity="3.1" />
+  </joint>
+  <link
+    name="left_arm_5_link">
+    <inertial>
+      <origin
+        xyz="0.000102607299365703 0.00650034447025527 0.0281687679747982"
+        rpy="0 0 0" />
+      <mass
+        value="0.0657208888426751" />
+      <inertia
+        ixx="0.000117182582077244"
+        ixy="-7.52538158446128E-08"
+        ixz="-1.57435686676504E-07"
+        iyy="7.65840819990998E-05"
+        iyz="-1.16660443485083E-05"
+        izz="5.91906199431149E-05" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/left_arm_5_link.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/left_arm_5_link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="left_arm_5_joint"
+    type="revolute">
+    <origin
+      xyz="0.133 0 0"
+      rpy="1.5708 1.5708 1.5708" />
+    <parent
+      link="left_arm_4_link" />
+    <child
+      link="left_arm_5_link" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      lower="-3.1"
+      upper="3.1"
+      effort="3.1"
+      velocity="3.1" />
+  </joint>
+  <link
+    name="left_arm_6_link">
+    <inertial>
+      <origin
+        xyz="0.0553564382150075 -0.000284861433104452 0.00384391272444651"
+        rpy="0 0 0" />
+      <mass
+        value="0.0960770643270422" />
+      <inertia
+        ixx="9.53594763643804E-05"
+        ixy="-2.72671534552856E-07"
+        ixz="2.02214611866365E-05"
+        iyy="0.000226163112200454"
+        iyz="3.77150264997856E-07"
+        izz="0.000158503597229448" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/left_arm_6_link.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/left_arm_6_link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="left_arm_6_joint"
+    type="revolute">
+    <origin
+      xyz="0 0 0.053"
+      rpy="-1.5708 -1.5708 3.1416" />
+    <parent
+      link="left_arm_5_link" />
+    <child
+      link="left_arm_6_link" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      lower="-1.57"
+      upper="1.57"
+      effort="3.1"
+      velocity="3.1" />
+  </joint>
+  <link
+    name="left_arm_7_link">
+    <inertial>
+      <origin
+        xyz="-0.000448002798430283 -3.18945087379729E-05 0.0036931851953641"
+        rpy="0 0 0" />
+      <mass
+        value="0.0156217433922513" />
+      <inertia
+        ixx="8.94058996246936E-06"
+        ixy="1.8698297278483E-08"
+        ixz="2.69189610033684E-09"
+        iyy="8.73069655450264E-06"
+        iyz="1.91643230663464E-10"
+        izz="1.76203938935137E-05" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/left_arm_7_link.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/left_arm_7_link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="left_arm_7_joint"
+    type="revolute">
+    <origin
+      xyz="0.1166 0 0"
+      rpy="0 -1.5708 3.1416" />
+    <parent
+      link="left_arm_6_link" />
+    <child
+      link="left_arm_7_link" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      lower="-3.1"
+      upper="3.1"
+      effort="3.1"
+      velocity="3.1" />
+  </joint>
+  <link
+    name="left_gripper_base_link">
+    <inertial>
+      <origin
+        xyz="0.010199 -0.0084613 0.03551"
+        rpy="0 0 0" />
+      <mass
+        value="0.15342" />
+      <inertia
+        ixx="0.00018705"
+        ixy="-6.4637E-06"
+        ixz="3.0601E-05"
+        iyy="0.0002464"
+        iyz="1.4057E-05"
+        izz="0.00029885" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/left_gripper_base_link.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/left_gripper_base_link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="left_gripper_base_joint"
+    type="fixed">
+    <origin
+      xyz="0 0 0"
+      rpy="0 0 0" />
+    <parent
+      link="left_arm_7_link" />
+    <child
+      link="left_gripper_base_link" />
+    <axis
+      xyz="0 0 -1" />
+    <limit
+      lower="-3.1"
+      upper="3.1"
+      effort="3.1"
+      velocity="3.1" />
+  </joint>
+  <link
+    name="left_gripper_link">
+    <inertial>
+      <origin
+        xyz="0.00764908268960753 -2.47648346274332E-09 0.00259596900545872"
+        rpy="0 0 0" />
+      <mass
+        value="0.0235789236792356" />
+      <inertia
+        ixx="1.79739742280129E-05"
+        ixy="4.63470361298601E-14"
+        ixz="2.09689913205592E-06"
+        iyy="1.65388758025322E-05"
+        iyz="2.41513464184157E-12"
+        izz="2.6252622019396E-06" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/left_gripper_link.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/left_gripper_link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="left_gripper_joint"
+    type="prismatic">
+    <origin
+      xyz="0.0137 -0.021925 0.062"
+      rpy="0 0 0" />
+    <parent
+      link="left_gripper_base_link" />
+    <child
+      link="left_gripper_link" />
+    <axis
+      xyz="-1 0 0" />
+    <limit
+      lower="0"
+      upper="0.045"
+      effort="3.1"
+      velocity="3.1" />
+  </joint>
+  <link
+    name="left_tcp_link">
+    <inertial>
+      <origin
+        xyz="0.00764908268960753 -2.47648346274332E-09 0.00259596900545872"
+        rpy="0 0 0" />
+      <mass
+        value="0.0235789236792356" />
+      <inertia
+        ixx="1.79739742280129E-05"
+        ixy="4.63470361298601E-14"
+        ixz="2.09689913205592E-06"
+        iyy="1.65388758025322E-05"
+        iyz="2.41513464184157E-12"
+        izz="2.6252622019396E-06" />
+    </inertial>
+  </link>
+  <joint
+    name="left_tcp_joint"
+    type="fixed">
+    <origin
+      xyz="-0.0313 -0.021925 0.062"
+      rpy="0 0 0" />
+    <parent
+      link="left_gripper_base_link" />
+    <child
+      link="left_tcp_link" />
+    <axis
+      xyz="-1 0 0" />
+    <limit
+      lower="0"
+      upper="0.045"
+      effort="3.1"
+      velocity="3.1" />
+  </joint>
+  <link
+    name="left_arm_camera_link">
+    <inertial>
+      <origin
+        xyz="0.00360280260532175 6.80011602582908E-16 -0.00645913710195267"
+        rpy="0 0 0" />
+      <mass
+        value="0.0102459963549095" />
+      <inertia
+        ixx="4.86133823977784E-06"
+        ixy="3.51270518926769E-20"
+        ixz="5.49014513437775E-07"
+        iyy="3.243235871034E-06"
+        iyz="-1.43783842796417E-19"
+        izz="3.98234917032985E-06" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/left_arm_camera_link.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/left_arm_camera_link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="left_arm_camera_joint"
+    type="fixed">
+    <origin
+      xyz="-0.007 -0.0615 0.0161"
+      rpy="1.5708 -1.5708 0" />
+    <parent
+      link="left_gripper_base_link" />
+    <child
+      link="left_arm_camera_link" />
+    <axis
+      xyz="0 1 0" />
+    <limit
+      lower="-3.1"
+      upper="3.1"
+      effort="3.1"
+      velocity="3.1" />
+  </joint>
+  <link
+    name="right_arm_1_link">
+    <inertial>
+      <origin
+        xyz="0.00122019263835726 0.00208003234050055 0.0653665596053031"
+        rpy="0 0 0" />
+      <mass
+        value="0.136283315408705" />
+      <inertia
+        ixx="0.00037383947915053"
+        ixy="-1.45754321313871E-06"
+        ixz="-5.49135284814048E-06"
+        iyy="0.000178053146578735"
+        iyz="-3.81083546167452E-06"
+        izz="0.000282168817219281" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/right_arm_1_link.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/right_arm_1_link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="right_arm_1_joint"
+    type="revolute">
+    <origin
+      xyz="-0.04024 -0.12527 0.5719"
+      rpy="1.3963 0 0" />
+    <parent
+      link="platform_link" />
+    <child
+      link="right_arm_1_link" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      lower="-3.1"
+      upper="3.1"
+      effort="3.1"
+      velocity="3.1" />
+  </joint>
+  <link
+    name="right_arm_2_link">
+    <inertial>
+      <origin
+        xyz="0.0697307473708157 0.00482027443484828 -0.000450327589899269"
+        rpy="0 0 0" />
+      <mass
+        value="0.126884846582434" />
+      <inertia
+        ixx="0.00012265490454599"
+        ixy="-1.55413976017213E-05"
+        ixz="4.52253935010447E-06"
+        iyy="0.000228770267851227"
+        iyz="-6.77477818708432E-08"
+        izz="0.000259727564150442" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/right_arm_2_link.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/right_arm_2_link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="right_arm_2_joint"
+    type="revolute">
+    <origin
+      xyz="0 0 0.0855"
+      rpy="-1.5708 -0.1744 -1.5708" />
+    <parent
+      link="right_arm_1_link" />
+    <child
+      link="right_arm_2_link" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      lower="-3.05"
+      upper="0.1744"
+      effort="3.1"
+      velocity="3.1" />
+  </joint>
+  <link
+    name="right_arm_3_link">
+    <inertial>
+      <origin
+        xyz="-0.0224220505780914 -0.000816397619774978 0.120587648320075"
+        rpy="0 0 0" />
+      <mass
+        value="0.274482959004055" />
+      <inertia
+        ixx="0.00102075698011365"
+        ixy="1.66940432171945E-07"
+        ixz="1.77432030864672E-05"
+        iyy="0.000784253316838222"
+        iyz="-5.19952316672337E-06"
+        izz="0.000317765718005248" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/right_arm_3_link.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/right_arm_3_link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="right_arm_3_joint"
+    type="revolute">
+    <origin
+      xyz="0.13997 0.012245 -0.000885"
+      rpy="-1.5708 -1.5708 -1.5708" />
+    <parent
+      link="right_arm_2_link" />
+    <child
+      link="right_arm_3_link" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      lower="-3.1"
+      upper="3.1"
+      effort="3.1"
+      velocity="3.1" />
+  </joint>
+  <link
+    name="right_arm_4_link">
+    <inertial>
+      <origin
+        xyz="0.0378951539012372 0.00216556536426504 -0.00236021335585535"
+        rpy="0 0 0" />
+      <mass
+        value="0.107136344758499" />
+      <inertia
+        ixx="9.55509481070664E-05"
+        ixy="-2.59063911879763E-06"
+        ixz="-1.34897724424877E-05"
+        iyy="0.000325249726485779"
+        iyz="-9.03877317114614E-07"
+        izz="0.000267649171886806" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/right_arm_4_link.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/right_arm_4_link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="right_arm_4_joint"
+    type="revolute">
+    <origin
+      xyz="0 0 0.1695"
+      rpy="1.5708 -1.5708 0" />
+    <parent
+      link="right_arm_3_link" />
+    <child
+      link="right_arm_4_link" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      lower="-2.3"
+      upper="0"
+      effort="3.1"
+      velocity="3.1" />
+  </joint>
+  <link
+    name="right_arm_5_link">
+    <inertial>
+      <origin
+        xyz="-0.000101826168041719 0.00650042650845895 0.0281684919833212"
+        rpy="0 0 0" />
+      <mass
+        value="0.0657202399755677" />
+      <inertia
+        ixx="0.000117177736945036"
+        ixy="7.38132148500983E-08"
+        ixz="1.56412708060536E-07"
+        iyy="7.65831377801314E-05"
+        iyz="-1.16643563670248E-05"
+        izz="5.91870339779006E-05" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/right_arm_5_link.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/right_arm_5_link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="right_arm_5_joint"
+    type="revolute">
+    <origin
+      xyz="0.133 0 0"
+      rpy="-1.5708 1.5708 -1.5708" />
+    <parent
+      link="right_arm_4_link" />
+    <child
+      link="right_arm_5_link" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      lower="-3.1"
+      upper="3.1"
+      effort="3.1"
+      velocity="3.1" />
+  </joint>
+  <link
+    name="right_arm_6_link">
+    <inertial>
+      <origin
+        xyz="0.0553396851939809 0.000280517056174823 0.00384065694469116"
+        rpy="0 0 0" />
+      <mass
+        value="0.096099939968856" />
+      <inertia
+        ixx="9.53876741648698E-05"
+        ixy="2.64017182006586E-07"
+        ixz="2.02250615094336E-05"
+        iyy="0.000226269645867187"
+        iyz="-3.73990315711773E-07"
+        izz="0.00015860088555985" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/right_arm_6_link.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/right_arm_6_link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="right_arm_6_joint"
+    type="revolute">
+    <origin
+      xyz="0 0 0.053"
+      rpy="1.5708 -1.5708 0" />
+    <parent
+      link="right_arm_5_link" />
+    <child
+      link="right_arm_6_link" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      lower="-1.5"
+      upper="1.5"
+      effort="3.1"
+      velocity="3.1" />
+  </joint>
+  <link
+    name="right_arm_7_link">
+    <inertial>
+      <origin
+        xyz="0.000448002798430103 -3.18945087427469E-05 0.00369318519538031"
+        rpy="0 0 0" />
+      <mass
+        value="0.0156217433922518" />
+      <inertia
+        ixx="8.94058996246967E-06"
+        ixy="-1.86982972785028E-08"
+        ixz="-2.69189610029416E-09"
+        iyy="8.73069655450296E-06"
+        iyz="1.916432306479E-10"
+        izz="1.76203938935142E-05" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/right_arm_7_link.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/right_arm_7_link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="right_arm_7_joint"
+    type="revolute">
+    <origin
+      xyz="0.1166 0 0"
+      rpy="0 1.5708 0" />
+    <parent
+      link="right_arm_6_link" />
+    <child
+      link="right_arm_7_link" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      lower="-3.1"
+      upper="3.1"
+      effort="3.1"
+      velocity="3.1" />
+  </joint>
+  <link
+    name="right_gripper_base_link">
+    <inertial>
+      <origin
+        xyz="-0.0106045015139853 -0.00886375738148204 0.0371288122202611"
+        rpy="0 0 0" />
+      <mass
+        value="0.145203927431711" />
+      <inertia
+        ixx="0.000183904745195414"
+        ixy="7.05213363047029E-06"
+        ixz="-3.06014647373192E-05"
+        iyy="0.000239232223249963"
+        iyz="1.40572820783609E-05"
+        izz="0.000288539601187923" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/right_gripper_base_link.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/right_gripper_base_link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="right_gripper_base_joint"
+    type="fixed">
+    <origin
+      xyz="0 0 0"
+      rpy="0 0 0" />
+    <parent
+      link="right_arm_7_link" />
+    <child
+      link="right_gripper_base_link" />
+    <axis
+      xyz="0 0 -1" />
+    <limit
+      lower="-3.1"
+      upper="3.1"
+      effort="3.1"
+      velocity="3.1" />
+  </joint>
+  <link
+    name="right_gripper_link">
+    <inertial>
+      <origin
+        xyz="-0.00764908290548344 3.31852656465514E-10 0.00259596959213682"
+        rpy="0 0 0" />
+      <mass
+        value="0.0235789206623297" />
+      <inertia
+        ixx="1.79739736950207E-05"
+        ixy="1.84386863272601E-13"
+        ixz="-2.09689913837583E-06"
+        iyy="1.65388755705367E-05"
+        iyz="-2.1156859771986E-12"
+        izz="2.62526197396106E-06" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/right_gripper_link.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/right_gripper_link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="right_gripper_joint"
+    type="prismatic">
+    <origin
+      xyz="-0.0137 -0.021925 0.062"
+      rpy="0 0 0" />
+    <parent
+      link="right_gripper_base_link" />
+    <child
+      link="right_gripper_link" />
+    <axis
+      xyz="1 0 0" />
+    <limit
+      lower="0"
+      upper="0.045"
+      effort="3.1"
+      velocity="3.1" />
+  </joint>
+  <link
+    name="right_tcp_link">
+    <inertial>
+      <origin
+        xyz="-0.00764908290548344 3.31852656465514E-10 0.00259596959213682"
+        rpy="0 0 0" />
+      <mass
+        value="0.0235789206623297" />
+      <inertia
+        ixx="1.79739736950207E-05"
+        ixy="1.84386863272601E-13"
+        ixz="-2.09689913837583E-06"
+        iyy="1.65388755705367E-05"
+        iyz="-2.1156859771986E-12"
+        izz="2.62526197396106E-06" />
+    </inertial>
+  </link>
+  <joint
+    name="right_tcp_joint"
+    type="fixed">
+    <origin
+      xyz="0.0313 -0.021925 0.062"
+      rpy="0 0 0" />
+    <parent
+      link="right_gripper_base_link" />
+    <child
+      link="right_tcp_link" />
+    <axis
+      xyz="1 0 0" />
+    <limit
+      lower="0"
+      upper="0.045"
+      effort="3.1"
+      velocity="3.1" />
+  </joint>
+  <link
+    name="right_arm_camera_link">
+    <inertial>
+      <origin
+        xyz="0.00360280260532148 -5.55111512312578E-17 -0.00645913710195312"
+        rpy="0 0 0" />
+      <mass
+        value="0.0102459963549095" />
+      <inertia
+        ixx="4.86133823977772E-06"
+        ixy="-5.63144561026101E-20"
+        ixz="5.49014513437814E-07"
+        iyy="3.24323587103389E-06"
+        iyz="9.41000664840324E-21"
+        izz="3.98234917032983E-06" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/right_arm_camera_link.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/right_arm_camera_link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="right_arm_camera_joint"
+    type="fixed">
+    <origin
+      xyz="0.007 -0.0615 0.0161"
+      rpy="1.5708 -1.5708 0" />
+    <parent
+      link="right_gripper_base_link" />
+    <child
+      link="right_arm_camera_link" />
+    <axis
+      xyz="0 -1 0" />
+    <limit
+      lower="-3.1"
+      upper="3.1"
+      effort="3.1"
+      velocity="3.1" />
+  </joint>
+  <link
+    name="front_camera_link">
+    <inertial>
+      <origin
+        xyz="-0.000480274394375174 0.0845758088766111 -0.0437554481971316"
+        rpy="0 0 0" />
+      <mass
+        value="0.675788798345089" />
+      <inertia
+        ixx="0.000632608851782067"
+        ixy="-3.79820825092405E-07"
+        ixz="5.21772732480031E-08"
+        iyy="0.00104926742222545"
+        iyz="-9.14733142480299E-07"
+        izz="0.00161997655431665" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/front_camera_link.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/front_camera_link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="front_camera_joint"
+    type="fixed">
+    <origin
+      xyz="0.08671 0 0.56516"
+      rpy="-1.5708 0 -1.5708" />
+    <parent
+      link="platform_link" />
+    <child
+      link="front_camera_link" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      lower="-3.1"
+      upper="3.1"
+      effort="3.1"
+      velocity="3.1" />
+  </joint>
+  <link
+    name="back_camera_link">
+    <inertial>
+      <origin
+        xyz="5.57389647932727E-05 0.000620410407291966 2.25773745920477E-05"
+        rpy="0 0 0" />
+      <mass
+        value="0.0234005616409422" />
+      <inertia
+        ixx="1.73416176563154E-05"
+        ixy="2.55048578301896E-07"
+        ixz="3.19706048790639E-09"
+        iyy="1.77211102364707E-06"
+        iyz="-6.66316281477382E-09"
+        izz="1.63776974317357E-05" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/back_camera_link.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/back_camera_link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="back_camera_joint"
+    type="fixed">
+    <origin
+      xyz="-0.17349 -0.00020192 0.54351"
+      rpy="0 0.92502 3.1416" />
+    <parent
+      link="platform_link" />
+    <child
+      link="back_camera_link" />
+    <axis
+      xyz="-0.02612 0.99523 0.093985" />
+    <limit
+      lower="-3.1"
+      upper="3.1"
+      effort="3.1"
+      velocity="3.1" />
+  </joint>
+  <link
+    name="left_ultrasonic_link">
+    <inertial>
+      <origin
+        xyz="0.0119121220021656 0.000637319036917439 -0.00162410819623282"
+        rpy="0 0 0" />
+      <mass
+        value="0.000182702097604606" />
+      <inertia
+        ixx="3.00525415074106E-09"
+        ixy="-2.27816646415429E-12"
+        ixz="2.68952471871545E-14"
+        iyy="3.01870713912498E-09"
+        iyz="-3.79879287857707E-13"
+        izz="5.98715367237018E-09" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/left_ultrasonic_link.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/left_ultrasonic_link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="left_ultrasonic_joint"
+    type="fixed">
+    <origin
+      xyz="0.19438 0.18963 0.068511"
+      rpy="8.8072E-05 1.3265 0.78545" />
+    <parent
+      link="base_link" />
+    <child
+      link="left_ultrasonic_link" />
+    <axis
+      xyz="0 0 -1" />
+    <limit
+      lower="-3.1"
+      upper="3.1"
+      effort="3.1"
+      velocity="3.1" />
+  </joint>
+  <link
+    name="middle_ultrasonic_link">
+    <inertial>
+      <origin
+        xyz="0.0119120999289217 0.000637346776661135 -0.00162409568410316"
+        rpy="0 0 0" />
+      <mass
+        value="0.00018270382746809" />
+      <inertia
+        ixx="3.00564709333707E-09"
+        ixy="-1.6812166607161E-12"
+        ixz="2.68342153967653E-14"
+        iyy="3.01888189442584E-09"
+        iyz="-3.78847621648881E-13"
+        izz="5.98772125841807E-09" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/middle_ultrasonic_link.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/middle_ultrasonic_link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="middle_ultrasonic_joint"
+    type="fixed">
+    <origin
+      xyz="0.27321 0 0.068627"
+      rpy="8.8072E-05 1.3265 9.0768E-05" />
+    <parent
+      link="base_link" />
+    <child
+      link="middle_ultrasonic_link" />
+    <axis
+      xyz="0 0 -1" />
+    <limit
+      lower="-3.1"
+      upper="3.1"
+      effort="3.1"
+      velocity="3.1" />
+  </joint>
+  <link
+    name="right_ultrasonic_link">
+    <inertial>
+      <origin
+        xyz="0.0119121220021507 0.000637319036944195 -0.00162410819627523"
+        rpy="0 0 0" />
+      <mass
+        value="0.000182702097605071" />
+      <inertia
+        ixx="3.00525415073921E-09"
+        ixy="-2.27816646419195E-12"
+        ixz="2.68952464877474E-14"
+        iyy="3.01870713912137E-09"
+        iyz="-3.7987928794301E-13"
+        izz="5.98715367236859E-09" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/right_ultrasonic_link.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/right_ultrasonic_link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="right_ultrasonic_joint"
+    type="fixed">
+    <origin
+      xyz="0.19433 -0.18968 0.068511"
+      rpy="8.8072E-05 1.3265 -0.78527" />
+    <parent
+      link="base_link" />
+    <child
+      link="right_ultrasonic_link" />
+    <axis
+      xyz="0 0 -1" />
+    <limit
+      lower="-3.1"
+      upper="3.1"
+      effort="3.1"
+      velocity="3.1" />
+  </joint>
+  <link
+    name="left_chassis_camera_link">
+    <inertial>
+      <origin
+        xyz="-0.0313704884361447 -6.97033405012704E-05 -0.0133722372340666"
+        rpy="0 0 0" />
+      <mass
+        value="0.0221228589591685" />
+      <inertia
+        ixx="1.84963920168577E-06"
+        ixy="2.86080744333662E-08"
+        ixz="1.15880850561157E-08"
+        iyy="1.48984559131308E-05"
+        iyz="-4.08678789449022E-09"
+        izz="1.6053803604261E-05" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0.0625 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/left_chassis_camera_link.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/left_chassis_camera_link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="left_chassis_camera_joint"
+    type="fixed">
+    <origin
+      xyz="0.23834 0.130254 0.069835"
+      rpy="-0.69813 0 -1.1781" />
+    <parent
+      link="base_link" />
+    <child
+      link="left_chassis_camera_link" />
+    <axis
+      xyz="0 0 -1" />
+    <limit
+      lower="-3.1"
+      upper="3.1"
+      effort="3.1"
+      velocity="3.1" />
+  </joint>
+  <!-- <joint
+    name="left_chassis_camera_joint"
+    type="fixed">
+    <origin
+      xyz="0.26226 0.072514 0.069835"
+      rpy="-0.69813 0 -1.1781" />
+    <parent
+      link="base_link" />
+    <child
+      link="left_chassis_camera_link" />
+    <axis
+      xyz="0 0 -1" />
+    <limit
+      lower="-3.1"
+      upper="3.1"
+      effort="3.1"
+      velocity="3.1" />
+  </joint> -->
+  <link
+    name="right_chassis_camera_link">
+    <inertial>
+      <origin
+        xyz="0.0313704842947148 6.97309003006019E-05 -0.0133721772747701"
+        rpy="0 0 0" />
+      <mass
+        value="0.0221229557715023" />
+      <inertia
+        ixx="1.84966090684976E-06"
+        ixy="2.86072971665241E-08"
+        ixz="-1.15884792576011E-08"
+        iyy="1.48984713345613E-05"
+        iyz="4.08579664653032E-09"
+        izz="1.60538385217943E-05" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/right_chassis_camera_link.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/right_chassis_camera_link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="right_chassis_camera_joint"
+    type="fixed">
+    <origin
+      xyz="0.26226 -0.072514 0.069835"
+      rpy="-0.69813 0 -1.9635" />
+    <parent
+      link="base_link" />
+    <child
+      link="right_chassis_camera_link" />
+    <axis
+      xyz="0 0 -1" />
+    <limit
+      lower="-3.1"
+      upper="3.1"
+      effort="3.1"
+      velocity="3.1" />
+  </joint>
+  <link
+    name="lidar_link">
+    <inertial>
+      <origin
+        xyz="0.000162981639012516 0 -0.00545701516988351"
+        rpy="0 0 0" />
+      <mass
+        value="0.0693926850991713" />
+      <inertia
+        ixx="1.8149461457108E-05"
+        ixy="5.14888512982217E-21"
+        ixz="7.39994150694383E-08"
+        iyy="1.85185200064919E-05"
+        iyz="3.19718630729305E-22"
+        izz="2.12328075664222E-05" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/lidar_link.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/lidar_link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="lidar_joint"
+    type="fixed">
+    <origin
+      xyz="0.23425 0 0.11662"
+      rpy="0 0 0" />
+    <parent
+      link="base_link" />
+    <child
+      link="lidar_link" />
+    <axis
+      xyz="0 0 -1" />
+    <limit
+      lower="-3.1"
+      upper="3.1"
+      effort="3.1"
+      velocity="3.1" />
+  </joint>
+  <link
+    name="charging_link">
+    <inertial>
+      <origin
+        xyz="4.58164062244748E-11 -1.5133339026363E-11 -0.00516072849949956"
+        rpy="0 0 0" />
+      <mass
+        value="0.0253412896316819" />
+      <inertia
+        ixx="7.56273128593597E-06"
+        ixy="-5.77002944721802E-12"
+        ixz="-5.72761890294081E-16"
+        iyy="7.56273051080539E-06"
+        iyz="9.17918381752934E-16"
+        izz="1.42656261789106E-05" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/charging_link.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/charging_link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="charging_joint"
+    type="fixed">
+    <origin
+      xyz="0.042232 -0.15611 0.34211"
+      rpy="-0.2618 1.5708 -1.5708" />
+    <parent
+      link="base_link" />
+    <child
+      link="charging_link" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      lower="-3.1"
+      upper="3.1"
+      effort="3.1"
+      velocity="3.1" />
+  </joint>
+  <link
+    name="imu_link">
+    <inertial>
+      <origin
+        xyz="-0.0456030689787426 0.000455032257984406 -0.0721710542054572"
+        rpy="0 0 0" />
+      <mass
+        value="0.450524074865158" />
+      <inertia
+        ixx="0.004855135176891"
+        ixy="-1.16345320494923E-05"
+        ixz="-0.000123654492857863"
+        iyy="0.00817580297134201"
+        iyz="1.73779893311746E-06"
+        izz="0.0083818110178257" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/imu_link.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://astrabot_xr1_evt2_description/meshes/imu_link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="imu_joint"
+    type="fixed">
+    <origin
+      xyz="0.0062549 0 0.2326"
+      rpy="0 0 -0.0015346" />
+    <parent
+      link="base_link" />
+    <child
+      link="imu_link" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      lower="-3.1"
+      upper="3.1"
+      effort="3.1"
+      velocity="3.1" />
+  </joint>
+</robot>

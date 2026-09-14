@@ -1,0 +1,62 @@
+{
+    "human_interv": {
+        "mode":{
+            "left_arm": 2,
+            "right_arm": 2,
+            "trunk": 0,
+            "chassis": 0
+        },
+        "config":{
+            "left_arm": 0,
+            "right_arm": 0,
+            "trunk": 0,
+            "chassis": 0
+        },
+        "delay_time": 0.5
+    },
+    "remote_operation": {
+        "mode":{
+            "left_arm": 2,
+            "right_arm": 2,
+            "trunk": 2,
+            "chassis": 2
+        },
+        "config":{
+            "left_arm": 0,
+            "right_arm": 0,
+            "trunk": 0,
+            "chassis": 0
+        },
+        "delay_time": 2.0
+    },
+    "automated_ctrl": {
+        "mode":{
+            "left_arm": 3,
+            "right_arm": 3,
+            "trunk": 0,
+            "chassis": 0
+        },
+        "config":{
+            "left_arm": 1,
+            "right_arm": 1,
+            "trunk": 1,
+            "chassis": 1
+        },
+        "delay_time": 5.0
+    },
+    "policy_ctrl": {
+        "mode":{
+            "left_arm": 2,
+            "right_arm": 2,
+            "trunk": 0,
+            "chassis": 0
+        },
+        "config":{
+            "left_arm": 1,
+            "right_arm": 1,
+            "trunk": 1,
+            "chassis": 1
+        },
+        "delay_time": 2.0
+    }
+}

@@ -1,0 +1,45 @@
+# ===== colcon / ROS 2 构建产物 =====
+build/
+install/
+log/
+.colcon/
+
+# CppAd 自动生成的代码（astrabot_controller、ocs2 examples 等）
+auto_generated/
+
+# ===== CMake =====
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+compile_commands.json
+
+# ===== Python =====
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# ===== 大文件：数据集 / 归档 =====
+# 遥操作数据集（~1GB parquet）
+src/dataset/
+# 工作区快照归档（~1.2GB）
+src.zip
+
+# ===== 编辑器 =====
+.vscode/
+.idea/
+*.swp
+*.swo
+# VS Code C/C++ 插件数据库（browse.vc.db 达 1.5GB）
+browse.vc.db*
+ipch/
+
+# ===== Claude Code 本地配置 =====
+.claude/settings.local.json
+
+# ===== 操作系统 =====
+.DS_Store
+Thumbs.db
+
+venv_replay/
+.venv/
+logs/

@@ -1,0 +1,8 @@
+# Request
+string goal
+---
+# Result
+bool success
+---
+# Feedback
+builtin_interfaces/Duration time_left

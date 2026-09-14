@@ -1,0 +1,14 @@
+std_msgs/Header header
+
+string ctrl_name
+
+# default = 0, Usually use the default is sufficient
+int32 ctrl_priority
+
+string[] ctrl_chain
+nav_msgs/Path[] ctrl_pose
+
+
+---
+bool success
+string message

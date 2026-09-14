@@ -1,0 +1,19 @@
+# Request
+std_msgs/Header header
+string action                 # 动作类型，如 "dual_arm", "trunk", "chassis" 等
+geometry_msgs/Pose left_arm   # 左臂目标位姿
+geometry_msgs/Pose right_arm  # 右臂目标位姿
+geometry_msgs/Pose trunk      # 躯干目标位姿
+geometry_msgs/Pose chassis    # 底盘目标位姿
+---
+# Result code definitions
+uint8 RESULT_SUCCESS=0            # 执行成功
+uint8 RESULT_FAIL=1               # 执行失败
+uint8 RESULT_UNDEFINED_FAILURE=255 # 未定义的失败
+
+uint8 result                      # 结果代码
+string message                    # 详细的结果信息
+---
+# Feedback
+float32 completion_percentage     # 完成百分比
+string current_state             # 当前执行状态

@@ -1,0 +1,13 @@
+# Request
+std_msgs/Header header
+string action
+geometry_msgs/Pose left_arm_pose
+geometry_msgs/Pose right_arm_pose
+---
+# Result code defintions
+uint8 RESULT_SUCCESS=0
+uint8 RESULT_FAIL=1
+uint8 RESULT_UNDEFINED_FAILURE=255
+
+# Result code
+uint8 result

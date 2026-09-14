@@ -1,0 +1,17 @@
+## goal definition
+
+# motion control task name
+string motion_name
+
+---
+
+## result definition
+bool success
+string message
+
+---
+
+## feedback
+int32 status
+float64 percent
+string feedback_message

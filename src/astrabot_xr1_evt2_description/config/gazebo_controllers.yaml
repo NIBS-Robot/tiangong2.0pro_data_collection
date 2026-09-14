@@ -1,0 +1,69 @@
+# ================================================================
+# Gazebo 仿真控制器配置
+# 使用 ForwardCommandController（与真实硬件接口一致）
+# ================================================================
+
+controller_manager:
+  ros__parameters:
+    update_rate: 200  # Hz
+
+    # -------------------- 广播器 --------------------
+    joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
+
+    # -------------------- 双臂 Forward 控制器 --------------------
+    astrabot_arm_forward_position_controller:
+      type: forward_command_controller/ForwardCommandController
+
+    # -------------------- 头部 Forward 控制器 --------------------
+    astrabot_neck_forward_controller:
+      type: forward_command_controller/ForwardCommandController
+
+    # -------------------- 夹爪 Forward 控制器 --------------------
+    left_gripper_controller:
+      type: forward_command_controller/ForwardCommandController
+
+    right_gripper_controller:
+      type: forward_command_controller/ForwardCommandController
+
+# -------------------- 双臂 Forward 控制器参数 --------------------
+astrabot_arm_forward_position_controller:
+  ros__parameters:
+    joints:
+      - left_arm_1_joint
+      - left_arm_2_joint
+      - left_arm_3_joint
+      - left_arm_4_joint
+      - left_arm_5_joint
+      - left_arm_6_joint
+      - left_arm_7_joint
+      - right_arm_1_joint
+      - right_arm_2_joint
+      - right_arm_3_joint
+      - right_arm_4_joint
+      - right_arm_5_joint
+      - right_arm_6_joint
+      - right_arm_7_joint
+    interface_name: position
+
+# -------------------- 头部 Forward 控制器参数 --------------------
+astrabot_neck_forward_controller:
+  ros__parameters:
+    joints:
+      - head_pitch_joint
+      - head_yaw_joint
+    interface_name: position
+
+# -------------------- 左夹爪 Forward 控制器参数 --------------------
+left_gripper_controller:
+  ros__parameters:
+    joints:
+      - left_gripper_joint
+    interface_name: position
+
+# -------------------- 右夹爪 Forward 控制器参数 --------------------
+right_gripper_controller:
+  ros__parameters:
+    joints:
+      - right_gripper_joint
+    interface_name: position

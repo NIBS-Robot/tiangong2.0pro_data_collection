@@ -1,0 +1,114 @@
+controller_manager:
+  ros__parameters:
+    update_rate: 200  # Hz
+    thread_priority: 50
+
+    joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
+
+    astrabot_eyou_controller:
+      type: joint_trajectory_controller/JointTrajectoryController
+
+    astrabot_arm_forward_position_controller:
+      type: forward_command_controller/ForwardCommandController
+
+    astrabot_neck_forward_controller:
+      type: forward_command_controller/ForwardCommandController
+
+    astrabot_neck_controller:
+      type: joint_trajectory_controller/JointTrajectoryController
+
+astrabot_neck_forward_controller:
+  ros__parameters:
+    joints:
+      - head_pitch_joint
+      - head_yaw_joint
+    interface_name: position    
+
+astrabot_neck_controller:
+  ros__parameters:
+    joints:
+      - head_pitch_joint
+      - head_yaw_joint
+    
+    command_interfaces:
+      - position
+      # - velocity
+
+    state_interfaces:
+      - position
+      #- velocity
+
+    #state_publish_rate: 50.0 # Defaults to 50
+    action_monitor_rate: 20.0 # Defaults to 20
+
+    interpolate_from_desired_state: true
+
+    allow_partial_joints_goal: false # Defaults to false
+    allow_integration_in_goal_trajectories: true
+    allow_nonzero_velocity_at_trajectory_end: false
+
+    constraints:
+      stopped_velocity_tolerance: 0.01
+      goal_time: 0.0
+
+astrabot_arm_forward_position_controller:
+  ros__parameters:
+    joints:
+      - left_arm_1_joint
+      - left_arm_2_joint
+      - left_arm_3_joint
+      - left_arm_4_joint
+      - left_arm_5_joint
+      - left_arm_6_joint
+      - left_arm_7_joint 
+      - right_arm_1_joint
+      - right_arm_2_joint
+      - right_arm_3_joint
+      - right_arm_4_joint
+      - right_arm_5_joint
+      - right_arm_6_joint
+      - right_arm_7_joint
+    interface_name: position
+    state_interfaces:
+      - position
+      - velocity
+
+astrabot_eyou_controller:
+  ros__parameters:
+    joints:
+      - left_arm_1_joint
+      - left_arm_2_joint
+      - left_arm_3_joint
+      - left_arm_4_joint
+      - left_arm_5_joint
+      - left_arm_6_joint
+      - left_arm_7_joint 
+      - right_arm_1_joint
+      - right_arm_2_joint
+      - right_arm_3_joint
+      - right_arm_4_joint
+      - right_arm_5_joint
+      - right_arm_6_joint
+      - right_arm_7_joint             
+    
+    command_interfaces:
+      - position
+      # - velocity
+
+    state_interfaces:
+      - position
+      - velocity
+
+    #state_publish_rate: 50.0 # Defaults to 50
+    action_monitor_rate: 20.0 # Defaults to 20
+
+    interpolate_from_desired_state: true
+    
+    allow_partial_joints_goal: false # Defaults to false
+    allow_integration_in_goal_trajectories: true
+    allow_nonzero_velocity_at_trajectory_end: false
+
+    constraints:
+      stopped_velocity_tolerance: 0.01
+      goal_time: 0.0 # Defaults to 0.0 (start immediately)      

@@ -1,0 +1,8 @@
+[submodule "cmake"]
+	path = cmake
+	url =  git@gitlab.astrabot.com:xlab/third_party/jrl-cmakemodules.git
+	branch = master
+[submodule "models/example-robot-data"]
+	path = models/example-robot-data
+	url =  git@gitlab.astrabot.com:xlab/third_party/example-robot-data.git
+	branch = master
