@@ -1,0 +1,145 @@
+nodes:
+  - id: livekit_subscriber
+    custom:
+      build: cargo build -p livekit-dora-bridge -r
+      source: ../../../target/release/livekit-bridge-subscriber
+      inputs:
+        stop: teleop/Fun_exit
+      outputs:
+        - video_images_right_eye
+        - video_images_left_eye
+        - video_images_chest
+        - video_images_left_wrist
+        - video_images_right_wrist
+        - data_obs_buffer
+        - teleop_TABLE_XARM_PUBLISHER
+      envs:
+        RUST_LOG: info
+        FPS: 30
+        TOKIO_WORKER_THREADS: 8
+        LIVEKIT_SERVER_IP: 192.168.10.18
+        LIVEKIT_SERVER_PORT: 7880
+        LIVEKIT_TOKEN_PORT: 5000
+        LIVEKIT_ROOM_NAME: dual-room
+        LIVEKIT_IDENTITY: data_ingester
+        OTEL_EXPORTER_OTLP_ENDPOINT: http://192.168.10.13:4317
+
+  - id: remote_obs_syncer
+    custom:
+      source: ../../common/dora_nodes/data_buffer/obs_buffer_remote_synchronizer_node.py
+      inputs:
+        tick: dora/timer/millis/33 # Determines the frequency of the sensor data sent when recording - do not add this in deployment.
+        obs_buffer: livekit_subscriber/data_obs_buffer
+        observation_images_right_eye: livekit_subscriber/video_images_right_eye
+        observation_images_left_eye: livekit_subscriber/video_images_left_eye
+        observation_images_chest: livekit_subscriber/video_images_chest
+        observation_images_left_wrist: livekit_subscriber/video_images_left_wrist
+        observation_images_right_wrist: livekit_subscriber/video_images_right_wrist
+      outputs:
+        - obs_buffer
+      envs:
+        DATASET_CONFIG: ../config/xarm_dual/xarm_dual_final_packing.yaml
+
+  - id: teleop
+    custom:
+      source: ../node/teleop/teleop_livekit_node.py
+      inputs:
+        tick: dora/timer/millis/5
+        teleop_raw_data: livekit_subscriber/teleop_TABLE_XARM_PUBLISHER
+      outputs:
+      # Actions: pose + quat + gripper =  3 + 4 + 1
+        - Action_R
+        - Action_L
+        - Action_Head
+      # Buttons: Boolean
+        - Button_A
+        - Button_B
+        - Button_X
+        - Button_Y
+        - Button_RJS
+        - Button_LJS
+      # Pressed to switch the gripper pose (true, false)
+        - Button_Trigger_R
+        - Button_Trigger_L
+      # Touch Buttons: Boolean
+        - Button_Touch_A
+        - Button_Touch_B
+        - Button_Touch_X
+        - Button_Touch_Y
+        - Button_Touch_RJS
+        - Button_Touch_LJS
+        - Button_Touch_IndexTrigger_R
+        - Button_Touch_IndexTrigger_L
+      # Axes: Float
+        - Axis_IndexTrigger_R
+        - Axis_IndexTrigger_L
+        - Axis_HandTrigger_R
+        - Axis_HandTrigger_L
+        - Axis_RJS
+        - Axis_LJS
+      # Safety and Status
+        - isSafe_R
+        - isSafe_L
+      # Pose to Calibration Base
+        - Pose_to_CalibrationBase_R
+        - Pose_to_CalibrationBase_L
+        - Pose_to_CalibrationBase_Head
+      # Function States
+        - Function_Calibrate
+        - Function_CurrentMode
+
+        - Fun_status_corrected
+        - Fun_status_abort
+        - Fun_status_smooth
+        - Fun_status_fail
+        - Fun_exit
+
+  # ================Planning Node===============
+  - id: planning
+    custom:
+      source: ../../robot_planning/nodes/simple_planning_node.py
+      inputs:
+        next_skill: teleop/Button_X  # Using Button_X as breakpoint to advance skills
+        reset: teleop/Button_B
+        episode_status: recorder/episode_status
+      outputs:
+        - skill_info
+        - skill_id
+        - skill_instruction
+        - initial_condition
+        - terminal_condition
+        - exit
+      envs:
+        SKILL_CONFIG: ../config/xarm_dual/xarm_dual_pack_pink_glass.yaml
+        SKILL_LIBRARY_PATH: ../../robot_planning/skill/skill_library/xarm_dual
+
+  # ================Data recorder===============
+  - id: recorder
+    custom:
+      source: ../node/recorders/dataset_recorder_node.py
+      inputs:
+        obs_dict: remote_obs_syncer/obs_buffer
+        # Keyboard control
+        record_toggle: teleop/Button_A
+        # Save status control.
+        status_abort: teleop/Fun_status_abort
+        status_smooth: teleop/Fun_status_smooth
+        status_fail: teleop/Fun_status_fail
+        status_corrected: teleop/Fun_status_corrected
+        # Set current skill from planning node
+        update_skill: planning/skill_instruction
+      outputs:
+        - episode_status
+        - data_collection_instruction
+      envs:
+        # RESUME_PATH: /home/zhexin/Data/pink_box
+        ROBOT_TYPE: xarm_dual
+        SKILL_CONFIG: ../config/xarm_dual/xarm_dual_final_packing.yaml
+        SKILL_LIBRARY_PATH: ../../robot_planning/skill/skill_library/xarm_dual
+        COLLECTOR_NAME: Yu-chin
+        VIDEO_ENCODE_METHOD: cv2
+        IMAGE_WRITER_THREADS: 16
+        SEND_INSTRUCTION: 1
+        USE_DEPTH: 0
+        TASK_ID: xarm_dual:packing
+        FPS: 30

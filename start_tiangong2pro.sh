@@ -89,8 +89,8 @@ KILL_PATTERNS=(
   'tiangong2pro_arm\.launch'
   'gz_sim\.launch'
   'robot\.launch\.py'
-  'astrabot_mpc_node'
-  'astrabot_mrt_node'
+  'tiangong2pro_mpc_node'
+  'tiangong2pro_mrt_node'
   'astrabot_arbitration_node'
   'controller_manager/spawner'
   'robot_state_publisher'
@@ -103,7 +103,7 @@ KILL_PATTERNS=(
 )
 
 leftover_check() {
-  pgrep -af 'gz sim|gz-sim-server|gz-sim-gui|astrabot_mpc_node|astrabot_mrt_node|astrabot_arbitration_node|replay_ee_pose\.py' 2>/dev/null
+  pgrep -af 'gz sim|gz-sim-server|gz-sim-gui|tiangong2pro_mpc_node|tiangong2pro_mrt_node|astrabot_arbitration_node|replay_ee_pose\.py' 2>/dev/null
 }
 
 kill_matching() { # $1=signal $2=pattern — 按模式杀进程, 跳过脚本自身与调用链
@@ -152,8 +152,7 @@ fi
 # ---------------- 环境检查 ----------------
 info "检查环境..."
 [ -f /opt/ros/jazzy/setup.bash ] || { err "找不到 /opt/ros/jazzy/setup.bash — 请在 ros2-ocs2-dev 容器内运行"; exit 1; }
-[ -f /home/ws/install/setup.bash ] || warn "主工作区 /home/ws/install 不存在 (仲裁节点可能缺失)"
-[ -f /home/ws/ti_ws/install/setup.bash ] || { err "overlay 工作区 /home/ws/ti_ws/install 不存在 — 请先构建 ti_ws"; exit 1; }
+[ -f /home/ws/install/setup.bash ] || { err "工作区 /home/ws/install 不存在 — 请先运行 build.sh 构建"; exit 1; }
 [ -x "$VENV_PY" ] || { err "找不到 $VENV_PY"; exit 1; }
 [ -f "$REPLAY_PY" ] || { err "找不到 $REPLAY_PY"; exit 1; }
 
@@ -165,13 +164,12 @@ if [ "$NO_REPLAY" = false ] && [ ! -d "$DATASET" ]; then
   exit 1
 fi
 
-# ---------------- source 工作区 (顺序: ros → 主工作区 → ti_ws overlay) ----------------
+# ---------------- source 工作区 (顺序: ros → 主工作区) ----------------
 source /opt/ros/jazzy/setup.bash
-source /home/ws/install/setup.bash 2>/dev/null
-source /home/ws/ti_ws/install/setup.bash
+source /home/ws/install/setup.bash
 
-if ! ros2 pkg prefix astrabot_controller_bringup >/dev/null 2>&1; then
-  err "astrabot_controller_bringup 不可用, 请检查工作区 source"
+if ! ros2 pkg prefix tiangong2pro_controller_bringup >/dev/null 2>&1; then
+  err "tiangong2pro_controller_bringup 不可用, 请检查工作区 source"
   exit 1
 fi
 
@@ -243,7 +241,7 @@ sleep 2
 
 # ---- 阶段 2: MPC/MRT/仲裁 ----
 info "启动 MPC/MRT 栈 (首次运行 CppAd 编译较慢, 最多等 ${MPC_TIMEOUT}s)..."
-setsid ros2 launch astrabot_controller_bringup tiangong2pro_arm.launch.py \
+setsid ros2 launch tiangong2pro_controller_bringup tiangong2pro_arm.launch.py \
   >"$LOG_DIR/mpc_mrt.log" 2>&1 &
 MPC_PID=$!
 

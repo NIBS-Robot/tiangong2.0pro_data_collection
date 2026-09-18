@@ -1,0 +1,35 @@
+nodes:
+  - id: fakedata_pub
+    custom:
+      source: ../../../data_collection_dora/node/teleop/streaming/fakedata_node.py
+      inputs:
+        tick: dora/timer/millis/2000       # stop: teleop/Fun_exit
+      outputs:
+        - fake_stereo_left
+        - fake_stereo_right
+        - fake_img
+        - fake_data
+        - fake_log
+        - fake_dict
+        - fake_flag
+      envs:
+        PUBLISH_TYPE: stereo_left,stereo_right,img,data,log,dict,flag
+
+
+  - id: robot_livekit_publisher
+    custom:
+      build: cargo build -p livekit-dora-bridge -r
+      source: ../../../../target/release/livekit-bridge-publisher
+      inputs:
+        # tick: dora/timer/millis/33 
+        data_teleop_status: fakedata_pub/fake_flag
+        
+      envs:
+        # RUST_LOG: info
+        FPS: 30
+        TOKIO_WORKER_THREADS: 4
+        LIVEKIT_SERVER_IP: 192.168.10.13
+        LIVEKIT_SERVER_PORT: 7880
+        LIVEKIT_TOKEN_PORT: 5000
+        LIVEKIT_ROOM_NAME: hong-room
+        LIVEKIT_IDENTITY: video_livekit_publisher

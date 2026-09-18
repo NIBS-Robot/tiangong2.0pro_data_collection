@@ -1,0 +1,22 @@
+arguments:
+    objects_grounding:
+        back: the direction closer to the robot base
+        green_bowl: the green bowl near the center of the head camrea frame
+        kitchen_table: the kitchen table in the center of the robot's head frame
+        red_bowl: the red bowl on the kitchen table
+grounded: true
+initial_condition: (<green_bowl> is on <kitchen_table>) AND (<red_bowl> is on <kitchen_table>)
+    AND (<green_bowl> is stack with <red_bowl>)
+instruction: unstack <green_bowl> and place it on <back> of <red_bowl>
+metadata:
+    author: Zhexin Shen
+    original_skill_id: xarm_mobile_dual.unstack_and_place
+    tags:
+    - place
+    - manipulation
+    - kitchen
+robot_type: xarm_mobile_dual
+skill_description: unstack the bowl and place it on direcction of the bowl
+skill_id: xarm_mobile_dual.unstack_and_place_d3e51f68
+terminal_conditions_set: (<green_bowl> is on <kitchen_table>) AND (<red_bowl> is on
+    <kitchen_table>) AND (<green_bowl> is on the <back> of <red_bowl>)

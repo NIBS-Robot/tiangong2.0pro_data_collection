@@ -1,0 +1,20 @@
+arguments:
+    objects_grounding:
+        'coffee machine ': 'the coffee machine on the table '
+        'coffee capsule ': 'the coffee capsule on the table '
+        'table ': 'the table '
+grounded: true
+initial_condition: (<coffee capsule> is on <table >)
+instruction: pick <coffee capsule> from <table > and place it in <coffee machine >
+metadata:
+    author: Jinhong Yu
+    original_skill_id: xarm_umi.coffee_machine
+    tags:
+    - pick
+    - place
+    - manipulation
+    - kitchen
+robot_type: xarm_umi
+skill_description: pick the coffee capsule from the table and place it in the coffee machine
+skill_id: xarm_umi.coffee_machine_48479321
+terminal_conditions_set: (<coffee capsule> is in <coffee machine >)

@@ -1,0 +1,94 @@
+#  Author: Zhexin Shen jefferyshen1015@gmail.com
+#  Date: 2025-02-18 15:06:00
+#  LastEditors: Zhexin Shen jefferyshen1015@gmail.com
+#  LastEditTime: 2025-02-18 15:06:00
+#  FilePath: /policy_learning_pipline/robot_learning/data_collection_dora/config/xarm_wsg_features.yaml
+#  Description: 
+# ===================== Dataset Metadata ====================
+repo_id: qg_dataset/xarm_dual_reaching # TODO: remove this. For LeRobot.
+root: ./data/dataset_{}/ # Specify the root path of the dataset.
+task: "Pour beans into the cup." # Specify the task names here.
+fps: 30 # Specify the frequency of the dataset.
+use_videos: true # Whether to use videos - set to true.
+robot_type: xarm_dual # Specify the robot type.
+# ===================== Dataset Features ====================
+# Specifies the features to be added to the dataset - which differs from buffer features.
+features:
+  observation_images_head:
+    dtype: video
+    shape: [480, 640, 3]
+    names: [height, width, channel]
+    hz: 30
+  observation_images_head_mask:
+    dtype: video
+    shape: [480, 640, 3]
+    names: [height, width, channel]
+    hz: 30
+  observation_images_left_wrist:
+    dtype: video 
+    shape: [480, 640, 3]
+    names: [height, width, channel]
+    hz: 30
+  observation_images_right_wrist:
+    dtype: video 
+    shape: [480, 640, 3]
+    names: [height, width, channel]
+    hz: 30
+  observation_states_ee_pose_left:
+    dtype: float32
+    shape: [9] # In position - rotation6d, adding up to 9.
+    raw_shape: [6] # In position - rotation6d, adding up to 6.
+    rep: rotation_6d
+    from_rep: euler
+    names: ['x', 'y', 'z', 'a11', 'a12', 'a13', 'a21', 'a22', 'a23']
+    hz: 50
+  observation_states_joint_angle_left:
+    dtype: float32
+    shape: [7]
+    names: null
+    hz: 50
+  observation_states_gripper_position_left:
+    dtype: float32
+    shape: [1] 
+    names: null
+    hz: 50
+  observation_states_ee_pose_right:
+    dtype: float32
+    shape: [9] # In position - rotation6d, adding up to 9.
+    raw_shape: [6] # In position - rotation6d, adding up to 6.
+    rep: rotation_6d
+    from_rep: euler
+    names: ['x', 'y', 'z', 'a11', 'a12', 'a13', 'a21', 'a22', 'a23']
+    hz: 50
+  observation_states_joint_angle_right:
+    dtype: float32
+    shape: [7]
+    names: null
+    hz: 50
+  observation_states_gripper_position_right:
+    dtype: float32
+    shape: [1] 
+    names: null
+    hz: 50
+  # ===================== Actions ====================
+  action_left:
+    dtype: float32
+    shape: [10] # In position - rotation6d - gripper, adding up to 10.
+    raw_shape: [7] # In position - rotation6d, adding up to 7.
+    rep: rotation_6d
+    from_rep: euler
+    names: ['x', 'y', 'z', 'a11', 'a12', 'a13', 'a21', 'a22', 'a23', 'gripper']
+    hz: 200
+  action_right:
+    dtype: float32
+    shape: [10] # In position - rotation6d - gripper, adding up to 10.
+    raw_shape: [7] # In position - rotation6d, adding up to 7.
+    rep: rotation_6d
+    from_rep: euler
+    names: ['x', 'y', 'z', 'a11', 'a12', 'a13', 'a21', 'a22', 'a23', 'gripper']
+    hz: 200
+  # ===================== Timestamp ====================
+  timestamp: # Required for dataset; not used for buffer features.
+    dtype: float32
+    shape: [1]
+    names: null

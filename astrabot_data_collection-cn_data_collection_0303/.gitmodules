@@ -1,0 +1,36 @@
+# [submodule "projects/robot_vision/models/gaussian-splatting"]
+# 	path = projects/robot_vision/models/gaussian-splatting
+# 	url = https://github.com/graphdeco-inria/gaussian-splatting.git
+# [submodule "projects/robot_vision/projects/robot_vision/models/gaussian_splatting"]
+# 	path = projects/robot_vision/projects/robot_vision/models/gaussian_splatting
+# 	url = https://github.com/graphdeco-inria/gaussian-splatting.git
+# [submodule "projects/robot_vision/models/samurai"]
+# 	path = projects/robot_vision/models/samurai
+# 	url = https://github.com/yangchris11/samurai.git
+# [submodule "projects/robot_vision/models/Cutie"]
+# 	path = projects/robot_vision/models/Cutie
+# 	url = https://github.com/hkchengrex/Cutie.git
+# [submodule "projects/robot_vision/models/GroundedSAM2"]
+# 	path = projects/robot_vision/models/GroundedSAM2
+# 	url = https://github.com/IDEA-Research/Grounded-Segment-Anything.git
+# [submodule "projects/robot_llm/vlm_for_vla"]
+# 	path = projects/robot_llm/vlm_for_vla
+# 	url = git@gitlab-ai.tjzimu.com:qg_robot_llm/ai_llm/vlm_for_vla.git
+# [submodule "projects/robot_llm/tools"]
+# 	path = projects/robot_llm/tools
+# 	url = git@gitlab-ai.tjzimu.com:qg_robot_llm/ai_llm/ai_tools.git
+# [submodule "projects/robot_llm/ei_brain_agent_os.git"]
+# 	path = projects/robot_llm/ei_brain_agent_os.git
+# 	url = git@gitlab-ai.tjzimu.com:qg_robot_llm/ei-robot-brain/ei_brain_agent_os.git
+# [submodule "projects/robot_llm/data_etl_infra"]
+# 	path = projects/robot_llm/data_etl_infra
+# 	url = git@gitlab-ai.tjzimu.com:qg_robot_llm/data_etl_infra.git
+# [submodule "projects/robot_llm/kitchen_manager_agent_os"]
+# 	path = projects/robot_llm/kitchen_manager_agent_os
+# 	url = git@gitlab-ai.tjzimu.com:qg_robot_llm/kitchen_manager_agent_os.git
+[submodule "projects/model_runtime/cloud_intelligence/cloud_intelligence/models/samurai"]
+	path = projects/model_runtime/cloud_intelligence/cloud_intelligence/models/samurai
+	url = https://github.com/yangchris11/samurai.git
+[submodule "projects/model_runtime/cloud_intelligence/cloud_intelligence/models/GroundedSAM2"]
+	path = projects/model_runtime/cloud_intelligence/cloud_intelligence/models/GroundedSAM2
+	url = https://github.com/IDEA-Research/Grounded-SAM-2.git

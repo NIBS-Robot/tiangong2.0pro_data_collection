@@ -1,0 +1,22 @@
+arguments:
+    objects_grounding:
+        ice: the ice
+        ice_machine: the ice machine
+        milk_tea_machine: the milk tea machine
+        shaker_cup: the shaker cup
+grounded: true
+initial_condition: (<shaker_cup> under <milk_tea_machine>'s nozzle) AND (There is
+    no white box on the screen of the <milk_tea_machine>) AND (The <ice_machine> is
+    next to the <milk_tea_machine>)
+instruction: add <ice> to <shaker_cup> using <ice_machine>
+metadata:
+    author: Connor Jiang
+    original_skill_id: astrabot_evt1b.add_ice
+    tags:
+    - ice
+    - manipulation
+    - kitchen
+robot_type: astrabot_evt1b
+skill_description: add ice to the cup
+skill_id: astrabot_evt1b.add_ice_58be42ff
+terminal_conditions_set: (There is <ice> in  <shaker_cup>)

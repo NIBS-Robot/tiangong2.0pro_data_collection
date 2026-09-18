@@ -1,0 +1,67 @@
+[package]
+name = "robot-daemon"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[features]
+default = ["trace", "metrics"]
+trace = []
+metrics = []
+
+[[bin]]
+name = "robot_daemon"
+path = "src/bin/main.rs"
+
+[dependencies]
+# Workspace dependencies
+dora-node-api.workspace = true
+robot_learning_rust.workspace = true
+livekit-ext-rpc-rs.workspace = true
+
+# utilities
+dashmap = "6.1.0"
+uuid = "1.18.0"
+
+# LiveKit dependencies
+livekit = "0.7.12"
+livekit-api = "0.4.3"
+
+# Core async and utilities
+tokio = { version = "1.24.2", features = ["full"] }
+futures = "0.3"
+tokio-stream = "0.1"
+
+# Authentication and HTTP dependencies
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+anyhow = "1.0"
+reqwest = { version = "0.12", features = ["json"] }
+
+# Logging and tracing
+tracing = "0.1"
+
+# Data processing
+base64 = "0.22"
+dora-message = "0.4"
+
+# Image processing
+image = "0.25.6"
+yuv = { version = "0.8.4", features = ["fast_mode"] }
+rxing = "0.7.1"
+
+# OpenTelemetry
+opentelemetry = "0.30.0"
+opentelemetry_sdk = "0.30.0"
+opentelemetry-stdout = "0.30.0"
+opentelemetry-prometheus = "0.29.1"
+opentelemetry-otlp = { version = "0.30.0", features = ["grpc-tonic"] }
+opentelemetry-appender-tracing = "0.30.1"
+tracing-subscriber = { version = "0.3.19", features = ["env-filter"] }
+
+# Arguments
+clap = { version = "4.4", features = ["derive"] }
+
+[dev-dependencies]
+tempfile = "3.0"

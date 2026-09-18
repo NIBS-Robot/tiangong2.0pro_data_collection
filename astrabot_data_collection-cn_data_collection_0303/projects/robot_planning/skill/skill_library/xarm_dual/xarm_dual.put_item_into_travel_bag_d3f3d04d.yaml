@@ -1,0 +1,21 @@
+arguments:
+    objects_grounding:
+        blue_travel_bag: the blue travel bag in the center of the head camera frame
+        pink_glass_box: the pink glass box on the right side of the head camera frame
+        table: the table in the center of the head camera frame
+grounded: true
+initial_condition: (<pink_glass_box> is on <table>) AND (<blue_travel_bag> is on <table>)
+    AND (<blue_travel_bag> is open)
+instruction: Put <pink_glass_box> into <blue_travel_bag>
+metadata:
+    author: Zhexin Shen
+    original_skill_id: xarm_dual.put_item_into_travel_bag
+    tags:
+    - place
+    - manipulation
+    - packaging
+robot_type: xarm_dual
+skill_description: Put item into travel bag
+skill_id: xarm_dual.put_item_into_travel_bag_d3f3d04d
+terminal_conditions_set: (<pink_glass_box> is in <blue_travel_bag>) AND (<blue_travel_bag>
+    is on <table>)

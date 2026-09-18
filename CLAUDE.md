@@ -23,7 +23,7 @@ colcon build --packages-select astrabot_controller_bringup   # single package
 source install/setup.bash                     # after build, before ros2 commands
 ```
 
-`build.sh` sources `/opt/ros/jazzy/setup.bash` and prepends `/opt/openrobots` to `CMAKE_PREFIX_PATH` and `LD_LIBRARY_PATH` — any manual build or test run needs those two steps. It builds `--packages-up-to astrabot_controller_bringup astrabot_xr1_evt2_description` and deliberately uses low parallelism (`--parallel-workers 2`, `MAKEFLAGS=-j2`); CppAd code generation is memory-hungry.
+`build.sh` sources `/opt/ros/jazzy/setup.bash` and prepends `/opt/openrobots` to `CMAKE_PREFIX_PATH` and `LD_LIBRARY_PATH` — any manual build or test run needs those two steps. It builds with `--base-paths src` (required: `ti_ws/` at the workspace root holds a legacy copy of the tiangong2pro packages, and colcon would otherwise hit duplicate package names) with `--packages-up-to tiangong2pro_controller_bringup astrabot_xr1_evt2_description` and deliberately uses low parallelism (`--parallel-workers 2`, `MAKEFLAGS=-j2`); CppAd code generation is memory-hungry.
 
 The container keeps `build/`, `install/`, `log/` in a persistent Docker volume (`workspace`), while `src/` is bind-mounted from the host — edits on the host are immediately visible in the container.
 

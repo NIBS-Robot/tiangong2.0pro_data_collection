@@ -1,0 +1,17 @@
+arguments:
+    objects_grounding:
+        blue_sphere: The blue sphere next to the red cube
+        red_cube: The red cube on the table
+grounded: true
+initial_condition: (<red_cube> is visible) AND (<blue_sphere> is reachable)
+instruction: Test <red_cube> with <blue_sphere>
+metadata:
+    author: Zhexin Shen
+    original_skill_id: xarm_mobile_dual.test_load_skill
+    tags:
+    - test
+    - loading
+robot_type: xarm_mobile_dual
+skill_description: Test skill for loading from YAML
+skill_id: xarm_mobile_dual.test_load_skill_e9ba7e0c
+terminal_conditions_set: (<red_cube> is with <blue_sphere>)

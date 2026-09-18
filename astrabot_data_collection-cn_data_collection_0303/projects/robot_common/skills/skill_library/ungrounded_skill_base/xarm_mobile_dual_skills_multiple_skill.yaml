@@ -1,0 +1,155 @@
+metadata: {}
+robot_type: xarm_mobile_dual
+skill_dict:
+    xarm_mobile_dual.place_bowl_on_plate:
+        arguments: {}
+        grounded: false
+        initial_condition: (<?bowl> is on <?table>) AND (<?plate> is on <?table>)
+            AND (<?bowl> contains <?food>)
+        instruction: Put <?bowl> on <?plate>
+        mapping: {}
+        metadata:
+            author: Zhexin Shen
+            tags:
+            - place
+            - manipulation
+            - kitchen
+        robot_type: xarm_mobile_dual
+        skill_description: Place a bowl on a plate while maintaining its contents
+        skill_id: xarm_mobile_dual.place_bowl_on_plate
+        terminal_conditions_set: (<?bowl> is on <?plate>) AND (<?plate> is on <?table>)
+            AND (<?bowl> contains <?food>)
+        variable_names:
+        - ?food
+        - ?plate
+        - ?table
+        - ?bowl
+    xarm_mobile_dual.unstack_and_place:
+        arguments: {}
+        grounded: false
+        initial_condition: (<?bowl1> is on <?table>) AND (<?bowl2> is on <?table>)
+            AND (<?bowl1> is stack with <?bowl2>)
+        instruction: unstack <?bowl1> and place it on <?direction> of <?bowl2>
+        mapping: {}
+        metadata:
+            author: Zhexin Shen
+            tags:
+            - place
+            - manipulation
+            - kitchen
+        robot_type: xarm_mobile_dual
+        skill_description: unstack the bowl and place it on direcction of the bowl
+        skill_id: xarm_mobile_dual.unstack_and_place
+        terminal_conditions_set: (<?bowl1> is on <?table>) AND (<?bowl2> is on <?table>)
+            AND (<?bowl1> is on the <?direction> of <?bowl2>)
+        variable_names:
+        - ?table
+        - ?bowl1
+        - ?direction
+        - ?bowl2
+    xarm_mobile_dual.scoop_food_to_bowl:
+        arguments: {}
+        grounded: false
+        initial_condition: (<?bowl1> is on <?table>) AND (<?spoon> is in the <?container1>)
+            AND (<?container2> contains <?food>) AND (<?bowl1> is empty) AND (<?container1> on <?table>) AND (<?container2> on <?table>)
+        instruction: scoop <?food> from <?container2> using <?spoon> and put it in <?bowl1>
+        mapping: {}
+        metadata:
+            author: Zhexin Shen
+            tags:
+            - scoop
+            - manipulation
+            - kitchen
+        robot_type: xarm_mobile_dual
+        skill_description: scoop food from container and put it in bowl
+        skill_id: xarm_mobile_dual.scoop_food_to_bowl
+        terminal_conditions_set: (<?bowl1> is on <?table>) AND (<?bowl1> contains <?food>)
+            AND (<?container1> is on <?table>) AND (<?container2> is on <?table>) AND (<?spoon> is in the <?container1>)
+        variable_names:
+        - ?table
+        - ?bowl1
+        - ?container1
+        - ?container2
+        - ?food
+        - ?spoon
+    xarm_mobile_dual.recover_bowl:
+        arguments: {}
+        grounded: false
+        initial_condition: (<?bowl1> is on <?plate1>) AND (<?bowl1> contains <?food>) AND (<?plate1> is on <?table>)
+            AND (<?container1> is on <?table>)
+        instruction: recover <?bowl1>
+        mapping: {}
+        metadata:
+            author: Zhexin Shen
+            tags:
+            - recover
+            - manipulation
+            - kitchen
+        robot_type: xarm_mobile_dual
+        skill_description: recover the bowl
+        skill_id: xarm_mobile_dual.recover_bowl
+        terminal_conditions_set: (<?bowl1> is on <?table>) AND (<?bowl1> is empty) AND (<?plate1> is on <?table>)
+        variable_names:
+        - ?bowl1
+        - ?plate1
+        - ?container1
+        - ?table
+    xarm_mobile_dual.stack_bowl:
+        arguments: {}
+        grounded: false
+        initial_condition: (<?bowl1> is on <?table>) AND (<?bowl2> is on <?table>)
+        instruction: stack <?bowl1> on <?bowl2>
+        mapping: {}
+        metadata:
+            author: Zhexin Shen
+            tags:
+            - stack
+            - manipulation
+            - kitchen
+        robot_type: xarm_mobile_dual
+        skill_description: stack the bowl on top of the other bowl
+        skill_id: xarm_mobile_dual.stack_bowl
+        terminal_conditions_set: (<?bowl1> is on <?table>) AND (<?bowl2> is on <?table>)
+            AND (<?bowl1> is stack with <?bowl2>)
+        variable_names:
+        - ?bowl1
+        - ?bowl2
+        - ?table
+    xarm_mobile_dual.pick:
+        arguments: {}
+        grounded: false
+        initial_condition: (<?object> is on <?table>)
+        instruction: pick up <?object>
+        mapping: {}
+        metadata:
+            author: Zhexin Shen
+            tags:
+            - pick
+            - manipulation
+            - kitchen
+        robot_type: xarm_mobile_dual
+        skill_description: pick the object
+        skill_id: xarm_mobile_dual.pick
+        terminal_conditions_set: (<?object> is in the <?hand>)
+        variable_names:
+        - ?object
+        - ?table
+    xarm_mobile_dual.place:
+        arguments: {}
+        grounded: false
+        initial_condition: (<?object> is in the <?hand>)
+        instruction: place <?object> on <?where>
+        mapping: {}
+        metadata:
+            author: Zhexin Shen
+            tags:
+            - place
+            - manipulation
+            - kitchen
+        robot_type: xarm_mobile_dual
+        skill_description: place the object on the where
+        skill_id: xarm_mobile_dual.place
+        terminal_conditions_set: (<?object> is on <?where>)
+        variable_names:
+        - ?object
+        - ?where

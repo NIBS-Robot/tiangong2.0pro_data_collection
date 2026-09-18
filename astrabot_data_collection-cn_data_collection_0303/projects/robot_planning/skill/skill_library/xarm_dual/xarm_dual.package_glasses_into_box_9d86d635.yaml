@@ -1,0 +1,23 @@
+arguments:
+    objects_grounding:
+        black_glasses_box: the black glasses box on the right side of the table
+        glasses: the black framed glasses
+        table: the table in the center of the head camera frame
+grounded: true
+initial_condition: (<glasses> is on <table>) AND (<black_glasses_box> is on <table>)
+instruction:
+- Put <glasses> into <black_glasses_box>.
+- Place <glasses> inside of <black_glasses_box>.
+- Could you please put <glasses> into <black_glasses_box>?
+metadata:
+    author: Zhexin Shen
+    original_skill_id: xarm_dual.package_glasses_into_box
+    tags:
+    - place
+    - manipulation
+    - packaging
+robot_type: xarm_dual
+skill_description: Place glasses into glasses box
+skill_id: xarm_dual.package_glasses_into_box_9d86d635
+terminal_conditions_set: (<glasses> is in <black_glasses_box>) AND (<black_glasses_box>
+    is on <table>)

@@ -1,0 +1,5 @@
+-.venv/
+-target/
+-.direnv/
+-.ruff_cache/
+-__pycache__/

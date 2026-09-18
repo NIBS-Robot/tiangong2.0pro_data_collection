@@ -1,0 +1,94 @@
+nodes:
+  # ================Keyboard Node===============
+  - id: keyboard
+    custom:
+      source: ../keyboard/keyboard_node.py
+      inputs:
+        tick: dora/timer/millis/5
+      outputs:
+        - space
+        - backspace
+        - ctrl_l
+        - shift_l
+        - esc 
+  # ================Terminal Input Node===============
+  - id: terminal_input
+    custom:
+      source: ../input/terminal_input_node.py
+      inputs:
+        stop: keyboard/esc
+      outputs:
+        - prompt
+        - stop
+  # ================Sensor publishers===============
+  - id: left_wrist_camera
+    custom:
+      source: ../sensors/single_realsense_node.py
+      inputs:
+        tick: dora/timer/millis/33 # This determines the frequency of the sensor data sent! 30hz
+        stop: keyboard/esc
+      outputs:
+        - image
+        - depth
+        - pcd
+        - pcd_colors
+        - intrinsics
+      envs:
+        SERIAL_NUMBER: 239222300284
+        # 239222300284
+        # 218622270938
+        IMAGE_WIDTH: 640
+        IMAGE_HEIGHT: 480
+        FPS: 30
+        VISUALIZE: 1
+        ENABLE_INTRINSICS: 1
+        ENABLE_DEPTH: 1
+        ENABLE_POINTCLOUD: 1
+        VISUALIZE_POINTCLOUD: 1
+        # ENABLE_CROP: 1
+
+  # - id: merge_pcd
+  #   custom:
+  #     source: ../sensors/test_merge_pcd.py
+  #     inputs:
+  #       tick: dora/timer/millis/33 # This determines the frequency of the sensor data sent! 30hz
+  #       stop: keyboard/esc
+  #       pcd: left_wrist_camera/pcd
+  #       pcd_colors: left_wrist_camera/pcd_colors
+  #       image: left_wrist_camera/image
+  #       intrinsics: left_wrist_camera/intrinsics
+  #       take_pcd: keyboard/space
+  #       # merge_pcd: keyboard/ctrl_l
+  #       merge_icp: keyboard/shift_l
+  #     outputs:
+  #       - merged_pcd
+
+  # - id: pcd_node
+  #   custom:
+  #     source: ../sensors/bounding_elliposoid.py
+  #     inputs:
+  #       tick: dora/timer/millis/33 # This determines the frequency of the sensor data sent! 30hz
+  #       stop: keyboard/esc
+  #       image: left_wrist_camera/image
+  #       depth: left_wrist_camera/depth
+  #       text_input: terminal_input/prompt
+  #       pcd: left_wrist_camera/pcd
+  #     outputs:
+  #       - bounding_ellipsoid
+  #     envs:
+  #       VISUALIZE: 1
+  # - id: segmentation
+  #   custom:
+  #     source: ../sensors/segmentation_node.py
+  #     inputs:
+  #       tick: dora/timer/millis/33 # This determines the frequency of the sensor data sent! 30hz
+  #       stop: keyboard/esc
+  #       image: left_wrist_camera/image
+  #       text_input: terminal_input/prompt
+  #     outputs:
+  #       - image_display
+  #       - image
+  #       - image_mask
+  #     envs:
+  #       VISUALIZE: 1
+

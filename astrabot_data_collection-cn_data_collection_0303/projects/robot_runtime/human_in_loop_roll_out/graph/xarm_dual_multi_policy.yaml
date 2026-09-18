@@ -1,0 +1,402 @@
+nodes:
+  - id: robot_livekit_publisher
+    custom:
+      build: cargo build -p livekit-dora-bridge -r
+      source: ../../../../target/release/livekit-bridge-publisher
+      inputs:
+        # tick: dora/timer/millis/33 
+        stop: keyboard/esc
+        video_images_left_eye: head_camera/left_image
+        video_images_right_eye: head_camera/right_image
+        video_images_chest: fisheye_camera/image
+        video_images_left_wrist: left_wrist_camera/image
+        video_images_right_wrist: right_wrist_camera/image
+        # # These states are got during action execution.
+        data_states_joint_angle_left: control_left/joint_angle
+        data_states_joint_angle_right: control_right/joint_angle
+        data_states_ee_pose_left: control_left/ee_pose
+        data_states_ee_pose_right: control_right/ee_pose
+        data_states_gripper_position_left: control_left/gripper_position
+        data_states_gripper_position_right: control_right/gripper_position
+        # Action from teleop.
+        data_actions_left: control_left/action
+        data_actions_right: control_right/action
+        data_boardcast: recorder/data_collection_instruction
+        data_teleop_status: control_left/teleop_mode
+        # Policy status for monitoring
+        data_policy_status: policy_multi/policy_status
+      envs:
+        # RUST_LOG: info
+        FPS: 30
+        TOKIO_WORKER_THREADS: 4
+        LIVEKIT_SERVER_IP: 192.168.10.18
+        LIVEKIT_SERVER_PORT: 7880
+        LIVEKIT_TOKEN_PORT: 5000
+        LIVEKIT_ROOM_NAME: dual-room
+        LIVEKIT_IDENTITY: TABLE_XARM_PUBLISHER
+        OTEL_EXPORTER_OTLP_ENDPOINT: http://192.168.10.13:4317
+
+  - id: robot_livekit_subscriber
+    custom:
+      build: cargo build -p livekit-dora-bridge -r
+      source: ../../../../target/release/livekit-bridge-subscriber
+      inputs:
+        # tick: dora/timer/millis/33 
+        stop: keyboard/esc
+      outputs:
+        - teleop_TABLE_XARM_PUBLISHER
+      envs:
+        FPS: 30
+        LIVEKIT_SERVER_IP: 192.168.10.18
+        LIVEKIT_SERVER_PORT: 7880
+        LIVEKIT_TOKEN_PORT: 5000
+        LIVEKIT_ROOM_NAME: dual-room  
+        LIVEKIT_IDENTITY: TABLE_XARM_SUBSCRIBER
+        OTEL_EXPORTER_OTLP_ENDPOINT: http://192.168.10.13:4317
+
+  - id: teleop
+    custom:
+      source: ../../../robot_data_collection/node/teleop/teleop_livekit_node.py
+      inputs:
+        tick: dora/timer/millis/5
+        stop: keyboard/esc
+        teleop_raw_data: robot_livekit_subscriber/teleop_TABLE_XARM_PUBLISHER
+      outputs:
+      # Actions: pose + quat + gripper =  3 + 4 + 1
+        - Action_R 
+        - Action_L
+        - Action_Head
+      # Buttons: Boolean
+        - Button_A
+        - Button_B
+        - Button_X
+        - Button_Y
+        - Button_RJS
+        - Button_LJS
+      # Pressed to switch the gripper pose (true, false)
+        - Button_Trigger_R
+        - Button_Trigger_L
+      # Touch Buttons: Boolean
+        - Button_Touch_A
+        - Button_Touch_B
+        - Button_Touch_X
+        - Button_Touch_Y
+        - Button_Touch_RJS
+        - Button_Touch_LJS
+        - Button_Touch_IndexTrigger_R
+        - Button_Touch_IndexTrigger_L
+      # Axes: Float
+        - Axis_IndexTrigger_R
+        - Axis_IndexTrigger_L
+        - Axis_HandTrigger_R
+        - Axis_HandTrigger_L
+        - Axis_RJS
+        - Axis_LJS
+      # Safety and Status
+        - isSafe_R
+        - isSafe_L
+      # Pose to Calibration Base
+        - Pose_to_CalibrationBase_R
+        - Pose_to_CalibrationBase_L
+        - Pose_to_CalibrationBase_Head
+      # Function States
+        - Function_Calibrate
+        - Function_CurrentMode
+
+        - Fun_status_corrected
+        - Fun_status_abort
+        - Fun_status_smooth
+        - Fun_status_fail
+        - Fun_exit
+
+  # ==========Control Node==========
+  - id: control_left
+    custom:
+      source: ../../../common/robot_setups/xarm/nodes/xarm_dual_control_human_inter_node.py
+      inputs:
+        action_policy: action_buffer/action_left_exec
+        action_teleop: teleop/Action_L
+        state_tick: dora/timer/millis/20 # Publish state at 50Hz.
+        reset: keyboard/shift_r
+        stop: keyboard/esc
+        interfer_trigger: keyboard/shift_l
+      outputs:
+        - joint_angle
+        - ee_pose
+        - gripper_position
+        - action
+        - replan_policy_trigger
+        - recording
+        - teleop_mode
+      envs:
+        XARM_IP: 192.168.10.241
+
+  - id: control_right
+    custom:
+      source: ../../../common/robot_setups/xarm/nodes/xarm_dual_control_human_inter_node.py
+      inputs:
+        action_policy: action_buffer/action_right_exec
+        action_teleop: teleop/Action_R
+        state_tick: dora/timer/millis/20 # Publish state at 50Hz.
+        reset: keyboard/shift_r
+        stop: keyboard/esc
+        interfer_trigger: keyboard/shift_l
+      outputs:
+        - joint_angle
+        - ee_pose 
+        - gripper_position
+        - action
+        - replan_policy_trigger
+        - recording
+        - teleop_mode
+      envs:
+        XARM_IP: 192.168.10.245 # TODO: specify the ip address.
+  
+  # ================Keyboard Node===============
+  - id: keyboard
+    custom:
+      source: ../../../common/dora_nodes/keyboard/keyboard_mutable_node.py
+      inputs:
+        tick: dora/timer/millis/5
+        #disable_keys: language_input_node/disable_keys
+        #disable_keys: language_input_node/disable_keys
+      outputs:
+        - space
+        - delete
+        - backspace
+        - ctrl_r
+        - shift_r
+        - shift_l
+        - ctrl_l
+        - esc
+        - alt_r
+        - alt_l
+        - enter
+        # Policy switching keys
+        - key_1  # Switch to policy 1
+        - key_2  # Switch to policy 2  
+        - key_3  # Switch to policy 3
+        - key_4  # Switch to policy 4
+        - key_5  # Switch to policy 5
+
+  # # ================Sensor publishers===============
+  - id: head_camera
+    custom:
+      source: ../../../common/dora_nodes/sensors/single_zed_node.py
+      inputs:
+        tick: dora/timer/millis/33 # This determines the frequency of the sensor data sent! 30hz
+        stop: keyboard/esc
+        episode_status: recorder/episode_status
+      outputs:
+        - left_image
+        - right_image
+        #- depth
+      envs:
+        #SERIAL_NUMBER: 37527129  #ZED 2i
+        SERIAL_NUMBER: 14342998  #ZED M
+        IMAGE_WIDTH: 640
+        IMAGE_HEIGHT: 480
+        ZED_RESOLUTION: HD720
+        FPS: 30 # Hardware update rate.
+        VISUALIZE: 1
+        ENABLE_DEPTH: 0
+        VISUALIZE_DEPTH: 0
+        DEPTH_FILTER: 0
+        ENABLE_RECORDING_SVO2: 1
+
+  - id: fisheye_camera
+    custom:
+      source: ../../../common/dora_nodes/sensors/webcam_node.py
+      inputs:
+        tick: dora/timer/millis/17 # This determines the frequency of the sensor data sent! 30hz
+        stop: keyboard/esc
+      outputs:
+        - image
+      envs:
+        CAMERA_ID: 8
+        IMAGE_WIDTH: 640
+        IMAGE_HEIGHT: 480
+        FPS: 60
+        VISUALIZE: 1
+  
+  - id: left_wrist_camera
+    custom:
+      source: ../../../common/dora_nodes/sensors/webcam_node.py
+      inputs:
+        tick: dora/timer/millis/17 # This determines the frequency of the sensor data sent! 30hz
+        stop: keyboard/esc
+      outputs:
+        - image
+      envs:
+        CAMERA_ID: 4
+        IMAGE_WIDTH: 640
+        IMAGE_HEIGHT: 480
+        FPS: 60
+        VISUALIZE: 1
+
+  - id: right_wrist_camera
+    custom:
+      source: ../../../common/dora_nodes/sensors/webcam_node.py
+      inputs:
+        tick: dora/timer/millis/17 # This determines the frequency of the sensor data sent! 30hz
+        stop: keyboard/esc
+      outputs:
+        - image
+      envs:
+        CAMERA_ID: 0
+        IMAGE_WIDTH: 640
+        IMAGE_HEIGHT: 480
+        FPS: 60
+        VISUALIZE: 1
+  
+  - id: obs_buffer
+    custom:
+      source: ../../../common/dora_nodes/data_buffer/human_inter_data_buffer_node.py
+      inputs:
+        tick: dora/timer/millis/33 # Determines the frequency of the sensor data sent when recording - do not add this in deployment.
+        #observation_images_head: head_camera/right_image
+        observation_images_left_eye: head_camera/left_image
+        observation_images_right_eye: head_camera/right_image
+        #observation_images_left_eye: head_camera/left_image
+        observation_images_chest: fisheye_camera/image
+        observation_images_left_wrist: left_wrist_camera/image
+        observation_images_right_wrist: right_wrist_camera/image
+        # # These states are got during action execution.
+        observation_states_joint_angle_left: control_left/joint_angle
+        observation_states_joint_angle_right: control_right/joint_angle
+        observation_states_ee_pose_left: control_left/ee_pose
+        observation_states_ee_pose_right: control_right/ee_pose
+        observation_states_gripper_position_left: control_left/gripper_position
+        observation_states_gripper_position_right: control_right/gripper_position
+        teleop_mode: keyboard/shift_l
+        # Action from teleop.
+        # action_left_teleop: teleop/Action_L
+        # action_right_teleop: teleop/Action_R
+        # action_left_policy: action_buffer/action_left_exec
+        # action_right_policy: action_buffer/action_right_exec
+        action_left: control_left/action
+        action_right: control_right/action
+        # record_toggle: teleop/Button_A
+        replan_trigger: action_buffer/replan_trigger
+        reset: keyboard/shift_r
+        stop: keyboard/esc
+      outputs:
+        - obs_dict_recorder
+        - obs_dict
+      envs:
+        ROBOT_TYPE: xarm_dual
+        MODE: human_in_the_loop
+        #DATASET_CONFIG: ../config/xarm_mobile_dual_interference_features.yaml
+        OBS_STEP: 1 # Must be specified for deployment.
+        SAMPLE_FPS: 15 # Must be specified for deployment.
+        DATA_RETRIVAL_LATENCY: '0.01' # Must be specified for deployment.
+
+  # ================Policy Switching Controller===============
+  - id: policy_switch_controller
+    custom:
+      source: ../../../robot_policy_deploy/node/policy/policy_switch_controller.py
+      inputs:
+        # Keyboard triggers for different policies
+        switch_to_grasping: keyboard/key_1
+        switch_to_pouring: keyboard/key_2  
+        switch_to_placing: keyboard/key_3
+        switch_to_general: keyboard/key_4
+        switch_to_zipping: keyboard/key_5
+        # Get policy status updates
+        policy_status: policy_multi/policy_status
+        stop: keyboard/esc
+      outputs:
+        - policy_switch_command
+      envs:
+        # Map keyboard keys to policy names
+        KEY_1_POLICY: "grasping_policy"
+        KEY_2_POLICY: "pouring_policy" 
+        KEY_3_POLICY: "placing_policy"
+        KEY_4_POLICY: "general_policy"
+        KEY_5_POLICY: "zipping_policy"
+
+  - id: planning
+    custom:
+      source: ../../../robot_planning/nodes/simple_planning_node.py
+      inputs:
+        next_skill: keyboard/enter  # Using Button_X as breakpoint to advance skills
+        reset: keyboard/shift_r
+        terminate: keyboard/esc
+      outputs:
+        - skill_info
+        - skill_id
+        - skill_instruction
+        - initial_condition
+        - terminal_condition
+        - exit
+      envs:
+        SKILL_CONFIG: ../../../robot_data_collection/config/xarm_dual/xarm_dual_zip.yaml
+        SKILL_LIBRARY_PATH: ../../../robot_planning/skill/skill_library/xarm_dual
+
+  # ================Multi-Policy Node===============
+  - id: policy_multi
+    custom:
+      source: ../../../robot_policy_deploy/node/policy/pi0_dual_multi.py
+      inputs:
+        obs_dict: obs_buffer/obs_dict
+        stop: keyboard/esc
+        language_input: planning/skill_instruction
+        # Policy switching input
+        policy_switch: policy_switch_controller/policy_switch_command
+      outputs:
+        - action_pred
+        - policy_status  # Status updates when switching policies
+      envs:
+        # Configuration file path containing multiple policy definitions
+        POLICY_CONFIGS_FILE: ../../../robot_policy_deploy/node/policy/multi_policy_configs.json
+        N_ACTION_STEPS: 10
+        # Fallback configuration (will be overridden by config file)
+        DEFAULT_PROMPT: "Perform the requested manipulation task"
+
+  - id: action_buffer
+    custom:
+      source: ../../../robot_policy_deploy/node/action/dual_action_buffer_node.py
+      inputs:
+        rollout_toggle: keyboard/space
+        action_popping_tick: dora/timer/millis/5
+        action_pred: policy_multi/action_pred
+        stop: keyboard/esc
+        reset: keyboard/shift_r
+        replan_policy_trigger_left: control_left/replan_policy_trigger
+        replan_policy_trigger_right: control_right/replan_policy_trigger
+      outputs:
+        - action_left_exec
+        - action_right_exec
+        - replan_trigger
+        - recording
+      envs:
+        INTERPOLATION_NUM: 220
+
+  - id: recorder
+    custom:
+      source: ../../../robot_data_collection/node/recorders/human_inter_data_recorder_node.py
+      inputs:
+        obs_dict: obs_buffer/obs_dict_recorder
+        record_toggle: teleop/Button_A
+        breakpoints: keyboard/enter
+        teleop_mode: keyboard/shift_l
+        terminate: keyboard/esc
+        update_skill: planning/skill_instruction
+        status_corrected: keyboard/space
+        status_abort: keyboard/backspace
+        #status_recovered: keyboard/space
+      outputs:
+        - episode_status
+        - data_collection_instruction
+      envs:
+        # RESUME_PATH: /home/zhexin/Data/pink_box
+        ROBOT_TYPE: xarm_dual
+        SKILL_CONFIG: ../../../robot_data_collection/config/xarm_dual/xarm_dual_zip.yaml
+        SKILL_LIBRARY_PATH: ../../../robot_planning/skill/skill_library/xarm_dual
+        COLLECTOR_NAME: Yu-chin
+        VIDEO_ENCODE_METHOD: cv2
+        IMAGE_WRITER_THREADS: 16
+        SEND_INSTRUCTION: 1
+        USE_DEPTH: 1
+        TASK_ID: xarm_dual:packing
+        FPS: 30 

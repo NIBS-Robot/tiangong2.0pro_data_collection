@@ -1,0 +1,8 @@
+server:
+  part: left
+  host: 0.0.0.0
+  port: 
+    right: 50000
+    left: 50001
+    head: 50002
+

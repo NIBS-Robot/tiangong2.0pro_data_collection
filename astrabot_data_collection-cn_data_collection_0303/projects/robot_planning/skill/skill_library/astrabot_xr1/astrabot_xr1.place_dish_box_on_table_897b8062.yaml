@@ -1,0 +1,20 @@
+arguments:
+    objects_grounding:
+        box: stainless steel dish box with handles on both ends
+        gripper: red two finger gripper
+        table: wooden kitchen table
+grounded: true
+initial_condition: (there is <box> on the <gripper>) AND (there is no <box> on the
+    <table>)
+instruction: place the <box> on the <table>
+metadata:
+    author: connor
+    original_skill_id: astrabot_xr1.place_dish_box_on_table
+    tags:
+    - place
+    - manipulation
+    - kitchen
+robot_type: astrabot_xr1
+skill_description: place the dish box on the table
+skill_id: astrabot_xr1.place_dish_box_on_table_897b8062
+terminal_conditions_set: (<gripper> is empty) AND (there is <box> on the <table>)

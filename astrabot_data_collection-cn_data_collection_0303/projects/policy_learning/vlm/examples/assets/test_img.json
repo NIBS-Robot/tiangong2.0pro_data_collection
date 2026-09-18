@@ -1,0 +1,68 @@
+{
+  "image_path": "./test_img.jpg",
+  "annotations": [
+    {
+      "label": "green_bowl",
+      "bbox": [
+        487,
+        468,
+        690,
+        652
+      ]
+    },
+    {
+      "label": "green_plate",
+      "bbox": [
+        99,
+        547,
+        371,
+        759
+      ]
+    },
+    {
+      "label": "red_plate",
+      "bbox": [
+        75,
+        358,
+        319,
+        537
+      ]
+    },
+    {
+      "label": "glass_bowl",
+      "bbox": [
+        393,
+        251,
+        671,
+        472
+      ]
+    },
+    {
+      "label": "pasta",
+      "bbox": [
+        483,
+        331,
+        565,
+        367
+      ]
+    },
+    {
+      "label": "spoon",
+      "bbox": [
+        726,
+        80,
+        843,
+        296
+      ]
+    },
+    {
+      "label": "spoon_holder",
+      "bbox": [
+        654,
+        196,
+        867,
+        415
+      ]
+    }
+  ]
+}

@@ -1,0 +1,180 @@
+nodes:
+  - id: robot_livekit
+    custom:
+      build: cargo build -p livekit-dora-bridge -r
+      source: ../../../../../target/release/livekit-bridge
+      inputs:
+        tick: dora/timer/millis/33
+        stop: keyboard/esc
+        video_images_left_eye: head_camera/left_image
+        video_images_right_eye: zed_object_detection/annotated_image
+        # video_images_chest: fisheye_camera/image
+        # video_images_left_wrist: left_wrist_camera/image
+        # video_images_right_wrist: right_wrist_camera/image
+        # # These states are got during action execution.
+        data_states_joint_angle_left: control_left/joint_angle
+        data_states_joint_angle_right: control_right/joint_angle
+        data_states_ee_pose_left: control_left/ee_pose
+        data_states_ee_pose_right: control_right/ee_pose
+        data_states_gripper_position_left: control_left/gripper_position
+        data_states_gripper_position_right: control_right/gripper_position
+        # data_obs_buffer: data_buffer/obs_dict_remote
+        data_obstacle: zed_object_detection/detections_3d
+        # Action from teleop.
+        # data_actions_left: control_left/action
+        # data_actions_right: control_right/action
+        # data_boardcast: recorder/data_collection_instruction
+        # data_recording_started:
+        # publisher
+        #publisher_attributes: publisher_converter/publisher_attribute
+      outputs:
+        - teleop_TABLE_XARM
+      envs:
+        RUST_LOG: info
+        FPS: 30
+        TOKIO_WORKER_THREADS: 5
+        LIVEKIT_SERVER_IP: 192.168.10.18
+        LIVEKIT_SERVER_PORT: 7880
+        LIVEKIT_TOKEN_PORT: 5000
+        LIVEKIT_ROOM_NAME: dual-room
+        LIVEKIT_IDENTITY: TABLE_XARM
+
+  - id: teleop
+    custom:
+      source: ../../../../robot_data_collection/node/teleop/teleop_livekit_node.py
+      inputs:
+        tick: dora/timer/millis/5
+        stop: keyboard/esc
+        teleop_raw_data: robot_livekit/teleop_TABLE_XARM
+      outputs:
+      # Actions: pose + quat + gripper =  3 + 4 + 1
+        - Action_R
+        - Action_L
+        - Action_Head
+      # Buttons: Boolean
+        - Button_A
+        - Button_B
+        - Button_X
+        - Button_Y
+        - Button_RJS
+        - Button_LJS
+      # Pressed to switch the gripper pose (true, false)
+        - Button_Trigger_R
+        - Button_Trigger_L
+      # Touch Buttons: Boolean
+        - Button_Touch_A
+        - Button_Touch_B
+        - Button_Touch_X
+        - Button_Touch_Y
+        - Button_Touch_RJS
+        - Button_Touch_LJS
+        - Button_Touch_IndexTrigger_R
+        - Button_Touch_IndexTrigger_L
+      # Axes: Float
+        - Axis_IndexTrigger_R
+        - Axis_IndexTrigger_L
+        - Axis_HandTrigger_R
+        - Axis_HandTrigger_L
+        - Axis_RJS
+        - Axis_LJS
+      # Safety and Status
+        - isSafe_R
+        - isSafe_L
+      # Pose to Calibration Base
+        - Pose_to_CalibrationBase_R
+        - Pose_to_CalibrationBase_L
+        - Pose_to_CalibrationBase_Head
+      # Function States
+        - Function_Calibrate
+        - Function_CurrentMode
+        - Fun_status_corrected
+        - Fun_status_abort
+        - Fun_status_smooth
+        - Fun_status_fail
+        - Fun_exit
+
+  # ==========Control Node==========
+  - id: control_left
+    custom:
+      source: ../../../robot_setups/xarm/nodes/xarm_dual_control_node.py
+      inputs:
+        action: teleop/Action_L
+        state_tick: dora/timer/millis/20 # Publish state at 50Hz.
+        reset: teleop/Button_Y
+        stop: keyboard/esc
+      outputs:
+        - joint_angle
+        - ee_pose
+        - gripper_position
+        - action
+      envs:
+        XARM_IP: 192.168.10.241 # TODO: specify the ip address.
+        TELEOP_MODE: 1
+  - id: control_right
+    custom:
+      source: ../../../robot_setups/xarm/nodes/xarm_dual_control_node.py
+      inputs:
+        action: teleop/Action_R
+        state_tick: dora/timer/millis/20 # Publish state at 50Hz.
+        reset: teleop/Button_B
+        stop: keyboard/esc
+      outputs:
+        - joint_angle
+        - ee_pose
+        - gripper_position
+        - action # 3 + 3 + 1 (pose + quat + gripper)
+      envs:
+        XARM_IP: 192.168.10.245 # TODO: specify the ip address.
+        TELEOP_MODE: 1
+
+  - id: head_camera
+    custom:
+      source: ../../sensors/single_zed_node.py
+      inputs:
+        tick: dora/timer/millis/33 # This determines the frequency of the sensor data sent! 30hz
+        stop: keyboard/esc
+      outputs:
+        - left_image
+        - raw_left_image
+        - right_image
+        - raw_right_image
+        - depth
+      envs:
+        # SERIAL_NUMBER: 37527129  #ZED 2i
+        SERIAL_NUMBER: 14342998  #ZED M
+        IMAGE_WIDTH: 640
+        IMAGE_HEIGHT: 480
+        ZED_RESOLUTION: HD720
+        FPS: 30 # Hardware update rate.
+        VISUALIZE: 0
+        VISUALIZE_DEPTH: 0
+        DEPTH_FILTER: 0
+        SEND_DEPTH: 1
+
+  - id: keyboard
+    custom:
+      source: ../../keyboard/keyboard_r_node.py
+      inputs:
+        tick: dora/timer/millis/100
+      outputs:
+        - space
+        - backspace
+        - ctrl_l
+        - esc
+        - shift_l
+
+  # ZED Object Detection Node - performs 3D object detection
+  - id: zed_object_detection
+    custom:
+      source: ../../perception/3D_bbox_node.py
+      inputs:
+        tick: dora/timer/millis/33
+        right_image: head_camera/raw_right_image
+        depth: head_camera/depth
+        stop: keyboard/esc
+      outputs:
+        - annotated_image
+        - detections_3d
+      envs:
+        VISUALIZE: 1
+        CAMERA_CONFIG_PATH: ../../utils/zed_mini_extrinsic.json

@@ -1,0 +1,167 @@
+nodes:
+  # ================Language Input Node===============
+  - id: language_input_node
+    custom:
+      source: ../../dora_node/input/language_input_node.py
+      inputs:
+        start_typing: keyboard/alt_l
+      outputs:
+        - language_input
+        - disable_keys
+
+  # ================Teleop Node===============
+  - id: teleop
+    custom:
+      source: ../../data_collection_dora/node/teleop/teleop_all_in_one_node.py
+      inputs:
+        tick: dora/timer/millis/5
+        stop: keyboard/esc
+        # send_text: recorder/instruction
+      outputs:
+      # Actions: pose + quat + gripper =  3 + 4 + 1
+        - Action_R 
+        - Action_L
+        - Action_Head
+      # Buttons: Boolean
+        - Button_A
+        - Button_B
+        - Button_X
+        - Button_Y
+        - Button_RJS
+        - Button_LJS
+      # Axes: Float
+        - Axis_Trigger_R
+        - Axis_Trigger_L
+        - Axis_Gripper_R
+        - Axis_Gripper_L
+        - Axis_RJS
+        - Axis_LJS
+      envs:
+        SERVER_CONFIG: ../../data_collection_dora/node/teleop/config/server_config_new.yaml
+        TELEOP_CONFIG: ../../data_collection_dora/node/teleop/config/teleop_config.yaml
+        NODE_NAME: teleop
+  
+  # # ==========Control Node==========
+  # - id: control_left
+  #   custom:
+  #     source: ../../robot/xarm_wsg/xarm_wsg_dual_interference_node.py
+  #     inputs:
+  #       action_policy: action_buffer/action_exec # action to preform after calibration
+  #       action_teleop: teleop/Action_L # action to preform in teleop mode
+  #       state_tick: dora/timer/millis/20 # Publish state at 50Hz.
+  #       stop: keyboard/esc
+  #       interfer_trigger: teleop/Button_X # stop teleop mode and trigger the calibration
+  #     outputs:
+  #       - joint_angle
+  #       - ee_pose
+  #       - gripper_position
+  #       - action
+  #       - replan_policy_trigger
+  #       - recording
+  #     envs:
+  #       XARM_IP: 192.168.10.238 # IP address of the robot
+  #       TELEOP_MODE: 1
+  #       NODE_ID: control_left
+  #       ENABLE_WSG: 1
+  #       WSG_IP: 192.168.10.242
+  #       WSG_PORT: 1000
+  # ==========Control Node==========
+  - id: control_left
+    custom:
+      source: ../../robot/xarm/xarm_dual_interference.py
+      inputs:
+        action_policy: action_buffer/action_exec
+        action_teleop: teleop/Action_L
+        state_tick: dora/timer/millis/20 # Publish state at 50Hz.
+        interfer_trigger: teleop/Button_X # stop teleop mode and trigger the calibration
+        # stop: keyboard/esc
+      outputs:
+        - joint_angle
+        - ee_pose
+        - gripper_position
+        - action
+      envs:
+        XARM_IP: 192.168.10.241 # TODO: specify the ip address.
+        TELEOP_MODE: 0
+
+  # ================Keyboard Node===============
+  - id: keyboard
+    custom:
+      source: ../../dora_node/keyboard/keyboard_mutable_node.py
+      inputs:
+        tick: dora/timer/millis/100
+        disable_keys: language_input_node/disable_keys
+      outputs:
+        - space
+        - delete
+        - backspace
+        - shift_l
+        - shift_r
+        - esc
+        - alt_r
+        - alt_l
+        - enter
+      envs:
+        NODE_ID: keyboard
+
+  # ================Sensor Node===============
+  - id: left_wrist_camera
+    custom:
+      source: ../../dora_node/sensors/single_realsense_node.py
+      inputs:
+        tick: dora/timer/millis/33 # This determines the frequency of the sensor data sent! 
+        stop: keyboard/esc
+      outputs:
+        - image
+        - depth
+        - intrinsics
+        - pcd
+      envs:
+        SERIAL_NUMBER: 218622270938
+        # 218622270405 # serial number
+        IMAGE_WIDTH: 640
+        IMAGE_HEIGHT: 480
+        FPS: 30 # Hardware update rate.
+        VISUALIZE: 1
+        ENABLE_INTRINSICS: 1
+        ENABLE_DEPTH: 1
+        ENABLE_POINTCLOUD: 1
+
+  # ================Calibration Node===============
+  - id: calibration
+    custom:
+      source: ../../dora_node/sensors/pix_to_location_node.py
+      inputs:
+        initial_pose: keyboard/alt_r
+        image: left_wrist_camera/image
+        depth: left_wrist_camera/depth
+        ee_pose: control_left/ee_pose
+        calibrate: keyboard/shift_l # trigger the calibration
+        stop: keyboard/esc
+        to_pixel_location: language_input_node/language_input # trigger the to convert pixel location to world location
+        pcd: left_wrist_camera/pcd
+      outputs:
+        - image               # Processed 320x320 image
+        - visualization       # Visualization of the calibration
+        - action              # Action to send to the robot
+        - calibration_completed
+      envs:
+        HAND_EYE_CALIBRATION_PATH: ../../data_collection_dora/graph/calibration_data/EYE_IN_HAND_calibration.json
+        WORKSPACE_SIZE: 32  # Size of workspace in cm
+        IMAGE_SIZE: 320      # Size of processed image in pixels
+
+  - id: action_buffer
+    custom:
+      source: ../node/action/action_buffer_node.py
+      inputs:
+        rollout_toggle: keyboard/enter
+        action_popping_tick: dora/timer/millis/5
+        action_pred: calibration/action
+        stop: keyboard/esc
+        reset: keyboard/shift_r
+      outputs:
+        - action_exec
+        - replan_trigger
+        - recording
+      envs:
+        INTERPOLATION_NUM: 350

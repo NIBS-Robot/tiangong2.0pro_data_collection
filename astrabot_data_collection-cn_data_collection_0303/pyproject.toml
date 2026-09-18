@@ -1,0 +1,254 @@
+[project.urls]
+homepage = "https://gitlab.astrabot.com/rnd/robot_packages"
+
+[project]
+name = "rnd_code"
+version = "1.0.0.dev20250728"
+description = "Robot Packages."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+keywords = ["robotics", "deep learning", "pytorch", "jax"]
+dependencies = [
+    "pip>=24.1",
+    "cmake>=3.29.0.1",
+    "draccus==0.10.0",
+    "einops>=0.8.0",
+    "gdown>=5.1.0",
+    "h5py>=3.10.0",
+    "jsonlines>=4.0.0",
+    "numba>=0.59.0",
+    "opencv-python>=4.9.0",
+    "packaging>=24.2",
+    "av>=12.0.5,<13.0.0",
+    "pymunk>=6.6.0",
+    "pynput>=1.7.7",
+    "pyzmq>=26.2.1",
+    "rerun-sdk>=0.21.0",
+    "termcolor>=2.4.0",
+    "tqdm>=4.67.0",
+    "matplotlib>=3.8.0",
+    "scipy>=1.15.2",
+    "rich>=14.0.0",
+    "loguru>=0.7.3",
+    "deprecated>=1.2.18",
+    "flask>=3.1.1",
+    "pydantic",
+    "flask-cors>=6.0.1",
+    "overrides>=7.7.0",
+    "pydantic-ai",
+    "pyvis>=0.3.2",
+    "networkx>=3.4.2",
+    "pyyaml>=6.0.2",
+    "aioconsole>=0.8.1",
+    "aiortc>=1.10.1",
+]
+
+[project.optional-dependencies]
+dora = [
+    "gym-dora @ git+https://github.com/dora-rs/dora-lerobot.git#subdirectory=gym_dora ; python_version < '4.0'",
+    "dora-rs==0.3.9",
+    "pynput>=1.7.7",
+    "dora-rs-cli==0.3.9",
+    "pyarrow>=20.0.0",
+]
+lerobot_dataset = [
+    "huggingface-hub[hf-transfer,cli]>=0.27.1 ; python_version < '4.0'",
+    "tqdm>=4.67.0",
+    "datasets>=2.19.0,<=3.6.0", # TODO: Bumb
+    #"torch>=2.2.1",
+    #"torchcodec>=0.2.1; sys_platform != 'win32' and (sys_platform != 'linux' or (platform_machine != 'aarch64' and platform_machine != 'arm64' and platform_machine != 'armv7l'))",
+    #"torchvision>=0.21.0",
+    "zarr>=2.17.0",
+    #"decord>=0.6.0",
+    "ffmpeg-python>=0.2.0",
+]
+sensors = [
+    "cython>=3.1.1",
+    "numpy>=1.26.4",
+    "opencv-python>=4.11.0.86",
+    "pyopengl>=3.1.9",
+    #"pyrealsense2>=2.55.1.6486 ; sys_platform != 'darwin'",
+    "requests>=2.32.3",
+    #"pyzed ; python_version < '3.13'",
+    "sounddevice>=0.5.2",
+]
+xarm = ["xarm-python-sdk"]
+teleop = [
+    "aioprocessing>=2.0.1",
+    "livekit>=1.0.8",
+    "livekit-api>=1.0.2"
+]
+robot_data_collection = [
+    "rnd_code[dora]",
+    "rnd_code[lerobot_dataset]",
+    "rnd_code[teleop]",
+    "rnd_code[sensors]",
+    "imageio[ffmpeg]>=2.34.0",
+    "ffmpeg-python>=0.2.0",
+    "rerun-sdk>=0.21.0",
+    "yamale[ruamel]>=6.0.0",
+    "torch",
+    "torchvision",
+    "lakefs",
+]
+robot_planning = [
+    "accelerate>=1.7.0",
+    "autoawq>=0.1.8",
+    "dotenv>=0.9.9",
+    # "flash-attn>=2.7.4.post1",      # NOTE: takes really long time to build, enable only when using qwen models
+    "google-genai>=1.17.0",
+    "modelscope>=1.26.0",
+    #"qwen-vl-utils[decord]==0.0.8", # by qwen
+    "ray>=2.46.0",
+    "seaborn>=0.13.2",
+    "transformers>=4.50.3,<=4.52.3",  # Use version range instead of fixed version
+    "yamale[ruamel]>=6.0.0",
+]
+policy_learning = [
+    "rnd_code[dora]",
+    "rnd_code[lerobot_dataset]",
+    "rnd_code[teleop]",
+    "rnd_code[sensors]",
+    "imageio[ffmpeg]>=2.34.0",
+    "accelerate>=1.5.2",
+    "diffusers>=0.27.2",
+    "transformers>=4.50.3,<=4.52.3",
+    "tokenizers<0.21.4",
+    "peft>=0.15.0",         # Remove?
+    "pytest>=8.1.0",
+    "wandb>=0.17.0",
+    "timm>=1.0.15",
+    "num2words>=0.5.14",    # SmolVLA
+]
+
+pi0_jax = [
+    "rnd_code[policy_learning]",
+    "augmax>=0.3.4",
+    "dm-tree>=0.1.8",
+    "einops>=0.8.0",
+    "equinox>=0.11.8",
+    "flatbuffers>=24.3.25",
+    "flax==0.10.2",
+    "fsspec[gcs]>=2024.6.0",
+    "imageio>=2.36.1",
+    "jax[cuda12]==0.5.0",
+    "jaxtyping==0.2.36",
+    "ml_collections==1.0.0",
+    "numpy>=1.26.4",
+    "numpydantic>=1.6.6",
+    "pydantic==2.10.4",
+    "opencv-python>=4.10.0.84",
+    "orbax-checkpoint==0.11.1",
+    "pillow>=11.0.0",
+    "s3fs>=2024.9.0",
+    "sentencepiece>=0.2.0",
+    "torch>=2.5.1",
+    "tqdm-loggable>=0.2",
+    "typing-extensions>=4.12.2",
+    "tyro>=0.9.5",
+    "boto3>=1.35.7",
+    "types-boto3[boto3,s3]>=1.35.7",
+    "filelock>=3.16.1",
+    "beartype>=0.19.0",
+    "treescope>=0.1.7",
+    "transformers>=4.51.3,<=4.52.3",
+]
+transporter_net = [
+    "kornia>=0.8.1",
+    "meshcat>=0.3.2",
+    "transforms3d>=0.4.2",
+    "e2cnn>=0.2.3",
+    #"open3d>=0.19.0",
+]
+simulation = [
+    #"open3d",
+    "pygame",
+    "nvitop",
+    "imagecodecs>=2024.9.22",
+    "mimicgen @ git+https://github.com/NVlabs/mimicgen.git",
+    "gym @ git+https://github.com/junhaotu2000/gym-v0.21.0.git",
+    "robosuite @ git+https://github.com/ARISE-Initiative/robosuite.git@b9d8d3de5e3dfd1724f4a0e6555246c460407daa",
+    "robomimic @ git+https://github.com/ARISE-Initiative/robomimic.git@d0b37cf214bd24fb590d182edb6384333f67b661",
+    "robosuite-task-zoo  @ https://github.com/pointW/robosuite-task-zoo/archive/0f8a7b2fa5d192e4e8800bebfe8090b28926f3ed.tar.gz",
+]
+umi = [
+    "opencv-contrib-python",
+]
+# cloud_intelligence = ["cloud_intelligence"]
+
+robot_runtime = [
+    "robot_runtime",
+    "livekit_ext_rpc",
+]
+
+# [tool.setuptools.packages.find]
+# where = ["projects"]
+# include = ["*"]  # Or list specific package names
+# exclude = ["model_runtime", "model_serving", "deploy", "archive", "robot_runtime", "robot_vision", "teleop_vr_unity"]
+
+[tool.uv]
+package = true
+# editable = true  # Enable editable installs by default
+environments = [
+    "sys_platform == 'linux'",
+]
+
+[tool.uv.pip]
+require-hashes = false
+
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true
+
+[tool.uv.sources]
+torch = [
+  { index = "pytorch-cu128", marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
+]
+torchvision = [
+  { index = "pytorch-cu128", marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
+]
+xarm-python-sdk = { git = "https://github.com/xArm-Developer/xArm-Python-SDK" }
+pyzed = { url = "https://download.stereolabs.com/zedsdk/5.1/whl/linux_x86_64/pyzed-5.1-cp312-cp312-linux_x86_64.whl" }
+cutie = { git = "https://github.com/hkchengrex/Cutie.git" }
+
+livekit_ext_rpc = { workspace = true }
+robot_runtime = { workspace = true }
+
+[tool.uv.workspace]
+members = [
+    "projects/robot_runtime/livekit_ext_rpc",
+    "projects/robot_runtime",
+]
+
+[dependency-groups]
+dev = [
+    "pre-commit>=4.2.0",
+    "python-lsp-server[all]>=1.13.0",
+    "ruff>=0.12.4",
+    "ipdb",
+]
+
+[build-system]
+requires = [
+  "hatchling",
+  "cmake>=3.29.0.1",
+  "ninja; sys_platform != 'win32'",
+]
+build-backend = "hatchling.build"
+
+[tool.hatch.metadata]
+allow-direct-references = true
+
+[tool.hatch.build]
+# only-packages = true
+dev-mode-dirs = ["projects"]  # This enables editable install for the projects directory
+
+[tool.hatch.build.targets.wheel]
+packages = [
+    "projects/robot_common",
+    "projects/robot_data_collection",
+]
+
+# [tool.hatch.build.targets.wheel.sources]
+# "projects" = "projects"

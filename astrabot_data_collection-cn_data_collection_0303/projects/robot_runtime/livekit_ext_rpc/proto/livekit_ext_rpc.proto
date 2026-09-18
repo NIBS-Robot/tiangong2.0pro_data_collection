@@ -1,0 +1,41 @@
+syntax = "proto3";
+
+package livekit.ext.rpc;
+
+// Error definition
+message Error {
+    int32 code = 1;             // Error code
+    string message = 2;         // Error message
+    string data = 3;            // Optional error details
+}
+
+// RPC Handshake Request
+message RpcHandshakeRequest {
+    string id = 1;              // Unique request ID
+    string method = 2;          // Method to invoke
+    string version = 3;         // Package version
+}
+
+// RPC Handshake Response
+message RpcHandshakeResponse {
+    string id = 1;              // Echo request ID
+    optional Error error = 2;   // Handshake Error
+    bool use_stream = 3;        // Stream flag
+}
+
+// RPC Process Request
+message RpcProcessRequest {
+    string id = 1;              // Same request ID
+    bytes payload = 2;          // Request payload
+    int32 timeout_ms = 3;       // Timeout in milliseconds
+}
+
+// RPC Process Response
+message RpcProcessResponse {
+    string id = 1;              // Same request ID
+
+    oneof result {
+        bytes payload = 2;      // Response payload
+        Error error = 3;        // Process Error
+    }
+}

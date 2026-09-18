@@ -1,0 +1,16 @@
+arguments:
+    objects_grounding:
+        none: none
+grounded: true
+initial_condition: none
+instruction: after pick material box from table move to machine a
+metadata:
+    author: connor
+    original_skill_id: astrabot_xr1.after_pick_material_box_from_table_move_to_machine_a
+    tags:
+    - manipulation
+    - kitchen
+robot_type: astrabot_xr1
+skill_description: after pick material box from table move to machine a
+skill_id: astrabot_xr1.after_pick_material_box_from_table_move_to_machine_a_12345678
+terminal_conditions_set: none

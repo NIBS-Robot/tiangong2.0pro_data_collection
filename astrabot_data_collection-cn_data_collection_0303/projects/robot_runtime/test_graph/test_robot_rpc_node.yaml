@@ -1,0 +1,14 @@
+nodes:
+  - id: robot_rpc_node
+    custom:
+      source: ../dora_nodes/robot_rpc_node.py
+      inputs:
+        tick: dora/timer/millis/100
+      outputs:
+        - skill_results
+      envs:
+        LIVEKIT_SERVER_URL: ws://192.168.10.18:7880
+        LIVEKIT_API_KEY: devkey
+        LIVEKIT_API_SECRET: secret
+        LIVEKIT_ROOM_NAME: rpc-room
+        LIVEKIT_IDENTITY: robot-rpc-node

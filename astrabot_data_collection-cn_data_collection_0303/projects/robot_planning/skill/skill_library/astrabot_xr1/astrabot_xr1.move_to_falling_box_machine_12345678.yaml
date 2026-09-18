@@ -1,0 +1,16 @@
+arguments:
+    objects_grounding:
+        none: none
+grounded: true
+initial_condition: none
+instruction:  move to falling box machine
+metadata:
+    author: connor
+    original_skill_id: astrabot_xr1.move_to_falling_box_machine
+    tags:
+    - manipulation
+    - kitchen
+robot_type: astrabot_xr1
+skill_description: move to falling box machine
+skill_id: astrabot_xr1.move_to_falling_box_machine_12345678
+terminal_conditions_set: none

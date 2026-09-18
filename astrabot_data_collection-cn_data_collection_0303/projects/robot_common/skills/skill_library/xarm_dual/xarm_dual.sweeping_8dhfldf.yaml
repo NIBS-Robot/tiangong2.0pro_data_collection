@@ -1,0 +1,21 @@
+arguments:
+    objects_grounding:
+        'trash ': 'the trash on the table '
+        'dustpan ': 'the dustpan on the table '
+        'broom ': 'the broom '
+        'table ': 'the table '
+grounded: true
+initial_condition: (<trash> is scattered on <table>)
+instruction: sweep <trash> into <dustpan> using <broom>
+metadata:
+    author: Jinhong Yu
+    original_skill_id: xarm_dual.sweeping
+    tags:
+    - sweep
+    - manipulation
+    - dual_arm
+    - cleaning
+robot_type: xarm_dual
+skill_description: sweep trash into the dustpan using a broom with dual arms
+skill_id: xarm_dual.sweeping_8dhfldf
+terminal_conditions_set: (<trash> is in <dustpan>)

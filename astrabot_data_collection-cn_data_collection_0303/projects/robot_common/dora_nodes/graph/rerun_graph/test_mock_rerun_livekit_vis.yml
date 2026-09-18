@@ -1,0 +1,151 @@
+nodes:
+# ===teleop========
+  # - id: teleop
+  #   custom:
+  #     source: ../../node/teleop/teleop_livekit_node.py
+  #     inputs:
+  #       tick: dora/timer/millis/5
+  #       stop: keyboard/esc
+  #     outputs:
+  #     # Actions: pose + quat + gripper =  3 + 4 + 1
+  #       - Action_R 
+  #       - Action_L
+  #       - Action_Head
+  #     # Buttons: Boolean
+  #       - Button_A
+  #       - Button_B
+  #       - Button_X
+  #       - Button_Y
+  #       - Button_RJS
+  #       - Button_LJS
+  #     # Pressed to switch the gripper pose (true, false)
+  #       - Button_Trigger_R
+  #       - Button_Trigger_L
+  #     # Touch Buttons: Boolean
+  #       - Button_Touch_A
+  #       - Button_Touch_B
+  #       - Button_Touch_X
+  #       - Button_Touch_Y
+  #       - Button_Touch_RJS
+  #       - Button_Touch_LJS
+  #       - Button_Touch_Trigger_R
+  #       - Button_Touch_Trigger_L
+  #     # Axes: Float
+  #       - Axis_Trigger_R
+  #       - Axis_Trigger_L
+  #       - Axis_Gripper_R
+  #       - Axis_Gripper_L
+  #       - Axis_RJS
+  #       - Axis_LJS
+  #     envs:
+  #       ROOM_NAME: my-room
+  #       IDENTITY: teleop_receiver
+  #       SERVER: ws://localhost:7880
+
+  - id: teleop
+    custom:
+      source: ../../node/teleop/streaming/livekit_streaming/livekit_teleop_handler.py
+      inputs:
+        tick: dora/timer/millis/5
+        stop: keyboard/esc
+      outputs:
+        - Action_R
+      
+# ===========publisher===========
+  # - id: rerun_fakedata_pub
+  #   custom:
+  #     source: ../../node/visualize/rerun_fakedata_node.py
+  #     inputs:
+  #       tick: dora/timer/millis/50
+  #     outputs:
+  #       - fake_data
+  #       - fake_img
+  #       - fake_log
+  #       - fake_tf
+  #       - fake_urdf
+  #     envs:
+  #       PUBLISH_TYPE: data, img, log
+
+
+# ===========visualizer===========
+  - id: rerun_launcher
+    custom:
+      source: ../../node/visualize/rerun_launcher_node.py
+      inputs:
+        tick: dora/timer/millis/50
+      outputs:
+        - stop
+      envs:
+        DASHBOARD_NAME: dora_vis
+        RECORDING_ID: dora_vis_id
+
+  # - id: rerun_data_vis
+  #   custom:
+  #     source: ../../node/visualize/visualizers/rerun_data_vis_node.py
+  #     inputs:
+  #       data: teleop/Action_R
+  #     envs:
+  #       DASHBOARD_NAME: dora_vis
+  #       RECORDING_ID: dora_vis_id
+  #       DATA_NAME: fake_data
+  #       DATA_TYPE: plot
+  #       WINDOW_SIZE: 100
+
+  # - id: rerun_img_vis
+  #   custom:
+  #     source: ../../node/visualize/visualizers/rerun_img_vis_node.py
+  #     inputs:
+  #       data: rerun_fakedata_pub/fake_img
+  #     envs:
+  #       DASHBOARD_NAME: dora_vis
+  #       RECORDING_ID: dora_vis_id
+  #       IMG_NAME: fake_img
+
+  # - id: rerun_log_vis
+  #   custom:
+  #     source: ../../node/visualize/visualizers/rerun_log_vis_node.py
+  #     inputs:
+  #       data: rerun_fakedata_pub/fake_log
+  #     envs:
+  #       DASHBOARD_NAME: dora_vis
+  #       RECORDING_ID: dora_vis_id
+  #       LOG_NAME: fake_log
+
+  - id: rerun_tf_vis
+    custom:
+      source: ../../node/visualize/visualizers/rerun_tf_vis_node.py
+      inputs:
+        # data: rerun_fakedata_pub/fake_tf
+        data: teleop/Action_R
+        # data: teleop/Action_Head
+      envs:
+        DASHBOARD_NAME: dora_vis
+        RECORDING_ID: dora_vis_id
+        TF_NAME: fake_tf
+        WITH_GRIPPER: true
+
+  # - id: rerun_urdf_vis
+  #   custom:
+  #     source: ../../node/visualize/rerun_vis/rerun_urdf_vis_node.py
+  #     inputs:
+  #       data: rerun_fakedata_pub/fake_urdf
+  #     envs:
+  #       URDF_NAME: {name}
+  #       URDF_PATH: {urdf path}
+
+# ===============keyboard==============
+  - id: keyboard
+    custom:
+      source: ../../../dora_node/keyboard/keyboard_node.py
+      inputs:
+        tick: dora/timer/millis/5
+      outputs:
+        - space
+        - backspace
+        - ctrl_l
+        - esc
+        - shift_l
+
+
+
+

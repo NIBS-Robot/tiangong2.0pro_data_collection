@@ -1,0 +1,18 @@
+arguments:
+    objects_grounding:
+        coffee_paper_bag: the coffee paper bag in front of the robot
+        table: the table in the center of the head camera frame
+grounded: true
+initial_condition: (<coffee_paper_bag> is on <table>)
+instruction: Lift <coffee_paper_bag>
+metadata:
+    author: Zhexin Shen
+    original_skill_id: xarm_dual.lift_package
+    tags:
+    - lift
+    - manipulation
+robot_type: xarm_dual
+skill_description: Lift the <?package>
+skill_id: xarm_dual.lift_package_2df62791
+terminal_conditions_set: (<coffee_paper_bag> is lifted) AND (<coffee_paper_bag> is
+    in the right hand of the robot)

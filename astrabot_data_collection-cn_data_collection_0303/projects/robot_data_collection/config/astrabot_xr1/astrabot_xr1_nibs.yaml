@@ -1,0 +1,235 @@
+robot_type: astrabot_xr1
+repo_id: astrabot_dataset/restaurant_robot_1
+root: ./data/dataset_{}/
+fps: 30
+use_videos: true
+features:
+  observation_images_head:
+    dtype: video
+    shape:
+    - 480
+    - 640
+    - 3
+    names:
+    - height
+    - width
+    - channel
+    hz: 30
+  observation_images_left_wrist:
+    dtype: video
+    shape:
+    - 480
+    - 640
+    - 3
+    names:
+    - height
+    - width
+    - channel
+    hz: 30
+  observation_images_right_wrist:
+    dtype: video
+    shape:
+    - 480
+    - 640
+    - 3
+    names:
+    - height
+    - width
+    - channel
+    hz: 30
+  observation_images_chest:
+    dtype: video
+    shape:
+    - 480
+    - 640
+    - 3
+    names:
+    - height
+    - width
+    - channel
+    hz: 30
+  observation_states_ee_pose_left:
+    dtype: float32
+    shape:
+    - 9
+    raw_shape:
+    - 6
+    rep: rotation_6d
+    from_rep: euler
+    names:
+    - x
+    - y
+    - z
+    - a11
+    - a12
+    - a13
+    - a21
+    - a22
+    - a23
+    hz: 100
+  observation_states_joint_angle_left:
+    dtype: float32
+    shape:
+    - 7
+    names: null
+    hz: 100
+  observation_states_gripper_left:
+    dtype: float32
+    shape:
+    - 1
+    names: null
+    hz: 100
+  observation_states_ee_pose_right:
+    dtype: float32
+    shape:
+    - 9
+    raw_shape:
+    - 6
+    rep: rotation_6d
+    from_rep: euler
+    names:
+    - x
+    - y
+    - z
+    - a11
+    - a12
+    - a13
+    - a21
+    - a22
+    - a23
+    hz: 100
+  observation_states_joint_angle_right:
+    dtype: float32
+    shape:
+    - 7
+    names: null
+    hz: 100
+  observation_states_gripper_right:
+    dtype: float32
+    shape:
+    - 1
+    names: null
+    hz: 100
+  # observation_states_ee_pose_chassis:
+  #   dtype: float32
+  #   shape:
+  #   - 9
+  #   raw_shape:
+  #   - 6
+  #   rep: rotation_6d
+  #   from_rep: euler
+  #   names:
+  #   - x
+  #   - y
+  #   - z
+  #   - a11
+  #   - a12
+  #   - a13
+  #   - a21
+  #   - a22
+  #   - a23
+  #   hz: 100
+  action_left:
+    dtype: float32
+    shape:
+    - 10
+    raw_shape:
+    - 7
+    rep: rotation_6d
+    from_rep: euler
+    names:
+    - x
+    - y
+    - z
+    - a11
+    - a12
+    - a13
+    - a21
+    - a22
+    - a23
+    - gripper
+    hz: 200
+  action_right:
+    dtype: float32
+    shape:
+    - 10
+    raw_shape:
+    - 7
+    rep: rotation_6d
+    from_rep: euler
+    names:
+    - x
+    - y
+    - z
+    - a11
+    - a12
+    - a13
+    - a21
+    - a22
+    - a23
+    - gripper
+    hz: 200
+  # action_chassis:
+  #   dtype: float32
+  #   shape:
+  #   - 9
+  #   raw_shape:
+  #   - 6
+  #   rep: rotation_6d
+  #   from_rep: euler
+  #   names:
+  #   - x
+  #   - y
+  #   - z
+  #   - a11
+  #   - a12
+  #   - a13
+  #   - a21
+  #   - a22
+  #   - a23
+  #   hz: 100
+  timestamp:
+    dtype: float32
+    shape:
+    - 1
+    names: null
+  skill_id:
+    dtype: string
+    shape:
+    - 1
+    names: null
+  task_id:
+    dtype: string
+    shape:
+    - 1
+    names: null
+task_id: astrabot_xr1:restaurant_robot_1
+skill_ids:
+# - astrabot_xr1.pick_material_box_from_table_897b8062
+# - astrabot_xr1.place_material_box_on_machine_f27d6bef
+# - astrabot_xr1.pick_material_box_from_machine_f27d6bef
+# - astrabot_xr1.place_material_box_on_table_897b8062
+
+
+# - astrabot_xr1.pick_dish_box_from_table_897b8062
+# - astrabot_xr1.place_dish_box_in_machine_f27d6bef
+# - astrabot_xr1.pick_dish_box_from_machine_f27d6bef
+# - astrabot_xr1.pick_blue_box_from_table_place_in_black_frame_5e3a1f9c
+- astrabot_xr1.pick_24-well_plate_from_table_place_in_box_5e3a1f9c
+
+
+# - astrabot_xr1.move_to_the_dish_box_preparation_area_12345678
+# - astrabot_xr1.pick_dish_box_from_table_897b8062
+# - astrabot_xr1.after_pick_dish_box_from_table_move_to_machine_a_12345678
+# - astrabot_xr1.place_dish_box_in_machine_f27d6bef
+# - astrabot_xr1.after_place_dish_box_in_machine_move_to_material_box_preparation_area_12345678
+# - astrabot_xr1.pick_material_box_from_table_897b8062
+# - astrabot_xr1.after_pick_material_box_from_table_move_to_machine_a_12345678
+# - astrabot_xr1.place_material_box_on_machine_f27d6bef
+# - astrabot_xr1.pick_material_box_from_machine_f27d6bef
+# - astrabot_xr1.after_pick_material_box_from_machine_move_to_material_box_placement_area_12345678
+# - astrabot_xr1.place_material_box_on_table_897b8062
+# - astrabot_xr1.after_place_material_box_on_table_move_to_machine_a_12345678
+# - astrabot_xr1.pick_dish_box_from_machine_f27d6bef
+# - astrabot_xr1.after_pick_dish_box_from_machine_move_to_dish_box_placement_area_12345678
+# - astrabot_xr1.place_dish_box_on_table_897b8062

@@ -1,0 +1,18 @@
+arguments:
+    objects_grounding:
+        white_flower: the white flower
+        white_vase: the white vase
+        table: the table
+grounded: true
+initial_condition: (<white_flower> is on <table>)
+instruction: Insert <white_flower> into <white_vase>
+metadata:
+    author: Siyuan Huang
+    original_skill_id: xarm_dual.insert_flower_into_vase
+    tags:
+    - insert
+    - manipulation
+robot_type: xarm_dual
+skill_description: Insert the white flower into the white vase
+skill_id: xarm_dual.insert_flower_into_vase_12345678
+terminal_conditions_set: (<white_flower> is in <white_vase>)

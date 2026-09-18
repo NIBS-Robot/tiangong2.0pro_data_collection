@@ -1,0 +1,20 @@
+arguments:
+    objects_grounding:
+        robot_gripper: the gripper of the robot
+        spoon: the spoon in the robot gripper
+        the center of the white rectangle of the Table Mat: the center of the white
+            rectangle of the Table Mat
+grounded: true
+initial_condition: (<spoon> is in the <robot_gripper>)
+instruction: Place <spoon> <the center of the white rectangle of the Table Mat>
+metadata:
+    author: Zhexin Shen
+    original_skill_id: xarm_dual.place_item_on_location
+    tags:
+    - place
+    - manipulation
+robot_type: xarm_dual
+skill_description: Place the item on the location
+skill_id: xarm_dual.place_item_on_location_7bc209c7
+terminal_conditions_set: (<spoon> is on <the center of the white rectangle of the
+    Table Mat>)

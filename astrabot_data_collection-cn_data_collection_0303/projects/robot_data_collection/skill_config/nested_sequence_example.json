@@ -1,0 +1,225 @@
+{
+    "tree": {
+        "name": "complex_cooking_task",
+        "root": {
+            "id": "root_sequence",
+            "type": "sequence",
+            "children": [
+                {
+                    "id": "preparation_sequence",
+                    "type": "sequence",
+                    "name": "Ingredient Preparation",
+                    "description": "Prepare all ingredients before cooking",
+                    "children": [
+                        {
+                            "id": "wash_vegetables",
+                            "type": "skill_caller",
+                            "skill_id": "wash_vegetables",
+                            "groundings": {
+                                "vegetables": "tomatoes,onions",
+                                "sink": "kitchen_sink",
+                                "water": "cold_water"
+                            }
+                        },
+                        {
+                            "id": "chopping_sequence",
+                            "type": "sequence",
+                            "name": "Chopping Tasks",
+                            "description": "Chop all vegetables uniformly",
+                            "children": [
+                                {
+                                    "id": "chop_onions",
+                                    "type": "skill_caller",
+                                    "skill_id": "chop_vegetables",
+                                    "groundings": {
+                                        "vegetable": "onions",
+                                        "size": "medium",
+                                        "tool": "knife",
+                                        "board": "cutting_board"
+                                    }
+                                },
+                                {
+                                    "id": "chop_tomatoes",
+                                    "type": "skill_caller",
+                                    "skill_id": "chop_vegetables",
+                                    "groundings": {
+                                        "vegetable": "tomatoes",
+                                        "size": "large",
+                                        "tool": "knife",
+                                        "board": "cutting_board"
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "id": "cooking_sequence",
+                    "type": "sequence",
+                    "name": "Cooking Process",
+                    "description": "Execute the main cooking steps",
+                    "children": [
+                        {
+                            "id": "heat_pan",
+                            "type": "skill_caller",
+                            "skill_id": "heat_cookware",
+                            "groundings": {
+                                "cookware": "frying_pan",
+                                "heat_level": "medium",
+                                "oil": "olive_oil"
+                            }
+                        },
+                        {
+                            "id": "saute_onions",
+                            "type": "skill_caller",
+                            "skill_id": "saute_vegetables",
+                            "groundings": {
+                                "vegetable": "onions",
+                                "pan": "frying_pan",
+                                "duration": "3_minutes"
+                            }
+                        },
+                        {
+                            "id": "add_tomatoes",
+                            "type": "skill_caller",
+                            "skill_id": "add_ingredients",
+                            "groundings": {
+                                "ingredient": "tomatoes",
+                                "container": "frying_pan",
+                                "timing": "after_onions"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "id": "cleanup_sequence",
+                    "type": "sequence",
+                    "name": "Cleanup",
+                    "description": "Clean up cooking area and utensils",
+                    "children": [
+                        {
+                            "id": "wash_utensils",
+                            "type": "skill_caller",
+                            "skill_id": "wash_utensils",
+                            "groundings": {
+                                "utensils": "knife,cutting_board,pan",
+                                "sink": "kitchen_sink",
+                                "soap": "dish_soap"
+                            }
+                        },
+                        {
+                            "id": "wipe_counter",
+                            "type": "skill_caller",
+                            "skill_id": "wipe_surface",
+                            "groundings": {
+                                "surface": "counter",
+                                "tool": "cloth",
+                                "cleaner": "surface_cleaner"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        "skills": {
+            "wash_vegetables": {
+                "id": "wash_vegetables",
+                "type": "skill",
+                "skill_description": "Wash vegetables thoroughly under running water",
+                "instruction": "wash {vegetables} in {sink} with {water}",
+                "metadata": {
+                    "author": "Chef Assistant",
+                    "tags": ["wash", "preparation", "kitchen", "hygiene"]
+                },
+                "initial_condition": "({vegetables} are dirty) AND ({sink} is available) AND ({water} is running)",
+                "terminal_conditions_set": [
+                    "({vegetables} are clean) AND ({vegetables} are ready for chopping)"
+                ]
+            },
+            "chop_vegetables": {
+                "id": "chop_vegetables",
+                "type": "skill",
+                "skill_description": "Chop vegetables into specified size pieces",
+                "instruction": "chop {vegetable} into {size} pieces using {tool} on {board}",
+                "metadata": {
+                    "author": "Chef Assistant",
+                    "tags": ["chop", "preparation", "kitchen", "knife_work"]
+                },
+                "initial_condition": "({vegetable} is clean) AND ({tool} is sharp) AND ({board} is clean)",
+                "terminal_conditions_set": [
+                    "({vegetable} is chopped into {size} pieces) AND ({tool} is clean) AND ({board} is clean)"
+                ]
+            },
+            "heat_cookware": {
+                "id": "heat_cookware",
+                "type": "skill",
+                "skill_description": "Heat cookware to appropriate temperature with oil",
+                "instruction": "heat {cookware} to {heat_level} and add {oil}",
+                "metadata": {
+                    "author": "Chef Assistant",
+                    "tags": ["heating", "cooking", "kitchen", "temperature"]
+                },
+                "initial_condition": "({cookware} is clean) AND ({cookware} is on stove) AND ({oil} is available)",
+                "terminal_conditions_set": [
+                    "({cookware} is at {heat_level} temperature) AND ({oil} is heated in {cookware})"
+                ]
+            },
+            "saute_vegetables": {
+                "id": "saute_vegetables",
+                "type": "skill",
+                "skill_description": "Sauté vegetables in heated pan for specified duration",
+                "instruction": "sauté {vegetable} in {pan} for {duration}",
+                "metadata": {
+                    "author": "Chef Assistant",
+                    "tags": ["saute", "cooking", "kitchen", "timing"]
+                },
+                "initial_condition": "({vegetable} is chopped) AND ({pan} is heated) AND ({pan} contains oil)",
+                "terminal_conditions_set": [
+                    "({vegetable} is sautéed) AND ({vegetable} is in {pan}) AND (cooking time equals {duration})"
+                ]
+            },
+            "add_ingredients": {
+                "id": "add_ingredients",
+                "type": "skill",
+                "skill_description": "Add ingredients to cooking container at proper timing",
+                "instruction": "add {ingredient} to {container} {timing}",
+                "metadata": {
+                    "author": "Chef Assistant",
+                    "tags": ["adding", "cooking", "kitchen", "timing"]
+                },
+                "initial_condition": "({ingredient} is prepared) AND ({container} is ready) AND ({timing} condition is met)",
+                "terminal_conditions_set": [
+                    "({ingredient} is in {container}) AND ({ingredient} is cooking)"
+                ]
+            },
+            "wash_utensils": {
+                "id": "wash_utensils",
+                "type": "skill",
+                "skill_description": "Wash cooking utensils thoroughly with soap",
+                "instruction": "wash {utensils} in {sink} with {soap}",
+                "metadata": {
+                    "author": "Chef Assistant",
+                    "tags": ["cleaning", "hygiene", "kitchen", "maintenance"]
+                },
+                "initial_condition": "({utensils} are dirty) AND ({sink} is available) AND ({soap} is available)",
+                "terminal_conditions_set": [
+                    "({utensils} are clean) AND ({utensils} are dry) AND ({utensils} are stored)"
+                ]
+            },
+            "wipe_surface": {
+                "id": "wipe_surface",
+                "type": "skill",
+                "skill_description": "Wipe and clean work surfaces",
+                "instruction": "wipe {surface} with {tool} and {cleaner}",
+                "metadata": {
+                    "author": "Chef Assistant",
+                    "tags": ["cleaning", "hygiene", "kitchen", "maintenance"]
+                },
+                "initial_condition": "({surface} is dirty) AND ({tool} is available) AND ({cleaner} is available)",
+                "terminal_conditions_set": [
+                    "({surface} is clean) AND ({surface} is sanitized) AND ({tool} is rinsed)"
+                ]
+            }
+        }
+    }
+} 

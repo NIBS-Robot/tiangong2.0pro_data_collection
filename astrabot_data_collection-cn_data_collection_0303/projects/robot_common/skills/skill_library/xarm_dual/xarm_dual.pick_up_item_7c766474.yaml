@@ -1,0 +1,17 @@
+arguments:
+    objects_grounding:
+        sugar_bean_spoon: the spoon in the black box containing sugar beans
+        black_box: the black box containing sugar beans
+grounded: true
+initial_condition: (<sugar_bean_spoon> is in the <black_box>)
+instruction: Pick up <sugar_bean_spoon>
+metadata:
+    author: Zhexin Shen
+    original_skill_id: xarm_dual.pick_up_item
+    tags:
+    - pick
+    - manipulation
+robot_type: xarm_dual
+skill_description: Pick up the item
+skill_id: xarm_dual.pick_up_item_7c766474
+terminal_conditions_set: (<sugar_bean_spoon> is in the robot hand)

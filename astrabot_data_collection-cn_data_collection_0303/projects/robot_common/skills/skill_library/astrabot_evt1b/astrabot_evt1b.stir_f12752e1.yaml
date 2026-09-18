@@ -1,0 +1,24 @@
+arguments:
+    objects_grounding:
+        coaster: the round coaster on the table
+        kichen_table: the kichen_table in the center of the robot's head frame
+        left: to the lef of the coaster in the head camera view
+        milk_tea_blender: the milk_tea_blender is in the center of the head camera
+            frame
+        right: right side in head camera frame
+        shaker_cup: the transparent cup wrapped with yellow tape
+grounded: true
+initial_condition: (the <shaker_cup> is on the <coaster> to the <right> side of in
+    the head camera frame) AND (<shaker_cup> is on <kichen_table>) AND (<milk_tea_blender>
+    is on <kichen_table>)
+instruction: take the <shaker_cup> and stir it with the <milk_tea_blender>
+metadata:
+    author: Connor Jiang
+    original_skill_id: astrabot_evt1b.stir
+    tags:
+    - manipulation
+    - kitchen
+robot_type: astrabot_evt1b
+skill_description: take the cup and stir it with the blender
+skill_id: astrabot_evt1b.stir_f12752e1
+terminal_conditions_set: (The <shaker_cup> is on the <left> side of the <coaster>)

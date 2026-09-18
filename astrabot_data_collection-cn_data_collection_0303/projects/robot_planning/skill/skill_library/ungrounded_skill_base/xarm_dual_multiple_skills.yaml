@@ -1,0 +1,81 @@
+metadata: {}
+robot_type: xarm_dual
+skill_dict:
+    xarm_dual.package_glasses_into_box:
+        arguments: {}
+        grounded: false
+        initial_condition: (<?glasses> is on <?table>) AND (<?glasses_box> is on <?table>)
+        instruction: Put <?glasses> into <?glasses_box>
+        mapping: {}
+        metadata:
+            author: Zhexin Shen
+            tags:
+            - place
+            - manipulation
+            - packaging
+        robot_type: xarm_dual
+        skill_description: Place glasses into glasses box
+        skill_id: xarm_dual.package_glasses_into_box
+        terminal_conditions_set: (<?glasses> is in <?glasses_box>) AND (<?glasses_box> is on <?table>)
+        variable_names:
+        - ?glasses
+        - ?glasses_box
+        - ?table
+    xarm_dual.open_travel_bag:
+        arguments: {}
+        grounded: false
+        initial_condition: (<?travel_bag> is on <?table>)
+        instruction: Open <?travel_bag>
+        mapping: {}
+        metadata:
+            author: Zhexin Shen
+            tags:
+            - place
+            - manipulation
+            - packaging
+        robot_type: xarm_dual
+        skill_description: Open travel bag
+        skill_id: xarm_dual.open_travel_bag
+        terminal_conditions_set: (<?travel_bag> is open)
+        variable_names:
+        - ?travel_bag
+        - ?table
+    xarm_dual.put_item_into_travel_bag:
+        arguments: {}
+        grounded: false
+        initial_condition: (<?item> is on <?table>) AND (<?travel_bag> is on <?table>) AND (<?travel_bag> is open)
+        instruction: Put <?item> into <?travel_bag>
+        mapping: {}
+        metadata:
+            author: Zhexin Shen
+            tags:
+            - place
+            - manipulation
+            - packaging
+        robot_type: xarm_dual
+        skill_description: Put item into travel bag
+        skill_id: xarm_dual.put_item_into_travel_bag
+        terminal_conditions_set: (<?item> is in <?travel_bag>) AND (<?travel_bag> is on <?table>)
+        variable_names:
+        - ?item
+        - ?travel_bag
+        - ?table
+    xarm_dual.zip_bag:
+        arguments: {}
+        grounded: false
+        initial_condition: (<?bag> is on <?table>)
+        instruction: Zip <?bag>
+        mapping: {}
+        metadata:
+            author: Zhexin Shen
+            tags:
+            - place
+            - manipulation
+            - packaging
+        robot_type: xarm_dual
+        skill_description: Zip bag
+        skill_id: xarm_dual.zip_bag
+        terminal_conditions_set: (<?bag> is zipped)
+        variable_names:
+        - ?bag
+        - ?table

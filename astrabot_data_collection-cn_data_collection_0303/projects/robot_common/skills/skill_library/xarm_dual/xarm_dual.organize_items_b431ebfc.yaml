@@ -1,0 +1,16 @@
+arguments:
+    objects_grounding:
+        in_the_plate: the plate on table, in front of the robot
+grounded: true
+initial_condition: (<in_the_plate> is disordered)
+instruction: Organize items <in_the_plate>
+metadata:
+    author: Zhexin Shen
+    original_skill_id: xarm_dual.organize_items
+    tags:
+    - organize
+    - manipulation
+robot_type: xarm_dual
+skill_description: Organize items on the where
+skill_id: xarm_dual.organize_items_b431ebfc
+terminal_conditions_set: (<in_the_plate> is organized)

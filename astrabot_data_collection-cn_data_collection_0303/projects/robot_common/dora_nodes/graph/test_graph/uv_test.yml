@@ -1,0 +1,48 @@
+nodes:
+  # ===========publisher===========
+  - id: fakedata_pub
+    custom:
+      source: ../../node/teleop/streaming/fakedata_node.py
+      inputs:
+        tick: dora/timer/millis/50
+        stop: keyboard/esc
+      outputs:
+        - fake_depth
+        - fake_img
+      envs:
+        PUBLISH_TYPE: img
+
+  # ================WebRTC Data Channel===============
+  - id: webrtc_data_channel
+    custom:
+      source: ../../node/teleop/streaming/webrtc_new.py
+      inputs:
+        image: fakedata_pub/fake_img
+        # depth: fakedata_pub/fake_depth
+        # audio: fakedata_pub/fake_audio_file
+        # json: fakedata_pub/fake_json
+        tick: dora/timer/millis/100
+        # datachannel: fakedata_pub/fake_datachannel
+        stop: keyboard/esc
+      outputs:
+        - uv_data
+        - mic_data
+      envs:
+        # IMAGE_WIDTH: 640
+        # IMAGE_HEIGHT: 480
+        HOST: 0.0.0.0
+        PORT: 50100
+        CHANNELS: video #, depth, data
+    # ================Keyboard Node===============
+  - id: keyboard
+    custom:
+      source: ../../../dora_node/keyboard/keyboard_node.py
+      inputs:
+        tick: dora/timer/millis/100
+      outputs:
+        - space
+        - backspace
+        - ctrl_l
+        - esc
+        - shift_l
+        - letter_l

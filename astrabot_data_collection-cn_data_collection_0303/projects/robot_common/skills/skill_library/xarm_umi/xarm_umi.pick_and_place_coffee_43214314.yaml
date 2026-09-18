@@ -1,0 +1,19 @@
+arguments:
+    objects_grounding:
+        coffee_capsule: the coffee_capsule on the right side of yellow bowl
+        yellow_bowl: the yellow bowl on the right side of table
+grounded: true
+initial_condition: (<coffee_capsule> is on the right side of <yellow_bowl>)
+instruction: pick <coffee_capsule> from <yellow_bowl> and place it on <yellow_bowl>
+metadata:
+    author: Jinhong Yu
+    original_skill_id: xarm_umi.pick_and_place_coffee
+    tags:
+    - pick
+    - place
+    - manipulation
+    - kitchen
+robot_type: xarm_umi
+skill_description: pick and place the object
+skill_id: xarm_umi.pick_and_place_coffee_43214314
+terminal_conditions_set: (<coffee_capsule> is in <yellow_bowl>)

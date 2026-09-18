@@ -1,0 +1,162 @@
+nodes:
+  - id: robot_daemon
+    custom:
+      source: robot_daemon
+      inputs:
+        tick: dora/timer/millis/100
+      outputs:
+        - teleop_keyboard_event
+        - teleop_robot_daemon1
+      envs:
+        RUST_LOG: info, robot_daemon=debug
+        LIVEKIT_SERVER_IP: 192.168.10.18
+        LIVEKIT_SERVER_PORT: 7880
+        TOKEN_SERVER_PORT: 5000
+        LIVEKIT_IDENTITY: robot_daemon1
+        LIVEKIT_ROOM_NAME: test-asr
+        OTEL_EXPORTER_OTLP_ENDPOINT: http://192.168.10.13:4317
+        TOKIO_WORKER_THREADS: '4'
+        DORA_GRAPH_CONFIG_PATH: robot_daemon.json
+        DORA_NODE_ID: robot_daemon1
+
+  - id: teleop
+    custom:
+      source: ../../../../robot_data_collection/node/teleop/teleop_livekit_node.py
+      inputs:
+        tick: dora/timer/millis/50
+        stop: teleop/Fun_JS_right_push_up
+        keyboard_event: robot_daemon/teleop_keyboard_event
+        teleop_raw_data: robot_daemon/teleop_robot_daemon1
+      outputs:
+        # ===== MODE 1 OUTPUTS =====
+        # Actions: pose + quat + gripper = 3 + 4 + 1
+        - Action_R
+        - Action_L
+        - Action_Head
+        # Buttons: Boolean
+        - Button_A
+        - Button_B
+        - Button_X
+        - Button_Y
+        - Button_RJS
+        - Button_LJS
+        # Pressed to switch the gripper pose (true, false)
+        - Button_Trigger_R
+        - Button_Trigger_L
+        # Touch Buttons: Boolean
+        - Button_Touch_A
+        - Button_Touch_B
+        - Button_Touch_X
+        - Button_Touch_Y
+        - Button_Touch_RJS
+        - Button_Touch_LJS
+        - Button_Touch_IndexTrigger_R
+        - Button_Touch_IndexTrigger_L
+        # Axes: Float
+        - Axis_IndexTrigger_R
+        - Axis_IndexTrigger_L
+        - Axis_HandTrigger_R
+        - Axis_HandTrigger_L
+        - Axis_RJS
+        - Axis_LJS
+        # Safety and Status
+        - isSafe_R
+        - isSafe_L
+        # Pose to Calibration Base
+        - Pose_to_CalibrationBase_R
+        - Pose_to_CalibrationBase_L
+        - Pose_to_CalibrationBase_Head
+        # Joystick Push Directions
+        - JS_right_push_up
+        - JS_right_push_down
+        - JS_right_push_right
+        - JS_right_push_left
+        - JS_left_push_up
+        - JS_left_push_down
+        - JS_left_push_right
+        - JS_left_push_left
+
+        # ===== MODE 2 OUTPUTS (Fun_ prefix) =====
+        # Function Buttons
+        - Fun_Button_A
+        - Fun_Button_B
+        - Fun_Button_X
+        - Fun_Button_Y
+        - Fun_Button_RJS
+        - Fun_Button_LJS
+        - Fun_Button_IndexTrigger_R
+        - Fun_Button_IndexTrigger_L
+        - Fun_Button_Trigger_R
+        - Fun_Button_Trigger_L
+        # Function Touch Buttons
+        - Fun_Button_Touch_A
+        - Fun_Button_Touch_B
+        - Fun_Button_Touch_X
+        - Fun_Button_Touch_Y
+        - Fun_Button_Touch_RJS
+        - Fun_Button_Touch_LJS
+        - Fun_Button_Touch_IndexTrigger_R
+        - Fun_Button_Touch_IndexTrigger_L
+        # Function Axes
+        - Fun_Axis_IndexTrigger_R
+        - Fun_Axis_IndexTrigger_L
+        - Fun_Axis_HandTrigger_R
+        - Fun_Axis_HandTrigger_L
+        - Fun_Axis_RJS
+        - Fun_Axis_LJS
+        # Function Actions
+        - Fun_Action_R
+        - Fun_Action_L
+        - Fun_Action_Head
+        # Function Safety Status
+        - Fun_isSafe_R
+        - Fun_isSafe_L
+        # Function Joystick Push Directions
+        - Fun_JS_right_push_up
+        - Fun_JS_right_push_down
+        - Fun_JS_right_push_right
+        - Fun_JS_right_push_left
+        - Fun_JS_left_push_up
+        - Fun_JS_left_push_down
+        - Fun_JS_left_push_right
+        - Fun_JS_left_push_left
+        # Function Pose to Calibration Base
+        - Fun_Pose_to_CalibrationBase_R
+        - Fun_Pose_to_CalibrationBase_L
+        - Fun_Pose_to_CalibrationBase_Head
+
+        - kb_Escape
+        - kb_RightShift
+        - kb_RightControl
+        - kb_RightAlt
+        - kb_A
+        - kb_S
+        - kb_D
+        - kb_W
+        - kb_Q
+        - kb_E
+        - kb_R
+        - kb_F
+      envs:
+        GRIPPER_MODE: 0
+
+  - id: control_right
+    custom:
+      source: ../../../../robot_common/robot_setups/xarm_wsg/xarm_wsg_control_node.py
+      inputs:
+        action: teleop/Action_R
+        state_tick: dora/timer/millis/20 # Publish state at 50Hz.
+        reset: teleop/Button_B
+        stop: keyboard/esc
+      outputs:
+        - joint_angle
+        - ee_pose
+        - gripper_position
+        - action
+      envs:
+        XARM_IP: 192.168.10.239 # TODO: specify the ip address.
+        TELEOP_MODE: 1
+        NODE_ID: control_right
+        ENABLE_WSG: 1
+        WSG_IP: 192.168.10.242
+        WSG_PORT: 1000

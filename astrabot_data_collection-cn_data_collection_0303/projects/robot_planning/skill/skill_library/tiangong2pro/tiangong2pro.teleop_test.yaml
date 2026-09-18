@@ -1,0 +1,13 @@
+arguments: {}
+grounded: false
+initial_condition: (the robot is standing in front of the workspace)
+instruction: teleoperate the dual arms to manipulate the objects on the table
+metadata:
+    author: claude
+    tags:
+    - teleop
+    - manipulation
+robot_type: tiangong2pro
+skill_description: collect dual-arm teleoperation demonstrations
+skill_id: tiangong2pro.teleop_test
+terminal_conditions_set: (the episode is finished)

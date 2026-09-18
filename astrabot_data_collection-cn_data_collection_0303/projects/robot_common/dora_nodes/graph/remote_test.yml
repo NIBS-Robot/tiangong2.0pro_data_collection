@@ -1,0 +1,39 @@
+nodes:
+  - id: d455
+    _unstable_deploy:
+      machine: B  # Changed from B to machine_b
+    custom:
+      source: /home/zhexin/code/projects/robot_learning/robot_learning/dora_node/sensors/single_realsense_node.py
+      inputs:
+        tick: dora/timer/millis/33
+        stop: keyboard/stop
+      outputs:
+        - image
+      envs:
+        SERIAL_NUMBER: 242422305060
+        IMAGE_WIDTH: 640
+        IMAGE_HEIGHT: 480
+        FPS: 60
+        VISUALIZE: 0
+
+  - id: keyboard
+    _unstable_deploy:
+      machine: A
+    custom:
+      source: ../keyboard/keyboard_node.py
+      inputs:
+        tick: dora/timer/millis/33
+      outputs:
+        - stop
+
+  - id: image-visualizer
+    _unstable_deploy:
+      machine: A  # Same machine as your other visualizer
+    custom:
+      source: ../test/visualize_camera.py
+      inputs:
+        image: d455/image
+        stop: keyboard/stop
+      envs:
+        IMAGE_WIDTH: 640
+        IMAGE_HEIGHT: 480

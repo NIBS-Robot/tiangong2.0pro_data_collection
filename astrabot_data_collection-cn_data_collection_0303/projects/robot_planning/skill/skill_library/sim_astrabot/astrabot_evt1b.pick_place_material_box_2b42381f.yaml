@@ -1,0 +1,21 @@
+arguments:
+    objects_grounding:
+        box: yellow material box
+        spoon: green spoon
+        table: grey table
+grounded: true
+initial_condition: (<box> is on the <table>) AND (<spoon> is on the <table>) AND (The
+    <box> is to the left of the <spoon>)
+instruction: Place the <box> to the right of the <spoon>
+metadata:
+    author: connor
+    original_skill_id: astrabot_evt1b.pick_place_material_box
+    tags:
+    - place
+    - manipulation
+    - kitchen
+robot_type: astrabot_evt1b
+skill_description: Place the material box to the right of the <?spoon>
+skill_id: astrabot_evt1b.pick_place_material_box_2b42381f
+terminal_conditions_set: (<box> is on the <table>) AND (<spoon> is on the <table>)
+    AND (The <box> is to the right of the <spoon>)

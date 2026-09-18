@@ -1,0 +1,6 @@
+[run]
+omit =
+    # covered in integration test
+    ros_manager.py
+    # protobuf autogen code
+    *_pb2.py

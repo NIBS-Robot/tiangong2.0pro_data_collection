@@ -1,0 +1,65 @@
+- id: robot_livekit_publisher
+  custom:
+    source: ../../data_collection_dora/node/teleop/streaming/livekit_streaming/livekit_dora_bridge_publisher.py
+    inputs:
+      tick: dora/timer/millis/33 
+      stop: keyboard/esc
+      #observation_images_left_eye: head_camera/left_image
+      video_images_right_eye: head_camera/right_image
+      video_images_chest: fisheye_camera/image
+      video_images_left_wrist: left_wrist_camera/image
+      video_images_right_wrist: right_wrist_camera/image
+      # # These states are got during action execution.
+      data_states_joint_angle_left: control_left/joint_angle
+      data_states_joint_angle_right: control_right/joint_angle
+      data_states_ee_pose_left: control_left/ee_pose
+      data_states_ee_pose_right: control_right/ee_pose
+      data_states_gripper_position_left: control_left/gripper_position
+      data_states_gripper_position_right: control_right/gripper_position
+      # Action from teleop.
+      data_actions_left: control_left/action
+      data_actions_right: control_right/action
+    envs:
+      IMAGE_WIDTH: 640
+      IMAGE_HEIGHT: 480
+      FPS: 30
+      LIVEKIT_SERVER_IP: 192.168.10.13
+      LIVEKIT_SERVER_PORT: 7880
+      LIVEKIT_TOKEN_PORT: 5000
+      LIVEKIT_ROOM_NAME: my-room  
+      LIVEKIT_IDENTITY: robot_livekit_publisher
+      CONFIG_PATH: ../../data_collection_dora/node/teleop/streaming/livekit_streaming/config/livekit_xarm_mobile_bridge_config.yaml
+
+- id: robot_livekit_subscriber
+  custom:
+    source: ../../data_collection_dora/node/teleop/streaming/livekit_streaming/livekit_dora_bridge_subscriber.py
+    inputs:
+      tick: dora/timer/millis/33 
+      stop: keyboard/esc
+    outputs:
+      #- observation_images_left_eye
+      - video_images_right_eye
+      - video_images_chest
+      - video_images_left_wrist
+      - video_images_right_wrist
+      # These states are got during action execution.
+      - data_states_joint_angle_left
+      - data_states_joint_angle_right
+      - data_states_ee_pose_left
+      - data_states_ee_pose_right
+      - data_states_gripper_position_left
+      - data_states_gripper_position_right
+      # Action from teleop.
+      - data_actions_left
+      - data_actions_right
+      # replan_trigger: policy/replan_trigger # used in deployment.
+    envs:
+      IMAGE_WIDTH: 640
+      IMAGE_HEIGHT: 480
+      FPS: 30
+      LIVEKIT_SERVER_IP: 192.168.10.13
+      LIVEKIT_SERVER_PORT: 7880
+      LIVEKIT_TOKEN_PORT: 5000
+      LIVEKIT_ROOM_NAME: my-room  
+      LIVEKIT_IDENTITY: collector_livekit_subscriber
+      CONFIG_PATH: ../../data_collection_dora/node/teleop/streaming/livekit_streaming/config/livekit_xarm_mobile_bridge_config.yaml

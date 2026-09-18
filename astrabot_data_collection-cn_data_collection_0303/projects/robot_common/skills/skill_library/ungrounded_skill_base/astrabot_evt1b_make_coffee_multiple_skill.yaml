@@ -1,0 +1,135 @@
+metadata: {}
+robot_type: astrabot_evt1b
+skill_dict:
+    astrabot_evt1b.place_cup_on_machine:
+        arguments: {}
+        grounded: false
+        initial_condition: (<?cup> is on <?table>) AND (<?machine> is on <?table>)
+        instruction: Put <?cup> on <?machine>
+        mapping: {}
+        metadata:
+            author: Connor Jiang
+            tags:
+            - place
+            - manipulation
+            - kitchen
+        robot_type: astrabot_evt1b
+        skill_description: Place a cup under machine's nozzle
+        skill_id: astrabot_evt1b.place_cup_on_machine
+        terminal_conditions_set: (<?cup> under <?machine>'s nozzle) AND (<?machine> is on <?table>)
+        variable_names:
+        - ?machine
+        - ?table
+        - ?cup
+    astrabot_evt1b.scan_QR_code:
+        arguments: {}
+        grounded: false
+        initial_condition: (<?cup2> is on <?table>) AND (<?cup1> under <?machine>'s nozzle)
+            AND (<?machine> is on <?table>)
+        instruction: take <?cup2> to <?machine> and scan the QR code
+        mapping: {}
+        metadata:
+            author: Connor Jiang
+            tags:
+            - place
+            - manipulation
+            - kitchen
+        robot_type: astrabot_evt1b
+        skill_description: Take the cup2 to the machine and scan the QR code
+        skill_id: astrabot_evt1b.scan_QR_code
+        terminal_conditions_set: (The screen of the <?machine> displays a white box)
+        variable_names:
+        - ?table
+        - ?cup1
+        - ?machine
+        - ?cup2
+    astrabot_evt1b.add_ice:
+        arguments: {}
+        grounded: false
+        initial_condition: (<?cup> under <?machine1>'s nozzle) AND (There is no white box on the screen of the <?machine1>)
+            AND (The <?machine2> is next to the <?machine1>)
+        instruction: add <?ice> to <?cup> using <?machine2>
+        mapping: {}
+        metadata:
+            author: Connor Jiang
+            tags:
+            - ice
+            - manipulation
+            - kitchen
+        robot_type: astrabot_evt1b
+        skill_description: add ice to the cup
+        skill_id: astrabot_evt1b.add_ice
+        terminal_conditions_set: (There is <?ice> in  <?cup>)
+        variable_names:
+        - ?cup
+        - ?ice
+        - ?machine1
+        - ?machine2
+    astrabot_evt1b.stir:
+        arguments: {}
+        grounded: false
+        initial_condition: (the <?cup> is on the <?coaster> to the <?direction1> side of in the head camera frame) AND (<?cup> is on <?table>)
+            AND (<?machine> is on <?table>)
+        instruction: take the <?cup> and stir it with the <?machine>
+        mapping: {}
+        metadata:
+            author: Connor Jiang
+            tags:
+            - manipulation
+            - kitchen
+        robot_type: astrabot_evt1b
+        skill_description: take the cup and stir it with the blender
+        skill_id: astrabot_evt1b.stir
+        terminal_conditions_set: (The <?cup> is on the <?direction2> side of the <?coaster>)
+        variable_names:
+        - ?cup
+        - ?machine
+        - ?coaster
+        - ?direction1
+        - ?direction2
+        - ?table
+    astrabot_evt1b.seal:
+        arguments: {}
+        grounded: false
+        initial_condition: (the <?cup> is on the <?coaster> to the <?direction> side of in the head camera frame) AND (<?cup> is on <?table>)
+            AND (<?machine> is on <?table>)  AND (there is no <?cup> inside the <?machine>)
+        instruction: put the <?cup> in the <?machine>
+        mapping: {}
+        metadata:
+            author: Connor Jiang
+            tags:
+            - manipulation
+            - kitchen
+        robot_type: astrabot_evt1b
+        skill_description: put the cup into the sealing machine
+        skill_id: astrabot_evt1b.seal
+        terminal_conditions_set: (The <?cup> is in the <?machine>)
+        variable_names:
+        - ?cup
+        - ?machine
+        - ?coaster
+        - ?direction
+        - ?table
+    astrabot_evt1b.pour_liquid:
+        arguments: {}
+        grounded: false
+        initial_condition: (the <?cup1> is on the <?direction1> side in the head camera frame) AND (the <?cup2> is on the <?coaster> to
+            the <?direction2> side of in the head camera frame) AND (<?cup1> is on <?table>) AND (<?cup2> is on <?table>)
+        instruction: pour the liquid from <?cup1> into <?cup2>
+        mapping: {}
+        metadata:
+            author: Connor Jiang
+            tags:
+            - manipulation
+            - kitchen
+        robot_type: astrabot_evt1b
+        skill_description: pour the liquid from cup 1 into cup 2
+        skill_id: astrabot_evt1b.pour_liquid
+        terminal_conditions_set: (there is liquid in <?cup1> and no liquid in <?cup2>)
+        variable_names:
+        - ?cup1
+        - ?cup2
+        - ?coaster
+        - ?table
+        - ?direction1
+        - ?direction2

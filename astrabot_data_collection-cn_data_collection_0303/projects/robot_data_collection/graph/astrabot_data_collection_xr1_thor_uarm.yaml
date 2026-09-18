@@ -1,0 +1,268 @@
+# ============================================================================
+# Astrabot XR1 数据采集 Graph — U-Arm 同构臂双臂遥操版本
+#
+# 与 VR 版本 (astrabot_data_collection_xr1_thor.yaml) 的区别:
+#   - 替换了 robot_daemon / teleop / control_astrabot 三个节点
+#   - 改为 uarm_teleop 单一节点，通过左右两个 U-Arm 同构臂控制机器人双臂并采集数据
+#   - 采集到的数据格式与 VR 版本完全一致
+#
+# 使用前准备:
+#   1) 启动 ROS2 控制栈:
+#      source /opt/ros/jazzy/setup.bash
+#      source /opt/ros/astrabot/setup.bash
+#      ros2 launch astrabot_hwcontrol astrabot_xr1_evt2_arm_forward_ros2_control.launch.py
+#   2) 确认 /astrabot_arm_forward_position_controller/commands 话题可用
+#   3) 确认左右 U-Arm CH340 USB 已连接
+#   4) 标定文件: mjitian_ws/src/astrabot_uarm_bridge/config/joint_mapping.yaml
+#   5) 启动 dora graph: dora start astrabot_data_collection_xr1_thor_uarm.yaml
+#
+# 键盘控制 (专注单 skill，X/Y 已屏蔽):
+#   A = 录制开关    B = 重置Skill    Q = 终止
+#   R = 状态成功    F = 状态失败    T = 状态中断    E = 状态纠正
+#   I = 抬头        K = 低头
+# ============================================================================
+
+nodes:
+  # ========== 相机 ==========
+  - id: head_camera
+    custom:
+      source: ../../robot_common/dora_nodes/sensors/single_zed_node.py
+      inputs:
+        tick: dora/timer/millis/67
+        episode_status: recorder/episode_status
+        stop: uarm_teleop/Fun_Button_Y
+      outputs:
+        - left_image
+        - right_image
+      envs:
+        SERIAL_NUMBER: 36753969
+        IMAGE_WIDTH: 640
+        IMAGE_HEIGHT: 480
+        FPS: 15
+        ZED_RESOLUTION: HD720
+        VISUALIZE: 0
+        ENABLE_DEPTH: 0
+        VISUALIZE_DEPTH: 0
+        DEPTH_FILTER: 0
+        ENABLE_RECORDING_SVO2: 0
+
+  - id: left_wrist_camera
+    custom:
+      source: ../../robot_common/dora_nodes/sensors/webcam_node.py
+      inputs:
+        tick: dora/timer/millis/67
+        stop: uarm_teleop/Fun_Button_Y
+      outputs:
+        - image
+      envs:
+        CAMERA_ID: /dev/l_arm_cam
+        IMAGE_WIDTH: 640
+        IMAGE_HEIGHT: 480
+        FPS: 15
+        VISUALIZE: 0
+
+  - id: right_wrist_camera
+    custom:
+      source: ../../robot_common/dora_nodes/sensors/webcam_node.py
+      inputs:
+        tick: dora/timer/millis/67
+        stop: uarm_teleop/Fun_Button_Y
+      outputs:
+        - image
+      envs:
+        CAMERA_ID: /dev/r_arm_cam
+        IMAGE_WIDTH: 640
+        IMAGE_HEIGHT: 480
+        FPS: 15
+        VISUALIZE: 0
+
+  - id: chest_camera
+    custom:
+      source: ../../robot_common/dora_nodes/sensors/fisheyecam_node.py
+      inputs:
+        tick: dora/timer/millis/67
+        stop: uarm_teleop/Fun_Button_Y
+      outputs:
+        - image
+      envs:
+        CAMERA_ID: /dev/f_chest_cam
+        IMAGE_WIDTH: 1600
+        IMAGE_HEIGHT: 1200
+        FPS: 15
+        VISUALIZE: 0
+
+  # ========== 相机可视化 ==========
+  - id: camera_visualizer
+    custom:
+      source: ../node/visualize/camera_visualize_node.py
+      inputs:
+        image_head: head_camera/right_image
+        image_left_wrist: left_wrist_camera/image
+        image_right_wrist: right_wrist_camera/image
+
+  # ========== U-Arm 同构臂遥操 + 控制 (替代 VR) ==========
+  - id: uarm_teleop
+    custom:
+      source: ../node/uarm_teleop/uarm_teleop_control_node.py
+      inputs:
+        tick: dora/timer/millis/5
+        stop: uarm_teleop/Fun_Button_Y
+        episode_status: recorder/episode_status
+      outputs:
+        # ---- 机器人状态 (同 control_astrabot) ----
+        - joint_angle_l
+        - joint_angle_r
+        - joint_angle_head
+        - ee_pose_l
+        - ee_pose_r
+        - gripper_l
+        - gripper_r
+        - chassis_state
+        - chassis_pose
+        # ---- Action (同 control_astrabot) ----
+        - action_left
+        - action_right
+        - action_chassis
+        # ---- 按钮 (同 teleop) ----
+        - Button_A
+        - Button_B
+        - Button_X
+        - Button_Y
+        - Axis_LJS
+        - Axis_RJS
+        - Button_LJS
+        # ---- 功能按钮 (同 teleop) ----
+        - Fun_Button_A
+        - Fun_Button_B
+        - Fun_Button_X
+        - Fun_Button_Y
+        - Fun_JS_right_push_up
+        - Fun_JS_right_push_down
+        - Fun_JS_right_push_right
+        - Fun_JS_right_push_left
+        - Fun_JS_left_push_up
+        - Fun_JS_left_push_down
+      envs:
+        ROBOT_TYPE: evt11
+        FPS: 15
+        UARM_READ_HZ: 50
+        UARM_PUB_HZ: 50
+        UARM_ALIGN_DURATION: "5.0"
+        UARM_STARTUP_DELAY: "2.0"
+        # 标定文件路径 (可选, 默认自动查找 mjitian_ws/src/astrabot_uarm_bridge/config/joint_mapping.yaml)
+        # UARM_MAPPING_YAML: "/path/to/joint_mapping.yaml"
+        PYTHONUNBUFFERED: "1"
+
+  # ========== 数据缓冲 ==========
+  - id: data_buffer
+    custom:
+      source: ../../robot_common/dora_nodes/data_buffer/data_buffer_node.py
+      inputs:
+        tick: dora/timer/millis/67
+        observation_images_head: head_camera/right_image
+        observation_images_left_wrist: left_wrist_camera/image
+        observation_images_right_wrist: right_wrist_camera/image
+        observation_images_chest: chest_camera/image
+        # 机器人状态
+        observation_states_joint_angle_left: uarm_teleop/joint_angle_l
+        observation_states_joint_angle_right: uarm_teleop/joint_angle_r
+        observation_states_joint_angle_head: uarm_teleop/joint_angle_head
+        observation_states_ee_pose_left: uarm_teleop/ee_pose_l
+        observation_states_ee_pose_right: uarm_teleop/ee_pose_r
+        observation_states_gripper_left: uarm_teleop/gripper_l
+        observation_states_gripper_right: uarm_teleop/gripper_r
+        observation_states_chassis: uarm_teleop/chassis_state
+        observation_states_chassis_pose: uarm_teleop/chassis_pose
+        # Action
+        action_left: uarm_teleop/action_left
+        action_right: uarm_teleop/action_right
+        action_chassis: uarm_teleop/action_chassis
+        # 控制信号
+        episode_status: recorder/episode_status
+        reset: uarm_teleop/Button_B
+        stop: uarm_teleop/Fun_Button_Y
+      outputs:
+        - obs_dict
+      envs:
+        MODE: data_collection
+        ROBOT_TYPE: Astrabot
+        DATA_RETRIVAL_LATENCY: "0.001"
+
+  # ========== 任务规划 ==========
+  - id: planning
+    custom:
+      source: ../../robot_planning/nodes/simple_planning_node.py
+      inputs:
+        next_skill: uarm_teleop/Button_X
+        reset: uarm_teleop/Button_B
+        terminate: uarm_teleop/Fun_Button_Y
+        episode_status: recorder/episode_status
+      outputs:
+        - skill_info
+        - skill_id
+        - skill_instruction
+        - initial_condition
+        - terminal_condition
+        - exit
+      envs:
+        SKILL_CONFIG: ../config/astrabot_xr1/astrabot_xr1_nibs.yaml
+        SKILL_LIBRARY_PATH: ../../robot_planning/skill/skill_library/astrabot_xr1
+
+  # ========== 数据录制 ==========
+  - id: recorder
+    custom:
+      source: ../node/recorders/dataset_recorder_node.py
+      inputs:
+        obs_dict: data_buffer/obs_dict
+        # 录制控制 (键盘 → uarm_teleop 按钮)
+        record_toggle: uarm_teleop/Button_A
+        status_abort: uarm_teleop/Fun_JS_right_push_right
+        status_smooth: uarm_teleop/Fun_JS_right_push_up
+        status_fail: uarm_teleop/Fun_JS_right_push_down
+        status_corrected: uarm_teleop/Fun_JS_right_push_left
+        terminate: uarm_teleop/Fun_Button_Y
+        reset: uarm_teleop/Button_B
+        update_skill: planning/skill_instruction
+        remote_control_takeover: ros2_source/task_instruction/skill_instruction
+      outputs:
+        - episode_status
+        - data_collection_instruction
+      envs:
+        ROBOT_TYPE: Astrabot
+        SKILL_CONFIG: ../config/astrabot_xr1/astrabot_xr1_nibs.yaml
+        SKILL_LIBRARY_PATH: ../../robot_planning/skill/skill_library/astrabot_xr1
+        COLLECTOR_NAME: pengpeng
+        VIDEO_ENCODE_METHOD: imageio
+        IMAGE_WRITER_THREADS: 8
+        SEND_INSTRUCTION: 1
+        USE_VIDEOS: 1
+        USE_DEPTH: 0
+        TASK_ID: astrabot_xr1:restaurant_robot_1_task
+        FPS: 15
+        LAKEFS_ACCESS_KEY_ID: AKIAJ3ZKAQPOEIUZSRBQ
+        LAKEFS_SECRET_ACCESS_KEY: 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
+        LAKEFS_ENDPOINT_URL: https://lakefs-bj.astrabot.com
+        LIVE_UPLOAD: 0
+        PYTHONUNBUFFERED: "1"
+
+  # ========== ROS2 远程控制接管 (保留) ==========
+  - id: ros2_source
+    custom:
+      source: ../../robot_common/dora_nodes/ros2_source.py
+      inputs:
+        stop: uarm_teleop/Fun_Button_Y
+        tick: dora/timer/millis/33
+      outputs:
+        - task_instruction/skill_instruction
+
+  - id: ros2_response
+    custom:
+      source: ../../robot_common/dora_nodes/ros2_response.py
+      inputs:
+        stop: uarm_teleop/Fun_Button_Y
+        done: uarm_teleop/Button_Y
+        head_up: uarm_teleop/Fun_JS_left_push_up
+        head_down: uarm_teleop/Fun_JS_left_push_down
+        chassis_linear: uarm_teleop/Axis_LJS
+        chassis_angular: uarm_teleop/Axis_RJS
+        chassis_control_toggle: uarm_teleop/Button_LJS

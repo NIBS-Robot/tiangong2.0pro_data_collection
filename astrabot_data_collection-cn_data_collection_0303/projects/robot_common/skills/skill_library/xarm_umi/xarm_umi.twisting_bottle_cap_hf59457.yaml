@@ -1,0 +1,18 @@
+arguments:
+    objects_grounding:
+        'bottle ': 'the bottle on the table '
+        'bottle cap ': 'the bottle cap on the table '
+        'table ': 'the table '
+grounded: true
+initial_condition: (<bottle cap> is not twisted on <bottle >)
+instruction: twist <bottle cap> onto <bottle >
+metadata:
+    author: Jinhong Yu
+    original_skill_id: xarm_umi.twisting_bottle_cap
+    tags:
+    - twist
+    - manipulation
+robot_type: xarm_umi
+skill_description: twist the bottle cap onto the bottle using single arm
+skill_id: xarm_umi.twisting_bottle_cap_478d8daf
+terminal_conditions_set: (<bottle cap> is twisted on <bottle >)

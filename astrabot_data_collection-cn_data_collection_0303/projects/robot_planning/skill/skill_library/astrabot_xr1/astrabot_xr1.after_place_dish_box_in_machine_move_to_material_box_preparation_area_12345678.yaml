@@ -1,0 +1,16 @@
+arguments:
+    objects_grounding:
+        none: none
+grounded: true
+initial_condition: none
+instruction: after place dish box in machine move to material box preparation area
+metadata:
+    author: connor
+    original_skill_id: astrabot_xr1.after_place_dish_box_in_machine_move_to_material_box_preparation_area
+    tags:
+    - manipulation
+    - kitchen
+robot_type: astrabot_xr1
+skill_description: after place dish box in machine move to material box preparation area
+skill_id: astrabot_xr1.after_place_dish_box_in_machine_move_to_material_box_preparation_area_12345678
+terminal_conditions_set: none

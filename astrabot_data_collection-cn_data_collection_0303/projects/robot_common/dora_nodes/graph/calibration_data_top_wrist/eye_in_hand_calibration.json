@@ -1,0 +1,62 @@
+{
+    "transformation_matrix": [
+        [
+            0,
+            0.940,
+            0.342,
+            0.040541
+        ],
+        [
+            1,
+            0,
+            0,
+            0
+        ],
+        [
+            0,
+            0.342,
+            -0.940,
+            0.131532
+        ],
+        [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+        ]
+    ],
+    "camera_matrix": [
+        [
+            214.32,
+            0.0,
+            321.52
+        ],
+        [
+            0.0,
+            214.66,
+            227.48
+        ],
+        [
+            0.0,
+            0.0,
+            1.0
+        ]
+    ],
+    "distortion_coefficients": [
+        -0.2161789983510971,
+        -0.09796199947595596,
+        0.010034999810159206,
+        0.006599000189453363,
+        -0.026336999610066414
+    ],
+    "calibration_type": "eye_in_hand",
+    "quality_metrics": {
+        "mean_rotation_error_deg": 3.729795925137195,
+        "max_rotation_error_deg": 22.25634197013251,
+        "mean_translation_error_mm": 17.157070351385965,
+        "max_translation_error_mm": 57.41885376142262,
+        "num_pose_pairs": 82,
+        "num_comparisons": 3321,
+        "quality": "ACCEPTABLE"
+    }
+}

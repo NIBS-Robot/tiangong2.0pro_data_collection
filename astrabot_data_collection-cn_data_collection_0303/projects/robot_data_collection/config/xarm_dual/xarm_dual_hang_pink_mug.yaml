@@ -1,0 +1,3 @@
+task_id: xarm_dual:hang_mugs
+skill_ids:
+- xarm_dual.hang_mug_12345678

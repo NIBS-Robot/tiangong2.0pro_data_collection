@@ -1,0 +1,135 @@
+nodes:
+  - id: robot_daemon
+    custom:
+      build: cargo build -p robot-daemon -r
+      source: ../../../../target/release/robot_daemon
+      inputs:
+        #stop: keyboard/esc
+        data/states_joint_angle_right: control_right/joint_angle
+        data/states_ee_pose_right: control_right/ee_pose
+        data/states_gripper_position_right: control_right/gripper_position
+      outputs:
+        - data/teleop_byte_TABLE_XARM
+      envs:
+        RUST_LOG: info
+        FPS: 30
+        TOKIO_WORKER_THREADS: 5
+        LIVEKIT_SERVER_IP: 192.168.10.18
+        LIVEKIT_SERVER_PORT: 7880
+        LIVEKIT_TOKEN_PORT: 5000
+        LIVEKIT_ROOM_NAME: dual-room
+        LIVEKIT_IDENTITY: TABLE_XARM
+        LIVEKIT_URL: ws://192.168.10.18:7880
+
+  - id: teleop
+    custom:
+      source: ../../../robot_data_collection/node/teleop/teleop_livekit_node.py
+      inputs:
+        tick: dora/timer/millis/5
+        #stop: keyboard/esc
+        teleop_raw_data: robot_daemon/data/teleop_byte_TABLE_XARM
+      outputs:
+      # Actions: pose + quat + gripper =  3 + 4 + 1
+        - Action_R
+        - Action_L
+        - Action_Head
+      # Buttons: Boolean
+        - Button_A
+        - Button_B
+        - Button_X
+        - Button_Y
+      # for mode two signals
+        - Fun_Button_A
+        - Fun_Button_B
+        - Fun_Button_X
+        - Fun_Button_Y
+        - Fun_JS_right_push_up
+        - Fun_JS_right_push_down
+        - Fun_JS_right_push_right
+        - Fun_JS_right_push_left
+
+  # ==========Control Node==========
+  - id: control_right
+    custom:
+      source: ../../robot_setups/xarm/nodes/xarm_dual_control_node.py
+      inputs:
+        action: teleop/Action_R
+        state_tick: dora/timer/millis/20 # Publish state at 50Hz.
+        reset: teleop/Button_B
+        #stop: keyboard/esc
+      outputs:
+        - joint_angle
+        - ee_pose
+        - gripper_position
+        - action # 3 + 3 + 1 (pose + quat + gripper)
+      envs:
+        XARM_IP: 192.168.10.245 # TODO: specify the ip address.
+        TELEOP_MODE: 1
+
+  # ================Webcam Sensor Nodes===============
+  - id: top_wrist_camera
+    custom:
+      source: ../sensors/webcam_node.py
+      inputs:
+        tick: dora/timer/millis/33 # 30Hz
+        #stop: keyboard/esc
+      outputs:
+        - image
+      envs:
+        CAMERA_ID: /dev/video0  # TODO: Update with actual device path for top camera
+        IMAGE_WIDTH: 640
+        IMAGE_HEIGHT: 480
+        FPS: 30
+        VISUALIZE: 0  # Disable individual camera visualization
+
+  - id: bot_wrist_camera
+    custom:
+      source: ../sensors/webcam_node.py
+      inputs:
+        tick: dora/timer/millis/33 # 30Hz
+        #stop: keyboard/esc
+      outputs:
+        - image
+      envs:
+        CAMERA_ID: /dev/video2  # TODO: Update with actual device path for bottom camera
+        IMAGE_WIDTH: 640
+        IMAGE_HEIGHT: 480
+        FPS: 30
+        VISUALIZE: 0  # Disable individual camera visualization
+
+  # ================Keyboard Node===============
+  - id: keyboard
+    custom:
+      source: ../keyboard/keyboard_r_node.py
+      inputs:
+        tick: dora/timer/millis/5
+      outputs:
+        - space
+        - backspace
+        - ctrl_l
+        - esc
+        - shift_l
+
+  # ================Hand-Eye Validation Node===============
+  # Real-time visualization of projected validation points on both camera views
+  # This validates the hand-eye calibration by projecting known 3D points:
+  #   - Fingertip center (green circle)
+  #   - Left gripper tip (blue square)
+  #   - Right gripper tip (red diamond)
+  - id: hand_eye_validation
+    custom:
+      source: ../sensors/hand_eye_validation_node.py
+      inputs:
+        tick: dora/timer/millis/33  # 30Hz visualization
+        stop: keyboard/esc
+        top_image: top_wrist_camera/image
+        bot_image: bot_wrist_camera/image
+        ee_pose: control_right/ee_pose
+      outputs: []
+      envs:
+        VISUALIZE: "1"
+        FINGERTIP_OFFSET: "0.245"  # Distance from end-effector to fingertip center in meters (245mm)
+        GRIPPER_DEPTH: "0.230"     # Distance from end-effector to gripper tips along Z axis in meters (245mm)
+        GRIPPER_WIDTH: "0.080"     # Total width between gripper tips along Y axis in meters (85mm)
+        TOP_CALIB_PATH: calibration_data_top_wrist/eye_in_hand_calibration.json
+        BOT_CALIB_PATH: calibration_data_bot_wrist/eye_in_hand_calibration.json

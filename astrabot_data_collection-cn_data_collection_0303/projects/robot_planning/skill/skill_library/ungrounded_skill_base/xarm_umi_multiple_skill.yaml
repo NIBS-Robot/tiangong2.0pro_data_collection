@@ -1,0 +1,64 @@
+metadata: {}
+robot_type: xarm_umi_single
+skill_dict:
+    xarm_umi.pick:
+        arguments: {}
+        grounded: false
+        initial_condition: (<?object> is on <?table>)
+        instruction: pick up <?object>
+        mapping: {}
+        metadata:
+            author: Junhao TU
+            tags:
+            - pick
+            - manipulation
+            - kitchen
+        robot_type: xarm_umi_single
+        skill_description: pick the object
+        skill_id: xarm_umi_single.pick
+        terminal_conditions_set: (<?object> is in the <?hand>)
+        variable_names:
+        - ?object
+        - ?table
+
+    xarm_umi.place:
+        arguments: {}
+        grounded: false
+        initial_condition: (<?object> is in the <?hand>)
+        instruction: place <?object> on <?where>
+        mapping: {}
+        metadata:
+            author: Junhao TU
+            tags:
+            - place
+            - manipulation
+            - kitchen
+        robot_type: xarm_umi_single
+        skill_description: place the object on the where
+        skill_id: xarm_umi_single.place
+        terminal_conditions_set: (<?object> is on <?where>)
+        variable_names:
+        - ?object
+        - ?where
+
+    xarm_umi.pick_and_place:
+        arguments: {}
+        grounded: false
+        initial_condition: (<?object> is on <?table>)
+        instruction: pick <?object> from <?table> and place it on <?where>
+        mapping: {}
+        metadata:
+            author: Junhao TU
+            tags:
+            - pick
+            - place
+            - manipulation
+            - kitchen
+        robot_type: xarm_umi_single
+        skill_description: pick and place the object
+        skill_id: xarm_umi_single.pick_and_place
+        terminal_conditions_set: (<?object> is on <?where>)
+        variable_names:
+        - ?object
+        - ?table
+        - ?where

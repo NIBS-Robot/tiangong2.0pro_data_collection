@@ -1,0 +1,22 @@
+arguments:
+    objects_grounding:
+        box: blue rectangular box
+        frame: black rectangular frame
+        gripper: red two finger gripper
+        table: wooden kitchen table
+grounded: true
+initial_condition: (there is <box> on the <table>) AND (there is no <box> in the
+    <frame>)
+instruction: pick the <box> from the <table> and place it into the <frame>
+metadata:
+    author: connor
+    original_skill_id: astrabot_xr1.pick_blue_box_place_in_black_frame
+    tags:
+    - pick
+    - place
+    - manipulation
+    - kitchen
+robot_type: astrabot_xr1
+skill_description: pick the blue rectangular box from the table and place it into the black frame
+skill_id: astrabot_xr1.pick_blue_box_from_table_place_in_black_frame_5e3a1f9c
+terminal_conditions_set: (<gripper> is empty) AND (there is <box> in the <frame>)

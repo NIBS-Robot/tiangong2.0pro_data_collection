@@ -1,0 +1,39 @@
+nodes:
+  - id: gemini_skill_check
+    custom:
+      build: pip install google-genai
+      source: ../vlm/gemini_skill_check_node.py
+      inputs:
+        image: camera/right_image
+        tick: dora/timer/secs/4
+      outputs:
+        - text
+        - tick
+      envs:
+        GOOGLE_API_KEY: AIzaSyBcQCyXeWJ0knKxpi3xQZQOE61Jlo05feg  # Joshua's API key!!!
+        EXAMPLES_DIR: "few_shot_examples"
+        # Alternatively, for Google Cloud:
+        # VERTEXAI: "true"
+        # PROJECT: "your-project-id"
+        # LOCATION: "your-location"
+
+  - id: camera
+    custom:
+      source: ../../dora_node/sensors/single_zed_node.py
+      inputs:
+        tick: dora/timer/millis/67 # This determines the frequency of the sensor data sent! 30hz
+      outputs:
+        #- left_image
+        - right_image
+        #- depth
+      envs:
+        #SERIAL_NUMBER: 37527129  #ZED 2i
+        SERIAL_NUMBER: 14342998  #ZED M
+        IMAGE_WIDTH: 640
+        IMAGE_HEIGHT: 480
+        ZED_RESOLUTION: HD720
+        FPS: 30 # Hardware update rate.
+        VISUALIZE: 1
+        ENABLE_DEPTH: 0
+        VISUALIZE_DEPTH: 0
+        DEPTH_FILTER: 0

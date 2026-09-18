@@ -1,0 +1,22 @@
+arguments:
+    objects_grounding:
+        box: stainless steel dish box with handles on both ends
+        gripper: red two finger gripper
+        machine: stainless steel cooking machine
+grounded: true
+initial_condition: (there is <box> in the <machine>) AND (<gripper>
+    is empty)
+instruction: pick up the <box> from the <machine> using the <gripper>
+metadata:
+    author: connor
+    original_skill_id: astrabot_xr1.pick_dish_box_from_machine
+    tags:
+    - place
+    - manipulation
+    - kitchen
+robot_type: astrabot_xr1
+skill_description: pick up the dish box from the cooking machine
+    using the gripper
+skill_id: astrabot_xr1.pick_dish_box_from_machine_f27d6bef
+terminal_conditions_set: (there is no <box> in the <machine>)
+    AND (there is <box> in the <gripper>)

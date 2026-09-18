@@ -1,0 +1,18 @@
+arguments:
+    objects_grounding:
+        hamburger: the hamburger on the table
+        table: the table in the center of the head camera frame
+        plate: the plate on the table
+grounded: true
+initial_condition: (<hamburger> is on <table>)
+instruction: Pick up <hamburger> and place it on <plate>
+metadata:
+    author: Zhexin Shen
+    original_skill_id: xarm_table_top_dual_wrist_camera_single_xarm.pick_up_item
+    tags:
+    - pick
+    - manipulation
+robot_type: xarm_table_top_dual_wrist_camera_single_xarm
+skill_description: Pick up the item
+skill_id: xarm_table_top_dual_wrist_camera_single_xarm.pick_and_place12345
+terminal_conditions_set: (<hamburger> is on <plate>)

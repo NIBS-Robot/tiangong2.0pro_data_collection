@@ -1,0 +1,22 @@
+arguments:
+    objects_grounding:
+        plate: blue 24-well plate
+        box: brown rectangular box
+        gripper: red two finger gripper
+        table: white laboratory table
+grounded: true
+initial_condition: (there is <plate> on the <table>) AND (there is no <plate> in the
+    <box>)
+instruction: pick the <plate> from the <table> and place it into the <box>
+metadata:
+    author: connor
+    original_skill_id: astrabot_xr1.pick_blue_24-well_plate_place_in_box
+    tags:
+    - pick
+    - place
+    - manipulation
+    - laboratory
+robot_type: astrabot_xr1
+skill_description: pick the blue 24-well plate from the table and place it into the brown box
+skill_id: astrabot_xr1.pick_blue_24-well_plate_from_table_place_in_box_5e3a1f9c
+terminal_conditions_set: (<gripper> is empty) AND (there is <plate> in the <box>)

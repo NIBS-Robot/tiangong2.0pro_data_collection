@@ -1,0 +1,24 @@
+arguments:
+    objects_grounding:
+        coaster: the round coaster on the table
+        kichen_table: the kichen_table in the center of the robot's head frame
+        left: left side in head camera frame
+        milk_tea_cup: the transparent cup with liquid inside
+        right: right side in head camera frame
+        shaker_cup: the transparent cup wrapped with yellow tape
+grounded: true
+initial_condition: (the <shaker_cup> is on the <right> side in the head camera frame)
+    AND (the <milk_tea_cup> is on the <coaster> to the <left> side of in the head
+    camera frame) AND (<shaker_cup> is on <kichen_table>) AND (<milk_tea_cup> is on
+    <kichen_table>)
+instruction: pour the liquid from <shaker_cup> into <milk_tea_cup>
+metadata:
+    author: Connor Jiang
+    original_skill_id: astrabot_evt1b.pour_liquid
+    tags:
+    - manipulation
+    - kitchen
+robot_type: astrabot_evt1b
+skill_description: pour the liquid from cup 1 into cup 2
+skill_id: astrabot_evt1b.pour_liquid_6d96bb10
+terminal_conditions_set: (there is liquid in <shaker_cup> and no liquid in <milk_tea_cup>)

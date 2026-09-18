@@ -1,0 +1,89 @@
+nodes:
+  - id: teleop
+    custom:
+      source: ../node/teleop/teleop_livekit_node.py
+      inputs:
+        tick: dora/timer/millis/5
+        stop: keyboard/esc
+      outputs:
+      # Actions: pose + quat + gripper =  3 + 4 + 1
+        - Action_R
+        - Action_L
+        - Action_Head
+      # Buttons: Boolean
+        - Button_A
+        - Button_B
+        - Button_X
+        - Button_Y
+        - Button_RJS
+        - Button_LJS
+      # Pressed to switch the gripper pose (true, false)
+        - Button_Trigger_R
+        - Button_Trigger_L
+      # Touch Buttons: Boolean
+        - Button_Touch_A
+        - Button_Touch_B
+        - Button_Touch_X
+        - Button_Touch_Y
+        - Button_Touch_RJS
+        - Button_Touch_LJS
+        - Button_Touch_Trigger_R
+        - Button_Touch_Trigger_L
+      # Axes: Float
+        - Axis_Trigger_R
+        - Axis_Trigger_L
+        - Axis_Gripper_R
+        - Axis_Gripper_L
+        - Axis_RJS
+        - Axis_LJS
+      envs:
+        ROOM_NAME: my-room
+        IDENTITY: teleop_receiver
+        SERVER: ws://localhost:7880
+
+  - id: control_left
+    custom:
+      source: ../../robot/xarm/nodes/xarm_dual_control_node.py
+      inputs:
+        action: teleop/Action_L
+        state_tick: dora/timer/millis/20 # Publish state at 50Hz.
+        reset: teleop/Button_Y
+        stop: keyboard/esc
+      outputs:
+        - joint_angle
+        - ee_pose
+        - gripper_position
+        - action
+      envs:
+        XARM_IP: 192.168.10.241 # TODO: specify the ip address.
+        TELEOP_MODE: 1
+  - id: control_right
+    custom:
+      source: ../../robot/xarm/nodes/xarm_dual_control_node.py
+      inputs:
+        action: teleop/Action_R
+        state_tick: dora/timer/millis/20 # Publish state at 50Hz.
+        reset: teleop/Button_B
+        stop: keyboard/esc
+      outputs:
+        - joint_angle
+        - ee_pose
+        - gripper_position
+        - action
+      envs:
+        XARM_IP: 192.168.10.245 # TODO: specify the ip address.
+        TELEOP_MODE: 1
+  # ================Keyboard Node===============
+  - id: keyboard
+    custom:
+      source: ../../dora_node/keyboard/keyboard_node.py
+      inputs:
+        tick: dora/timer/millis/5
+      outputs:
+        - space
+        - backspace
+        - ctrl_l
+        - esc
+        - shift_l
+      envs:
+        NODE_ID: keyboard

@@ -1,0 +1,18 @@
+arguments:
+    objects_grounding:
+        'napkin ': 'the napkin on the table '
+        'table ': 'the table '
+grounded: true
+initial_condition: (<napkin> is unfolded on <table>)
+instruction: unfold <napkin> on <table>
+metadata:
+    author: Jinhong Yu
+    original_skill_id: xarm_umi_dual.unfolding_napkin
+    tags:
+    - fold
+    - manipulation
+    - dual_arm
+robot_type: xarm_umi_dual
+skill_description: unfold the napkin on the table using dual arms
+skill_id: xarm_umi_dual.unfolding_napkin_95uvnf
+terminal_conditions_set: (<napkin> is unfolded on <table>)

@@ -1,0 +1,21 @@
+arguments:
+    objects_grounding:
+        regular_coffee_cup: 'the regular coffee cup in front of the robot '
+        spoon: the spoon in the gripper of the robot
+        sugar_beans: sugar bean in the spoon
+        table: the table in the center of the head camera frame
+grounded: true
+initial_condition: (<spoon> is in robot hand) AND (<spoon> is not empty) AND (<regular_coffee_cup>
+    is on <table>)
+instruction: Scoop into <regular_coffee_cup>
+metadata:
+    author: Zhexin Shen
+    original_skill_id: xarm_dual.scoop_item_into_container
+    tags:
+    - scoop
+    - manipulation
+robot_type: xarm_dual
+skill_description: Scoop item into container
+skill_id: xarm_dual.scoop_item_into_container_28eccf25
+terminal_conditions_set: (<sugar_beans> is in <regular_coffee_cup>) AND (<spoon> is
+    empty)

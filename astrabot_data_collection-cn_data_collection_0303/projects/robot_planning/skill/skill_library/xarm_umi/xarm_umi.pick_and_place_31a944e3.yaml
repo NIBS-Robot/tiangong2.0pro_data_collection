@@ -1,0 +1,20 @@
+arguments:
+    objects_grounding:
+        chess: the chess on the right side of chess board
+        'chess board ': 'the chess on the kitchen table '
+        'chess_board ': 'on the center of kitchen table '
+grounded: true
+initial_condition: (<chess> is on <chess board >)
+instruction: pick <chess> from <chess board > and place it on <chess_board >
+metadata:
+    author: Junhao TU
+    original_skill_id: xarm_umi.pick_and_place
+    tags:
+    - pick
+    - place
+    - manipulation
+    - kitchen
+robot_type: xarm_umi
+skill_description: pick and place the object
+skill_id: xarm_umi.pick_and_place_31a944e3
+terminal_conditions_set: (<chess> is on <chess_board >)

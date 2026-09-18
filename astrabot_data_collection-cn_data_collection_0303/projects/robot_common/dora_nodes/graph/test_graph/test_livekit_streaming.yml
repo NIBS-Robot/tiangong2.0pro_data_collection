@@ -1,0 +1,102 @@
+nodes:
+  - id: camera
+    custom:
+      source: ../../../dora_node/sensors/webcam_node_with_shape.py
+      inputs:
+        tick: dora/timer/millis/33 # This determines the frequency of the sensor data sent! 30hz
+        # stop: keyboard/esc
+      outputs:
+        - image
+      envs:
+        CAMERA_ID: 0
+        IMAGE_WIDTH: 640
+        IMAGE_HEIGHT: 480
+        FPS: 30
+        VISUALIZE: 0
+  # - id: fakedata_pub
+  #   custom:
+  #     source: ../../../data_collection_dora/node/teleop/streaming/fakedata_node.py
+  #     inputs:
+  #       tick: dora/timer/millis/20
+  #       # stop: keyboard/esc
+  #     outputs:
+  #       - fake_stereo_left
+  #       - fake_stereo_right
+  #       - fake_data
+  #       - fake_log
+  #       - fake_dict
+  #     envs:
+  #       PUBLISH_TYPE: stereo_left,stereo_right,data,log,dict
+
+  # - id: robot_livekit_publisher_hong
+  #   custom:
+  #     build: cargo build -p livekit-dora-bridge -r
+  #     source: ../../../../target/release/livekit-bridge-publisher
+  #     inputs:
+  #       # stop: keyboard/esc
+  #       # video_image_left: fakedata_pub/fake_stereo_left
+  #       video_image_usbcam: camera/image
+  #       # video_image_right: fakedata_pub/fake_stereo_right
+  #       # data_test: fakedata_pub/fake_data
+  #       # data_log: fakedata_pub/fake_log
+  #       # data_dict: fakedata_pub/fake_dict
+  #       # video_image_right: camera/image
+  #       # data_image_left: camera/image
+  #     envs:
+  #       RUST_LOG: info
+  #       FPS: 30
+  #       TOKIO_WORKER_THREADS: 4
+  #       LIVEKIT_SERVER_IP: 192.168.10.13
+  #       LIVEKIT_SERVER_PORT: 7880
+  #       LIVEKIT_TOKEN_PORT: 5000
+  #       LIVEKIT_ROOM_NAME: hong-room
+  #       LIVEKIT_IDENTITY: video_livekit_publisher_camera
+
+  - id: robot_livekit_subscriber
+    custom:
+      build: cargo build -p livekit-dora-bridge -r
+      source: ../../../../target/release/livekit-bridge-subscriber
+      # inputs:
+        # tick: dora/timer/millis/33 
+        # stop: teleop/Fun_exit
+      outputs:
+        - teleop_passthrough_camera
+      envs:
+        FPS: 30
+        LIVEKIT_SERVER_IP: 192.168.10.13
+        LIVEKIT_SERVER_PORT: 7880
+        LIVEKIT_TOKEN_PORT: 5000
+        LIVEKIT_ROOM_NAME: hong-room  
+        LIVEKIT_IDENTITY: dora_livekit_subscriber
+
+  - id: rerun_launcher
+    custom:
+      source: ../../../data_collection_dora/node/visualize/rerun_launcher_node.py
+      inputs:
+        tick: dora/timer/millis/50
+      outputs:
+        - stop
+      envs:
+        DASHBOARD_NAME: dora_vis
+        RECORDING_ID: dora_vis_id
+
+  - id: rerun_img_vis
+    custom:
+      source: ../../../data_collection_dora/node/visualize/visualizers/rerun_img_vis_node.py
+      inputs:
+        data: robot_livekit_subscriber/teleop_passthrough_camera
+      envs:
+        DASHBOARD_NAME: dora_vis
+        RECORDING_ID: dora_vis_id
+        IMG_NAME: video_image 
+  
+  # - id: keyboard
+  #   custom:
+  #     source: ../../dora_node/keyboard/keyboard_node.py
+  #     inputs:
+  #       tick: dora/timer/millis/5
+  #     outputs:
+  #       - space
+  #       - backspace
+  #       - ctrl_l
+  #       - esc

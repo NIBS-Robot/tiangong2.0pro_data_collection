@@ -1,0 +1,3 @@
+task_id: xarm_dual:insert_flower
+skill_ids:
+- xarm_dual.insert_flower_into_vase_12345678

@@ -1,0 +1,210 @@
+robot_type: xarm_mobile_dual
+# Dataset Configuration
+repo_id: qg_dataset/xarm_mobile_dual_pour
+root: ./data/dataset_{}/
+task: "xarm_mobile_dual:serve_pasta"
+fps: 30
+use_videos: true
+
+# Task Definitions
+task_dict:
+    xarm_mobile_dual:serve_pasta:
+        task_description: "Serve pasta to the green bowl and the red bowl"
+        initial_state: >-
+            [green bowl] is stack with [red bowl] on [table] AND 
+            [red plate] and [green plate] are on [table] AND 
+            [spoon] is in the [spoon holder] AND 
+            [pot] is filled with [pasta]
+        goal_state: >-
+            [green bowl] contains [pasta] AND 
+            [red bowl] contains [pasta] AND 
+            [spoon] is in the [spoon holder] AND 
+            [green bowl] is placed on the [green plate] AND 
+            [red bowl] is placed on the [red plate]
+        robot_setup_type: "xarm_mobile_dual"
+        parameters:
+            objects:
+                green_bowl: the green bowl on the table, stack with red bowl
+                red_bowl: the red bowl on the table
+                green_plate: the green plate on the table
+                red_plate: the red plate on the table
+                pasta: the pasta in the pot
+                spoon: the spoon in the spoon holder
+                pot: the pot on the table
+                spoon_holder: the spoon holder on the table
+                table: the table
+        skills:
+            - xarm_mobile_dual.unstack_green_bowls_right_of_red_bowl
+            - xarm_mobile_dual.scoop_pasta
+            - xarm_mobile_dual.place_green_bowl_on_green_plate
+            - xarm_mobile_dual.serve_pasta_recover_green_bowl_and_green_plate
+        metadata:
+            environment: "kitchen table"
+            components:
+                - right_gripper
+                - left_gripper
+                - mobile_base
+
+# Features Configuration
+features:
+  observation_images_right_eye:
+    dtype: video
+    shape: [480, 640, 3]
+    names: [height, width, channel]
+    hz: 30
+  observation_images_chest:
+    dtype: video
+    shape: [480, 640, 3]
+    names: [height, width, channel]
+    hz: 30
+  observation_images_left_wrist:
+    dtype: video 
+    shape: [480, 640, 3]
+    names: [height, width, channel]
+    hz: 30
+  observation_images_right_wrist:
+    dtype: video 
+    shape: [480, 640, 3]
+    names: [height, width, channel]
+    hz: 30
+  observation_states_ee_pose_left:
+    dtype: float32
+    shape: [9] # In position - rotation6d, adding up to 9.
+    raw_shape: [6] # In position - rotation6d, adding up to 6.
+    rep: rotation_6d
+    from_rep: euler
+    names: ['x', 'y', 'z', 'a11', 'a12', 'a13', 'a21', 'a22', 'a23']
+    hz: 50
+  observation_states_joint_angle_left:
+    dtype: float32
+    shape: [7]
+    names: null
+    hz: 50
+  observation_states_gripper_position_left:
+    dtype: float32
+    shape: [1] 
+    names: null
+    hz: 50
+  observation_states_ee_pose_right:
+    dtype: float32
+    shape: [9] # In position - rotation6d, adding up to 9.
+    raw_shape: [6] # In position - rotation6d, adding up to 6.
+    rep: rotation_6d
+    from_rep: euler
+    names: ['x', 'y', 'z', 'a11', 'a12', 'a13', 'a21', 'a22', 'a23']
+    hz: 50
+  observation_states_joint_angle_right:
+    dtype: float32
+    shape: [7]
+    names: null
+    hz: 50
+  observation_states_gripper_position_right:
+    dtype: float32
+    shape: [1] 
+    names: null
+    hz: 50
+  action_left:
+    dtype: float32
+    shape: [10]
+    raw_shape: [7]
+    rep: rotation_6d
+    from_rep: euler
+    names: ['x', 'y', 'z', 'a11', 'a12', 'a13', 'a21', 'a22', 'a23', 'gripper']
+    hz: 75
+  action_right:
+    dtype: float32
+    shape: [10]
+    raw_shape: [7]
+    rep: rotation_6d
+    from_rep: euler
+    names: ['x', 'y', 'z', 'a11', 'a12', 'a13', 'a21', 'a22', 'a23', 'gripper']
+    hz: 75
+  timestamp:
+    dtype: float32
+    shape: [1]
+    names: null
+  skill_id:
+    dtype: string
+    shape: [1]
+    names: null
+  task_id:
+    dtype: string
+    shape: [1]
+    names: null
+
+# Skill Definitions
+skill_dict:
+    xarm_mobile_dual.unstack_bowls:
+        initial_condition: (The green bowl is on the table) AND (The red bowl is on the table) AND (The green bowl is stack on the red bowl)
+        terminal_condition: (The green bowl is on the table) AND (The red bowl is on the table) AND (The green bowl is on the right of the red bowl)
+        parameters:
+            objects:
+                green_bowl: the green bowl on the table, stack with red bowl
+                red_bowl: the red bowl on the table
+                table: the table
+            instruction: unstack [green_bowl] and [red_bowl] on [table], and put the [green_bowl] on the right of the [red_bowl]
+        metadata:
+            environment: kitchen table
+            components:
+                - left_gripper
+                - mobile_base
+        robot_type: xarm_mobile_dual
+        skill_description: Unstack the bowls that are stacked on the table
+        skill_id: xarm_mobile_dual.unstack_bowls
+
+    xarm_mobile_dual.scoop_pasta:
+        initial_condition: (The green bowl is on the table) AND  (The pot contains pasta) AND (The spoon is in the spoon holder)
+        terminal_condition: (The green bowl contains pasta) AND (The spoon is in the spoon holder)
+        parameters:
+            objects:
+                green_bowl: the green bowl on the table
+                pasta: the pasta in the pot
+                pot: the pot on the table 
+                spoon: the spoon in the spoon holder
+                spoon_holder: the spoon holder on the table
+                table: the table
+            instruction: scoop [pasta] from [pot] using [spoon] in the [spoon holder] and serve into [green_bowl].
+        metadata:
+            environment: kitchen table
+            components:
+                - right_gripper
+                - mobile_base
+        robot_type: xarm_mobile_dual
+        skill_description: Scoop pasta from the pot and serve it into the green bowl
+        skill_id: xarm_mobile_dual.scoop_pasta
+
+    xarm_mobile_dual.place_bowl_on_plate:
+        initial_condition: (The green bowl contains pasta) AND (The green plate is on the table)
+        terminal_condition: (The green bowl is placed on the green plate)
+        parameters:
+            objects:
+                green_bowl: the green bowl on the table
+                green_plate: the green plate on the table
+                table: the table
+            instruction: place [green_bowl] on [green_plate]
+        metadata:
+            environment: kitchen table
+            components:
+                - left_gripper
+                - mobile_base
+        robot_type: xarm_mobile_dual
+        skill_description: Place the green bowl on the green plate
+        skill_id: xarm_mobile_dual.place_bowl_on_plate
+        
+    xarm_mobile_dual.serve_pasta_recover:
+        initial_condition: (The green bowl contains pasta) AND (The green bowl is on the green plate) AND (The green plate is on the table) AND (The red bowl is on the table)
+        terminal_condition: (The green bowl is empty) AND (The green bowl is stack on the red bowl) AND (The red bowl is on the table)
+        parameters:
+            objects:
+                green_bowl: the green bowl on the table
+                red_bowl: the red bowl on the table
+                table: the table
+            instruction: recover the task to a valid state
+        metadata:
+            environment: kitchen table
+            components:
+                - left_gripper
+                - mobile_base
+        robot_type: xarm_mobile_dual
+        skill_description: Recovery skill for green bowl and green plate
+        skill_id: xarm_mobile_dual.serve_pasta_recover 

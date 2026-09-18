@@ -1,0 +1,21 @@
+arguments:
+    objects_grounding:
+        bowl: the bowl on the kitchen table
+        fork: fork attached to the gripper
+        kitchen_table: the kitchen table
+grounded: true
+initial_condition: (there is <bowl> on the kitchen table) AND (<fork>
+    is empty)
+instruction: fork the <bowl>
+metadata:
+    author: connor
+    original_skill_id: astrabot_xr1.fork_bowl
+    tags:
+    - fork
+    - manipulation
+    - kitchen
+robot_type: astrabot_xr1
+skill_description: fork the bowl
+skill_id: astrabot_xr1.fork_bowl_12345678
+terminal_conditions_set: (there is no <bowl> on the kitchen table) AND (there is <fork> attached to the gripper)
+    AND (there is <bowl> in the <gripper>)

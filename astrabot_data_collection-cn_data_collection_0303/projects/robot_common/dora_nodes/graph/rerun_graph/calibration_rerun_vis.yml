@@ -1,0 +1,204 @@
+nodes:
+  - id: teleop
+    custom:
+      source: ../../node/teleop/teleop_all_in_one_node.py
+      inputs:
+        tick: dora/timer/millis/5
+        stop: keyboard/esc
+        # send_text: terminal_input/prompt
+      outputs:
+        # Actions: pose + quat + gripper =  3 + 4 + 1
+        - Action_R 
+        - Action_L
+        - Action_Head
+        # Buttons: Boolean
+        - Button_A
+        - Button_B
+        - Button_X
+        - Button_Y
+        - Button_RJS
+        - Button_LJS
+        # Touch Buttons: Boolean
+        - Button_Touch_A
+        - Button_Touch_B
+        - Button_Touch_X
+        - Button_Touch_Y
+        - Button_Touch_RJS
+        - Button_Touch_LJS
+        - Button_Touch_IndexTrigger_R
+        - Button_Touch_IndexTrigger_L
+        # Axes: Float
+        - Axis_IndexTrigger_R
+        - Axis_IndexTrigger_L
+        - Axis_HandTrigger_R
+        - Axis_HandTrigger_L
+        - Axis_RJS
+        - Axis_LJS
+        # Safety and Status
+        - isSafe_R
+        - isSafe_L
+        # Pose to Calibration Base
+        - Pose_to_CalibrationBase_R
+        - Pose_to_CalibrationBase_L
+        - Pose_to_CalibrationBase_Head
+        # Function States
+        - Function_Calibrate
+        - Function_CurrentMode
+      envs:
+        SERVER_CONFIG: ../../node/teleop/config/server_config_new.yaml
+        GRIPPER_MODE: 1
+# ===========publisher===========
+  # - id: rerun_fakedata_pub
+  #   custom:
+  #     source: ../../node/visualize/rerun_fakedata_node.py
+  #     inputs:
+  #       tick: dora/timer/millis/50
+  #     outputs:
+  #       - fake_data
+  #       - fake_img
+  #       - fake_log
+  #       - fake_tf
+  #       - fake_urdf
+  #     envs:
+  #       PUBLISH_TYPE: data, img, log
+
+
+# ===========visualizer===========
+  - id: rerun_launcher
+    custom:
+      source: ../../node/visualize/rerun_launcher_node.py
+      inputs:
+        tick: dora/timer/millis/50
+      outputs:
+        - stop
+      envs:
+        DASHBOARD_NAME: dora_vis
+        RECORDING_ID: dora_vis_id
+
+  # - id: rerun_data_vis
+  #   custom:
+  #     source: ../../node/visualize/visualizers/rerun_data_vis_node.py
+  #     inputs:
+  #       data: teleop/Action_R
+  #     envs:
+  #       DASHBOARD_NAME: dora_vis
+  #       RECORDING_ID: dora_vis_id
+  #       DATA_NAME: fake_data
+  #       DATA_TYPE: plot
+  #       WINDOW_SIZE: 100
+
+  # - id: rerun_img_vis
+  #   custom:
+  #     source: ../../node/visualize/visualizers/rerun_img_vis_node.py
+  #     inputs:
+  #       data: rerun_fakedata_pub/fake_img
+  #     envs:
+  #       DASHBOARD_NAME: dora_vis
+  #       RECORDING_ID: dora_vis_id
+  #       IMG_NAME: fake_img
+
+  # - id: rerun_log_vis
+  #   custom:
+  #     source: ../../node/visualize/visualizers/rerun_log_vis_node.py
+  #     inputs:
+  #       data: rerun_fakedata_pub/fake_log
+  #     envs:
+  #       DASHBOARD_NAME: dora_vis
+  #       RECORDING_ID: dora_vis_id
+  #       LOG_NAME: fake_log
+
+  - id: rerun_tf_vis_left
+    custom:
+      source: ../../node/visualize/visualizers/rerun_tf_vis_node.py
+      inputs:
+        # data: rerun_fakedata_pub/fake_tf
+        data: teleop/Action_L
+        # data: teleop/Pose_to_CalibrationBase_L
+        # data: teleop/Action_Head
+      envs:
+        DASHBOARD_NAME: dora_vis
+        RECORDING_ID: dora_vis_id
+        TF_NAME: fake_tf_left
+        WITH_GRIPPER: 1
+
+  # - id: rerun_tf_vis_right
+  #   custom:
+  #     source: ../../node/visualize/visualizers/rerun_tf_vis_node.py
+  #     inputs:
+  #       # data: rerun_fakedata_pub/fake_tf
+  #       # data: teleop/Action_L
+  #       data: teleop/Pose_to_CalibrationBase_R
+  #       # data: teleop/Action_Head
+  #     envs:
+  #       DASHBOARD_NAME: dora_vis
+  #       RECORDING_ID: dora_vis_id
+  #       TF_NAME: fake_tf
+  #       WITH_GRIPPER: 0
+
+  # - id: rerun_tf_vis_head
+  #   custom:
+  #     source: ../../node/visualize/visualizers/rerun_tf_vis_node.py
+  #     inputs:
+  #       # data: rerun_fakedata_pub/fake_tf
+  #       # data: teleop/Action_L
+  #       data: teleop/Pose_to_CalibrationBase_Head
+  #       # data: teleop/Action_Head
+  #     envs:
+  #       DASHBOARD_NAME: dora_vis
+  #       RECORDING_ID: dora_vis_id
+  #       TF_NAME: fake_tf_head
+  #       WITH_GRIPPER: 0
+
+  # - id: rerun_tf_vis_right
+  #   custom:
+  #     source: ../../node/visualize/visualizers/rerun_tf_vis_node.py
+  #     inputs:
+  #       # data: rerun_fakedata_pub/fake_tf
+  #       # data: teleop/Action_L
+  #       data: teleop/Pose_to_CalibrationBase_R
+  #       # data: teleop/Action_Head
+  #     envs:
+  #       DASHBOARD_NAME: dora_vis
+  #       RECORDING_ID: dora_vis_id
+  #       TF_NAME: fake_tf
+  #       WITH_GRIPPER: true
+
+  # - id: rerun_tf_vis
+  #   custom:
+  #     source: ../../node/visualize/visualizers/rerun_tf_vis_node.py
+  #     inputs:
+  #       # data: rerun_fakedata_pub/fake_tf
+  #       # data: teleop/Action_L
+  #       data: teleop/Pose_to_CalibrationBase_Head
+  #       # data: teleop/Action_Head
+  #     envs:
+  #       DASHBOARD_NAME: dora_vis
+  #       RECORDING_ID: dora_vis_id
+  #       TF_NAME: fake_tf
+  #       WITH_GRIPPER: true
+
+  # - id: rerun_urdf_vis
+  #   custom:
+  #     source: ../../node/visualize/rerun_vis/rerun_urdf_vis_node.py
+  #     inputs:
+  #       data: rerun_fakedata_pub/fake_urdf
+  #     envs:
+  #       URDF_NAME: {name}
+  #       URDF_PATH: {urdf path}
+
+# ===============keyboard==============
+  - id: keyboard
+    custom:
+      source: ../../../dora_node/keyboard/keyboard_node.py
+      inputs:
+        tick: dora/timer/millis/5
+      outputs:
+        - space
+        - backspace
+        - ctrl_l
+        - esc
+        - shift_l
+
+
+
+

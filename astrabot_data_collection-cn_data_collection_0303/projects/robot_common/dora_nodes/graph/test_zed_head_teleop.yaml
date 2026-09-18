@@ -1,0 +1,94 @@
+nodes:
+  - id: robot_livekit
+    custom:
+      build: cargo build -p robot-daemon -r
+      source: ../../../../target/release/robot_daemon
+      inputs:
+        tick: dora/timer/millis/33
+        stop: teleop/Fun_Button_Y
+        video_images_left_eye: left_eye_camera/image
+        video_images_right_eye: right_eye_camera/image
+      outputs:
+        - teleop_stereo_head
+      envs:
+        RUST_LOG: info
+        FPS: 30
+        TOKIO_WORKER_THREADS: 5
+        LIVEKIT_SERVER_IP: 192.168.10.18
+        LIVEKIT_SERVER_PORT: 7880
+        LIVEKIT_TOKEN_PORT: 5000
+        LIVEKIT_ROOM_NAME: stereo-room  # stereo-room
+        LIVEKIT_IDENTITY: stereo_head
+
+  - id: teleop
+    custom:
+      source: ../../../robot_data_collection/node/teleop/teleop_livekit_node.py
+      inputs:
+        tick: dora/timer/millis/5
+        stop: teleop/Fun_Button_Y
+        teleop_raw_data: robot_livekit/teleop_stereo_head
+      outputs:
+      # Actions: pose + quat + gripper =  3 + 4 + 1
+        - Action_R
+        - Action_L
+        - Action_Head
+      # Buttons: Boolean
+        - Button_A
+        - Button_B
+        - Button_X
+        - Button_Y
+      # for mode two signals
+        - Fun_Button_A
+        - Fun_Button_B
+        - Fun_Button_X
+        - Fun_Button_Y
+
+        - Fun_JS_right_push_up
+        - Fun_JS_right_push_down
+        - Fun_JS_right_push_right
+        - Fun_JS_right_push_left
+
+
+  - id: right_eye_camera
+    custom:
+      source: ../../../robot_common/dora_nodes/sensors/webcam_node.py
+      inputs:
+        tick: dora/timer/millis/17 # This determines the frequency of the sensor data sent! 30hz
+        # stop: keyboard/esc
+        stop: teleop/Fun_Button_Y
+      outputs:
+        - image
+      envs:
+        CAMERA_ID: 2
+        IMAGE_WIDTH: 640
+        IMAGE_HEIGHT: 480
+        FPS: 30
+        VISUALIZE: 0
+
+  - id: left_eye_camera
+    custom:
+      source: ../../../robot_common/dora_nodes/sensors/webcam_node.py
+      inputs:
+        tick: dora/timer/millis/17 # This determines the frequency of the sensor data sent! 30hz
+        # stop: keyboard/esc
+        stop: teleop/Fun_Button_Y
+      outputs:
+        - image
+      envs:
+        CAMERA_ID: 8
+        IMAGE_WIDTH: 640
+        IMAGE_HEIGHT: 480
+        FPS: 30
+        VISUALIZE: 0
+
+  - id: stereo_head
+    custom:
+      source: ../../../robot_common/dora_nodes/sensors/zed_head_node.py
+      inputs:
+        action: teleop/Action_Head
+        state_tick: dora/timer/millis/5
+        stop: teleop/Fun_Button_Y
+      outputs:
+        - head_pos
+      envs:
+        MOTOR_PORT: /dev/serial/by-id/usb-FTDI_USB__-__Serial_Converter_FTA2U0WN-if00-port0

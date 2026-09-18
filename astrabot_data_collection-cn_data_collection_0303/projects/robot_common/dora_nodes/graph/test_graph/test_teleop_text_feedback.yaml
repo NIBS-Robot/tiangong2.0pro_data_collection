@@ -1,0 +1,68 @@
+# @Author: Zhexin Shen jefferyshen1015@gmail.com
+# @Date: 2025-02-18 15:06:00
+# @LastEditors: Zhexin Shen
+# @LastEditTime: 2025-02-18 15:06:00
+# @FilePath: /policy_learning_pipline/robot_learning/data_collection_dora/graph/xarm_dual_data_collection_gripper_pause.yml
+# @Description: 
+
+# NOTE: Start dora up inside of the graph folder due to the relative path we set here.
+nodes:
+  - id: teleop
+    custom:
+      source: ../../node/teleop/teleop_all_in_one_node.py
+      inputs:
+        tick: dora/timer/millis/5
+        stop: keyboard/esc
+        send_text: terminal_input/prompt
+      outputs:
+      # Actions: pose + quat + gripper =  3 + 4 + 1
+        - Action_R 
+        - Action_L
+        - Action_Head
+      # Buttons: Boolean
+        - Button_A
+        - Button_B
+        - Button_X
+        - Button_Y
+        - Button_RJS
+        - Button_LJS
+      # Axes: Float
+        - Axis_Trigger_R
+        - Axis_Trigger_L
+        - Axis_Gripper_R
+        - Axis_Gripper_L
+        - Axis_RJS
+        - Axis_LJS
+      envs:
+        SERVER_CONFIG: ../../node/teleop/config/server_config_new.yaml
+        TELEOP_CONFIG: ../../node/teleop/config/teleop_config.yaml
+        NODE_NAME: teleop
+
+  # ==========Control Node==========
+
+  - id: terminal_input
+    custom:
+      source: ../../../dora_node/input/terminal_input_node.py
+      inputs:
+        stop: keyboard/esc
+      outputs:
+        - prompt
+        - stop
+
+  # # ================Keyboard Node===============
+  - id: keyboard
+    custom:
+      source: ../../../dora_node/keyboard/keyboard_node.py
+      inputs:
+        tick: dora/timer/millis/5
+      outputs:
+        - space
+        - backspace
+        - ctrl_l
+        - esc
+        - shift_l
+      envs:
+        NODE_ID: keyboard
+
+
+

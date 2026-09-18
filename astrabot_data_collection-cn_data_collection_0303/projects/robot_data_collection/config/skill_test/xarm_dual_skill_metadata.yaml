@@ -1,0 +1,48 @@
+metadata: {}
+robot_type: xarm_dual
+skill_dict:
+    xarm_dual.pick_up_cup:
+        initial_condition: (The cup is on the table) AND (The cup is empty) AND (The
+            mug is on the table) AND (The mug is filled with beans)
+        metadata:
+            components:
+            - right_gripper
+            - left_gripper
+            - fixed_bimanual_base
+            environment: static table
+        parameters: {}
+        robot_type: xarm_dual
+        skill_description: Pick up the filled cup with the left gripper and the empty
+            mug with the right gripper
+        skill_id: xarm_dual.pick_up_cup
+        terminal_condition: null
+    xarm_dual.place_cup_on_holder:
+        initial_condition: (The cup is in the left gripper) AND (The cup is empty)
+            AND (The mug is in the right gripper) AND (The mug is filled with beans)
+        metadata:
+            components:
+            - right_gripper
+            - left_gripper
+            - fixed_bimanual_base
+            environment: static table
+        parameters: {}
+        robot_type: xarm_dual
+        skill_description: Place the empty cup on the table and the filled mug on
+            the mug holder
+        skill_id: xarm_dual.place_cup_on_holder
+        terminal_condition: null
+    xarm_dual.pour_beans:
+        initial_condition: (The cup is in the left gripper) AND (The cup contains
+            beans) AND (The mug is in the right gripper) AND (The mug is filled with
+            beans)
+        metadata:
+            components:
+            - right_gripper
+            - left_gripper
+            - fixed_bimanual_base
+            environment: static table
+        parameters: {}
+        robot_type: xarm_dual
+        skill_description: Pour beans from the cup into the mug
+        skill_id: xarm_dual.pour_beans
+        terminal_condition: null

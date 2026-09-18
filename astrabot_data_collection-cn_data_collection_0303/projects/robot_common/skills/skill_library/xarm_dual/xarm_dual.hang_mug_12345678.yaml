@@ -1,0 +1,18 @@
+arguments:
+    objects_grounding:
+        pink_mug: the pink mug
+        table: the table
+        hang_hook: the wooden hang hook
+grounded: true
+initial_condition: (<pink_mug> is on <table>)
+instruction: Hang <pink_mug> on <hang_hook>
+metadata:
+    author: Siyuan Huang
+    original_skill_id: xarm_dual.hang_mug
+    tags:
+    - hang
+    - manipulation
+robot_type: xarm_dual
+skill_description: Hang the pink mug on the wooden hang hook
+skill_id: xarm_dual.hang_mug_12345678
+terminal_conditions_set: (<pink_mug> is in <hang_hook>)

@@ -1,0 +1,18 @@
+arguments:
+    objects_grounding:
+        rice: the rice
+        red_cup: the red cup
+        measuring_cup: the measuring cup
+grounded: true
+initial_condition: (<rice> is in <red_cup>) AND (<red_cup> is not empty) AND (<measuring_cup> is empty)
+instruction: Pour <rice> from <red_cup> into <measuring_cup>
+metadata:
+    author: Siyuan Huang
+    original_skill_id: xarm_dual.pour_rice
+    tags:
+    - pour
+    - manipulation
+robot_type: xarm_dual
+skill_description: Pour rice from cup into measuring cup
+skill_id: xarm_dual.pour_rice_12345678
+terminal_conditions_set: (<rice> is in <measuring_cup>) AND (<red_cup> is empty) AND (<measuring_cup> is not empty)

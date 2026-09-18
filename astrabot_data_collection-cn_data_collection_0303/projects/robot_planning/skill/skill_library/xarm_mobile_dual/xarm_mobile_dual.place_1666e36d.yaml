@@ -1,0 +1,19 @@
+arguments:
+    objects_grounding:
+        bounding_box: the place instructed by bounding box
+        object: the object in the gripper
+        right_hand: right hand of the robot arm
+grounded: true
+initial_condition: (<object> is in the <right_hand>)
+instruction: place <object> on <bounding_box>
+metadata:
+    author: Zhexin Shen
+    original_skill_id: xarm_mobile_dual.place
+    tags:
+    - place
+    - manipulation
+    - kitchen
+robot_type: xarm_mobile_dual
+skill_description: place the object on the where
+skill_id: xarm_mobile_dual.place_1666e36d
+terminal_conditions_set: (<object> is on <bounding_box>)

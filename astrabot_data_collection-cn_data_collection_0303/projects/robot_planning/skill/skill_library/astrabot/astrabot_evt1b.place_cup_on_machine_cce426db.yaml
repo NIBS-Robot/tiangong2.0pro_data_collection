@@ -1,0 +1,21 @@
+arguments:
+    objects_grounding:
+        milk_tea_machine: the milk tea machine
+        milk_tea_table: the milk tea table
+        shaker_cup: the shaker cup
+grounded: true
+initial_condition: (<shaker_cup> is on <milk_tea_table>) AND (<milk_tea_machine> is
+    on <milk_tea_table>)
+instruction: Put <shaker_cup> on <milk_tea_machine>
+metadata:
+    author: Connor Jiang
+    original_skill_id: astrabot_evt1b.place_cup_on_machine
+    tags:
+    - place
+    - manipulation
+    - kitchen
+robot_type: astrabot_evt1b
+skill_description: Place a cup under machine's nozzle
+skill_id: astrabot_evt1b.place_cup_on_machine_cce426db
+terminal_conditions_set: (<shaker_cup> under <milk_tea_machine>'s nozzle) AND (<milk_tea_machine>
+    is on <milk_tea_table>)

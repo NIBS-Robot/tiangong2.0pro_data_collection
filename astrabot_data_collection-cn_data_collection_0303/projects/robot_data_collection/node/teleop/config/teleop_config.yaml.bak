@@ -1,0 +1,16 @@
+smoother:
+  use_smoother: false
+  bezier:
+    params:
+      window_size: 4
+      T: 3
+      overlap_points_level: 2
+      overlap_points: 1
+      return_point: 1
+      rate: 200
+  slerp:
+    params:
+      T: 10
+      window_size: 10
+      rate: 200
+print_latency: true

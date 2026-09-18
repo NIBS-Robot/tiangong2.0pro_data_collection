@@ -1,0 +1,18 @@
+arguments:
+    objects_grounding:
+        one_object: The one object
+        porcelain_plate: The porcelain plate
+        workspace: The workspace
+grounded: true
+initial_condition: (There are at least <one_object> on the <workspace>) AND (The
+              porcelain plate is on the <workspace>) AND (There are at least <one_object> not on the <porcelain_plate>)
+instruction: View the <workspace>
+metadata:
+    author: Jihai Zhao
+    tags:
+    - view
+    - vision
+robot_type: xarm
+skill_description: View the workspace
+skill_id: xarm.view_workspace
+terminal_conditions_set: (The <one_object> is not on the <porcelain_plate>)

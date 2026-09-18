@@ -1,0 +1,209 @@
+# @Author: Zhexin Shen jefferyshen1015@gmail.com
+# @Date: 2025-01-13 12:25:43
+# @LastEditors: junhao.tu
+# @LastEditTime: 2025-09-19 20:06:32
+# @FilePath: /policy_learning_pipline/robot_learning/data_collection_dora/graph/teleop_data_collection.yml
+# @Description: 
+
+# NOTE: Start dora up inside of the graph folder due to the relative path we set here.
+nodes:
+  - id: robot_livekit
+    custom:
+      build: cargo build -p livekit-dora-bridge -r
+      source: /home/house1/livekit-bridge_v0_0_1
+      inputs:
+        tick: dora/timer/millis/33
+        stop: teleop/Fun_Button_Y
+        # Camera inputs matching data_buffer requirements
+        video_images_head: sim_camera/zed_right_camera
+        video_images_left_wrist: sim_camera/left_wrist_camera
+        video_images_right_wrist: sim_camera/right_wrist_camera
+        video_images_chest: sim_camera/chest_camera
+        # Robot state inputs matching data_buffer requirements
+        data_states_joint_angle_left: control_astrabot/joint_angle_l
+        data_states_joint_angle_right: control_astrabot/joint_angle_r
+        data_states_ee_pose_left: control_astrabot/ee_pose_l
+        data_states_ee_pose_right: control_astrabot/ee_pose_r
+        data_states_gripper_left: control_astrabot/gripper_l
+        data_states_gripper_right: control_astrabot/gripper_r
+        data_states_ee_pose_chassis: control_astrabot/chassis_pose_state
+        # Action inputs matching data_buffer requirements
+        data_actions_left: control_astrabot/action_l
+        data_actions_right: control_astrabot/action_r
+        data_actions_chassis: control_astrabot/chassis_pose_cmd
+        # Additional data streams
+        data_boardcast: recorder/data_collection_instruction
+      outputs:
+        - teleop_sim_astrabot
+      envs:
+        RUST_LOG: info
+        FPS: 30
+        TOKIO_WORKER_THREADS: 5
+        LIVEKIT_SERVER_IP: 192.168.10.18
+        LIVEKIT_SERVER_PORT: 7880
+        LIVEKIT_TOKEN_PORT: 5000
+        LIVEKIT_ROOM_NAME: sim-room
+        LIVEKIT_IDENTITY: sim_astrabot
+
+  - id: teleop
+    custom:
+      source: /home/house1/junhao/robot_packages/projects/robot_data_collection/node/teleop/teleop_livekit_node.py
+      inputs:
+        tick: dora/timer/millis/5
+        stop: teleop/Fun_Button_Y
+        teleop_raw_data: robot_livekit/teleop_sim_astrabot
+      outputs:
+      # Actions: pose + quat + gripper =  3 + 4 + 1
+        - Action_R
+        - Action_L
+        - Action_Head
+      # Buttons: Boolean
+        - Button_A
+        - Button_B
+        - Button_X
+        - Button_Y
+      # for mode two signals
+        - Fun_Button_A
+        - Fun_Button_B
+        - Fun_Button_X
+        - Fun_Button_Y
+
+        - Fun_JS_right_push_up
+        - Fun_JS_right_push_down
+        - Fun_JS_right_push_right
+        - Fun_JS_right_push_left
+
+  - id: control_astrabot
+    custom:
+      source: ../../../robot_common/dora_nodes/sim_robot/astrabot_ros2_bridge_node_chassis.py
+      inputs:
+        action_l: teleop/Action_L  #pos + quat + gripper =  3 + 4 + 1
+        action_r: teleop/Action_R  #pos + quat + gripper =  3 + 4 + 1
+        action_head: teleop/Action_Head # pos + quat = 3 + 4
+        state_tick: dora/timer/millis/10 # Publish state at 100Hz.
+        pub_tick: dora/timer/millis/5 # Publish state at 200Hz.
+        time_tick: dora/timer/millis/100 # Publish state at 10Hz
+        reset: teleop/Button_B # robot go home pose
+        stop: teleop/Fun_Button_Y
+      outputs:
+        - joint_angle_l # state_joint_angle: 7
+        - ee_pose_l     # state_ee_pose: pos + euler   = 3 + 3
+        - action_l      # action_ee_pose: pos + euler   = 3 + 3
+        - joint_angle_r # state_joint_angle: 7
+        - ee_pose_r     # state_ee_pose: pos + euler   = 3 + 3
+        - action_r      # action_ee_pose: pos + euler   = 3 + 3
+        - gripper_l     # state_gripper: 1
+        - gripper_r     # state_gripper: 1
+        - chassis_pose_cmd # action_chassis_pose:  pos + euler   = 3 + 3
+        - chassis_pose_state # state_chassis_pose:  pos + euler   = 3 + 3
+      envs:
+        TELEOP_MODE: 1
+
+  - id: sim_camera
+    custom:
+      source: ../../../robot_common/dora_nodes/sim_robot/xr1_node.py
+      inputs:
+        state_tick: dora/timer/millis/66 # Publish state at 30Hz.
+        stop: teleop/Fun_Button_Y
+      outputs:
+        - chest_camera
+        - left_wrist_camera
+        - right_wrist_camera
+        - zed_left_camera
+        - zed_right_camera
+
+      envs:
+        TELEOP_MODE: 1
+# # ================Data recorder===============
+  - id: data_buffer
+    custom:
+      source: ../../../robot_common/dora_nodes/data_buffer/data_buffer_node.py
+      inputs:
+        tick: dora/timer/millis/33 # Determines the frequency of the sensor data sent when recording - do not add this in deployment.
+        observation_images_head: sim_camera/zed_right_camera
+        observation_images_left_wrist: sim_camera/left_wrist_camera
+        observation_images_right_wrist: sim_camera/right_wrist_camera
+        observation_images_chest: sim_camera/chest_camera
+         # These states are got during action execution.
+        observation_states_joint_angle_left: control_astrabot/joint_angle_l
+        observation_states_joint_angle_right: control_astrabot/joint_angle_r
+        observation_states_ee_pose_left: control_astrabot/ee_pose_l
+        observation_states_ee_pose_right: control_astrabot/ee_pose_r
+        observation_states_gripper_left: control_astrabot/gripper_l
+        observation_states_gripper_right: control_astrabot/gripper_r
+        observation_states_ee_pose_chassis: control_astrabot/chassis_pose_state
+        # Action from teleop.
+        action_left: control_astrabot/action_l
+        action_right: control_astrabot/action_r
+        action_chassis: control_astrabot/chassis_pose_cmd
+        # replan_trigger: policy/replan_trigger # used in deployment.
+        episode_status: recorder/episode_status
+        reset: teleop/Button_B
+        stop: teleop/Fun_Button_Y        
+      outputs:
+        - obs_dict
+      envs:
+        MODE: data_collection
+        ROBOT_TYPE: sim_astrabot
+        DATA_RETRIVAL_LATENCY: "0.001"
+
+
+  - id: planning
+    custom:
+      source: ../../../robot_planning/nodes/simple_planning_node.py
+      inputs:
+        next_skill: teleop/Button_X  # Using Button_X as breakpoint to advance skills
+        reset: teleop/Button_B  # Reset to the initial skill.
+        terminate: teleop/Fun_Button_Y
+        episode_status: recorder/episode_status
+      outputs:
+        - skill_info
+        - skill_id
+        - skill_instruction
+        - initial_condition
+        - terminal_condition
+        - exit
+      envs:
+        SKILL_CONFIG: ../../config/sim_astrabot/sim_astrabot_evt11_pick_place_box.yaml
+        SKILL_LIBRARY_PATH: ../../../robot_planning/skill/skill_library/sim_astrabot
+
+  - id: recorder
+    custom:
+      source: ../../node/recorders/dataset_recorder_node.py
+      inputs:
+        #tick: dora/timer/millis/67 # gather data at 30Hz. Must be aligned with the dataset frequency in the config.
+        obs_dict: data_buffer/obs_dict
+        # Keyboard control. TODO: use teleop instead.
+        record_toggle: teleop/Button_A
+        # Save status control.
+        status_abort: teleop/Fun_JS_right_push_right
+        status_smooth: teleop/Fun_JS_right_push_up
+        status_fail: teleop/Fun_JS_right_push_down
+        status_corrected: teleop/Fun_JS_right_push_left
+        # status_success: teleop/Fun_status_success
+        # status_abort: keyboard/backspace
+        # status_smooth: teleop/Fun_Button_Y
+        # status_fail: keyboard/shift_l
+        # status_corrected: keyboard/shift_r
+        # status_corrected: keyboard/ctrl_l
+        # Terminate the program.
+        terminate: teleop/Fun_Button_Y
+        # reset: teleop/Button_B
+        update_skill: planning/skill_instruction
+      outputs:
+        - episode_status
+        - data_collection_instruction
+      envs:
+        ROBOT_TYPE: sim_astrabot
+        SKILL_CONFIG: ../../config/sim_astrabot/sim_astrabot_evt11_pick_place_box.yaml
+        SKILL_LIBRARY_PATH: ../../../robot_planning/skill/skill_library/sim_astrabot
+        # TODO: change this to the name of the collector.
+        COLLECTOR_NAME: zhangsan
+        # RESUME_PATH: /home/qtus-szx/workspace/junhao_code/projects/robot_data_collection/graph/data/dataset_2025-07-30_15-46-39
+        VIDEO_ENCODE_METHOD: cv2
+        IMAGE_WRITER_THREADS: 16
+        SEND_INSTRUCTION: 1
+        USE_DEPTH: 0
+        TASK_ID: astrabot_evt11:sim_place_box_task
+        FPS: 30
+        # USE_VIDEOS: 0

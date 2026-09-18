@@ -1,0 +1,71 @@
+# amp
+nodes:
+  # ================Keyboard Node===============
+  - id: keyboard
+    custom:
+      source: ../keyboard/keyboard_r_node.py
+      inputs:
+        tick: dora/timer/millis/5
+        # disable_keys: language_input_node/disable_keys
+      outputs:
+        - space
+        - delete
+        - backspace
+        - ctrl_r
+        - shift_r
+        - shift_l
+        - ctrl_l
+        - esc
+        - alt_r
+        - alt_l
+        - enter
+
+  # ================Local Annotation Interface===============
+  - id: play_chess_interface
+    custom:
+      source: ../sensors/play_chess_interface.py
+      inputs:
+        image: mask_node/image_vis
+        tick: dora/timer/millis/100
+        stop: keyboard/esc
+      outputs:
+        - uv_data
+      envs:
+        HOST: 127.0.0.1
+        PORT: 5000
+
+  # ================Sensor publishers===============
+  - id: head_camera
+    custom:
+      source: ../sensors/single_zed_node.py
+      inputs:
+        tick: dora/timer/millis/67 # This determines the frequency of the sensor data sent! 30hz
+        stop: keyboard/esc
+      outputs:
+        - right_image
+      envs:
+        SERIAL_NUMBER: 37527129  #ZED 2i
+        #SERIAL_NUMBER: 14342998  #ZED M
+        IMAGE_WIDTH: 640
+        IMAGE_HEIGHT: 480
+        ZED_RESOLUTION: HD720
+        FPS: 30 # Hardware update rate.
+        VISUALIZE: 1
+        ENABLE_DEPTH: 0
+        VISUALIZE_DEPTH: 0
+        DEPTH_FILTER: 0
+
+  - id: mask_node
+    custom:
+      source: ../sensors/add_mask.py
+      inputs:
+        image: head_camera/right_image
+        uv_data: play_chess_interface/uv_data
+        # text_input: language_input_node/language_input
+        stop: keyboard/esc
+        reset: keyboard/shift_r
+      outputs:
+        - mask
+        - image_vis
+      envs:
+        PIXEL_SIZE: 25  # Size of the mask square

@@ -1,0 +1,115 @@
+robot_type: astrabot
+repo_id: astrabot_dataset/task1
+root: ./data/dataset_{}/
+fps: 30
+use_videos: true
+
+# ===================== Dataset Features ====================
+features:
+  observation_images_head:
+    dtype: video
+    shape: [480, 640, 3]
+    names: [height, width, channel]
+    hz: 30
+  observation_images_left_wrist:
+    dtype: video 
+    shape: [480, 640, 3]
+    names: [height, width, channel]
+    hz: 30
+  observation_images_right_wrist:
+    dtype: video 
+    shape: [480, 640, 3]
+    names: [height, width, channel]
+    hz: 30
+  observation_images_chest:
+    dtype: video
+    shape: [480, 640, 3]
+    names: [height, width, channel]
+    hz: 30
+  observation_states_ee_pose_left:
+    dtype: float32
+    shape: [9] # rotation6d
+    names: ['x', 'y', 'z', 'a11', 'a12', 'a13', 'a21', 'a22', 'a23']
+    hz: 100
+  observation_states_joint_angle_left:
+    dtype: float32
+    shape: [7]
+    names: null
+    hz: 100
+  observation_states_gripper_left:
+    dtype: float32
+    shape: [1]
+    names: null
+    hz: 100
+  observation_states_ee_pose_right:
+    dtype: float32
+    shape: [9] # rotation6d
+    names: ['x', 'y', 'z', 'a11', 'a12', 'a13', 'a21', 'a22', 'a23']
+    hz: 100
+  observation_states_joint_angle_right:
+    dtype: float32
+    shape: [7]
+    names: null
+    hz: 100
+  observation_states_gripper_right:
+    dtype: float32
+    shape: [1]
+    names: null
+    hz: 100
+  observation_states_chassis_obs_vel:
+    dtype: float32
+    shape:
+    - 3
+    names: null
+    hz: 100
+
+  # ===================== Actions ====================
+  action_left:
+    dtype: float32
+    shape: [10]
+    names: ['x', 'y', 'z', 'a11', 'a12', 'a13', 'a21', 'a22', 'a23', 'gripper']
+    hz: 200
+  action_right:
+    dtype: float32
+    shape: [10]
+    names: ['x', 'y', 'z', 'a11', 'a12', 'a13', 'a21', 'a22', 'a23', 'gripper']
+    hz: 200
+  action_left_filter:
+    dtype: float32
+    shape: [10]
+    names: ['x', 'y', 'z', 'a11', 'a12', 'a13', 'a21', 'a22', 'a23', 'gripper']
+    hz: 200
+  action_right_filter:
+    dtype: float32
+    shape: [10]
+    names: ['x', 'y', 'z', 'a11', 'a12', 'a13', 'a21', 'a22', 'a23', 'gripper']
+    hz: 200
+  action_chassis_cmd_vel:
+    dtype: float32
+    shape:
+    - 3
+    names: null
+    hz: 100
+  # ===================== Timestamp ====================
+  timestamp:
+    dtype: float32
+    shape: [1]
+    names: null
+
+  skill_id:
+    dtype: string
+    shape:
+    - 1
+    names: null
+  task_id:
+    dtype: string
+    shape:
+    - 1
+    names: null
+
+task_id: carry_tray
+skill_ids:
+# - astrabot_evt11.carry_tray_2aab7fec
+# - astrabot_evt11.pick_up_tray_2aab7fec
+# - astrabot_evt11.carry_tray_7450123e
+# - astrabot_evt11.put_down_tray_7450123e

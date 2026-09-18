@@ -1,0 +1,361 @@
+metadata: {}
+robot_type: xarm_dual
+skill_dict:
+    xarm_dual.package_glasses_into_box:
+        arguments: {}
+        grounded: false
+        initial_condition: (<?glasses> is on <?table>) AND (<?glasses_box> is on <?table>)
+        instruction: Put <?glasses> into <?glasses_box>
+        mapping: {}
+        metadata:
+            author: Zhexin Shen
+            tags:
+            - place
+            - manipulation
+            - packaging
+        robot_type: xarm_dual
+        skill_description: Place glasses into glasses box
+        skill_id: xarm_dual.package_glasses_into_box
+        terminal_conditions_set: (<?glasses> is in <?glasses_box>) AND (<?glasses_box> is on <?table>)
+        variable_names:
+        - ?glasses
+        - ?glasses_box
+        - ?table
+    xarm_dual.open_travel_bag:
+        arguments: {}
+        grounded: false
+        initial_condition: (<?travel_bag> is on <?table>)
+        instruction: Open <?travel_bag>
+        mapping: {}
+        metadata:
+            author: Zhexin Shen
+            tags:
+            - place
+            - manipulation
+            - packaging
+        robot_type: xarm_dual
+        skill_description: Open travel bag
+        skill_id: xarm_dual.open_travel_bag
+        terminal_conditions_set: (<?travel_bag> is open)
+        variable_names:
+        - ?travel_bag
+        - ?table
+    xarm_dual.put_item_into_travel_bag:
+        arguments: {}
+        grounded: false
+        initial_condition: (<?item> is on <?table>) AND (<?travel_bag> is on <?table>) AND (<?travel_bag> is open)
+        instruction: Put <?item> into <?travel_bag>
+        mapping: {}
+        metadata:
+            author: Zhexin Shen
+            tags:
+            - place
+            - manipulation
+            - packaging
+        robot_type: xarm_dual
+        skill_description: Put item into travel bag
+        skill_id: xarm_dual.put_item_into_travel_bag
+        terminal_conditions_set: (<?item> is in <?travel_bag>) AND (<?travel_bag> is on <?table>)
+        variable_names:
+        - ?item
+        - ?travel_bag
+        - ?table
+    xarm_dual.zip_bag:
+        arguments: {}
+        grounded: false
+        initial_condition: (<?bag> is on <?table>)
+        instruction: Zip <?bag>
+        mapping: {}
+        metadata:
+            author: Zhexin Shen
+            tags:
+            - place
+            - manipulation
+            - packaging
+        robot_type: xarm_dual
+        skill_description: Zip bag
+        skill_id: xarm_dual.zip_bag
+        terminal_conditions_set: (<?bag> is zipped)
+        variable_names:
+        - ?bag
+        - ?table
+    xarm_dual.hang_mug:
+        arguments: {}
+        grounded: false
+        initial_condition: (<?mug> is on <?table>)
+        instruction: Hang <?mug> on <?hang_hook>
+        mapping: {}
+        metadata:
+            author: Siyuan Huang
+            tags:
+            - hang
+            - manipulation
+        robot_type: xarm_dual
+        skill_description: Hang mug on hang hook
+        skill_id: xarm_dual.hang_mug
+        terminal_conditions_set: (<?mug> is in <?hang_hook>)
+        variable_names:
+        - ?mug
+        - ?hang_hook
+        - ?table
+    xarm_dual.insert_flower_into_vase:
+        arguments: {}
+        grounded: false
+        initial_condition: (<?flower> is on <?table>)
+        instruction: Insert <?flower> into <?vase>
+        mapping: {}
+        metadata:
+            author: Siyuan Huang
+            tags:
+            - insert
+            - manipulation
+        robot_type: xarm_dual
+        skill_description: Insert flower into vase
+        skill_id: xarm_dual.insert_flower_into_vase
+        terminal_conditions_set: (<?flower> is in <?vase>)
+        variable_names:
+        - ?flower
+        - ?vase
+        - ?table
+    xarm_dual.pour_rice:
+        arguments: {}
+        grounded: false
+        initial_condition: (<?rice> is in <?cup>) AND (<?cup> is not empty) AND (<?measuring_cup> is empty)
+        instruction: Pour <?rice> from <?cup> into <?measuring_cup>
+        mapping: {}
+        metadata:
+            author: Siyuan Huang
+            tags:
+            - pour
+            - manipulation
+        robot_type: xarm_dual
+        skill_description: Pour rice from cup into measuring cup
+        skill_id: xarm_dual.pour_rice
+        terminal_conditions_set: (<?rice> is in <?measuring_cup>) AND (<?cup> is empty) AND (<?measuring_cup> is not empty)
+        variable_names:
+        - ?rice
+        - ?cup
+        - ?measuring_cup
+    xarm_dual.adjust_happy_meal_box:
+        arguments: {}
+        grounded: false
+        initial_condition: (<?happy_meal_box> is on <?table>)
+        instruction: Adjust <?happy_meal_box> on <?table>
+        mapping: {}
+        metadata:
+            author: Zhexin Shen
+            original_skill_id: xarm_dual.adjust_happy_meal_box
+            tags:
+            - adjust
+            - manipulation
+        robot_type: xarm_dual
+        skill_description: Adjust the happy meal box on the table
+        skill_id: xarm_dual.adjust_happy_meal_box
+        terminal_conditions_set: (<?happy_meal_box> is on <?table>) AND (<?happy_meal_box> is facing towards the robot)
+        variable_names:
+        - ?happy_meal_box
+        - ?table
+    xarm_dual.put_item_into_container:
+        arguments: {}
+        grounded: false
+        initial_condition: (<?item> is on <?table>)
+        instruction: Put <?item> into <?container>
+        mapping: {}
+        metadata:
+            author: Zhexin Shen
+            tags:
+            - place
+            - manipulation
+        robot_type: xarm_dual
+        skill_description: Put item into container
+        skill_id: xarm_dual.put_item_into_container
+        terminal_conditions_set: (<?item> is in <?container>)
+        variable_names:
+        - ?item
+        - ?container
+        - ?table
+    xarm_dual.lift_package:
+        arguments: {}
+        grounded: false
+        initial_condition: (<?package> is on <?table>)
+        instruction: Lift <?package>
+        mapping: {}
+        metadata:
+            author: Zhexin Shen
+            tags:
+            - lift
+            - manipulation
+        robot_type: xarm_dual
+        skill_description: Lift the <?package>
+        skill_id: xarm_dual.lift_package
+        terminal_conditions_set: (<?package> is lifted) AND (<?package> is in the right hand of the robot)
+        variable_names:
+        - ?package
+        - ?table
+    xarm_dual.pick_up_item:
+        arguments: {}
+        grounded: false
+        initial_condition: (<?item> is on <?table>)
+        instruction: Pick up <?item>
+        mapping: {}
+        metadata:
+            author: Zhexin Shen
+            tags:
+            - pick
+            - manipulation
+        robot_type: xarm_dual
+        skill_description: Pick up the item
+        skill_id: xarm_dual.pick_up_item
+        terminal_conditions_set: (<?item> is in the robot hand)
+        variable_names:
+        - ?item
+        - ?table
+    xarm_dual.open_coffee_machine:
+        arguments: {}
+        grounded: false
+        initial_condition: (<?coffee_machine> is on <?table>)
+        instruction: Open <?coffee_machine>
+        mapping: {}
+        metadata:
+            author: Zhexin Shen
+            tags:
+            - open
+            - manipulation
+        robot_type: xarm_dual
+        skill_description: Open the coffee machine
+        skill_id: xarm_dual.open_coffee_machine
+        terminal_conditions_set: (<?coffee_machine> is open)
+        variable_names:
+        - ?coffee_machine
+        - ?table
+    xarm_dual.close_coffee_machine:
+        arguments: {}
+        grounded: false
+        initial_condition: (<?coffee_machine> is open)
+        instruction: Close <?coffee_machine>
+        mapping: {}
+        metadata:
+            author: Zhexin Shen
+            tags:
+            - close
+            - manipulation
+        robot_type: xarm_dual
+        skill_description: Close the coffee machine
+        skill_id: xarm_dual.close_coffee_machine
+        terminal_conditions_set: (<?coffee_machine> is closed)
+        variable_names:
+        - ?coffee_machine
+        - ?table
+    xarm_dual.place_item_on_location:
+        arguments: {}
+        grounded: false
+        initial_condition: (<?item> is in the <?hand>)
+        instruction: Place <?item> <?where>
+        mapping: {}
+        metadata:
+            author: Zhexin Shen
+            tags:
+            - place
+            - manipulation
+        robot_type: xarm_dual
+        skill_description: Place the item on the location
+        skill_id: xarm_dual.place_item_on_location
+        terminal_conditions_set: (<?item> is on <?where>)
+        variable_names:
+        - ?item
+        - ?where
+        - ?hand
+    xarm_dual.organize_items:
+        arguments: {}
+        grounded: false
+        initial_condition: (<?where> is disordered)
+        instruction: Organize items <?where>
+        mapping: {}
+        metadata:
+            author: Zhexin Shen
+            tags:
+            - organize
+            - manipulation
+        robot_type: xarm_dual
+        skill_description: Organize items on the where
+        skill_id: xarm_dual.organize_items
+        terminal_conditions_set: (<?where> is organized)
+        variable_names:
+        - ?where
+    xarm_dual.scoop_item:
+        arguments: {}
+        grounded: false
+        initial_condition: (<?spoon> is in robot hand) AND (<?spoon> is empty) AND (<?item> is in <?container>) AND (<?container> is on <?table>)
+        instruction: Scoop <?item> from <?container>
+        mapping: {}
+        metadata:
+            author: Zhexin Shen
+            tags:
+            - scoop
+            - manipulation
+        robot_type: xarm_dual
+        skill_description: Scoop item from container
+        skill_id: xarm_dual.scoop_item
+        terminal_conditions_set: (<?item> is in <?spoon>) AND (<?spoon> is not empty)
+        variable_names:
+        - ?item
+        - ?container
+        - ?table
+        - ?spoon
+    xarm_dual.scoop_item_into_container:
+        arguments: {}
+        grounded: false
+        initial_condition: (<?spoon> is in robot hand) AND (<?spoon> is not empty) AND (<?container> is on <?table>)
+        instruction: Scoop into <?container>
+        mapping: {}
+        metadata:
+            author: Zhexin Shen
+            tags:
+            - scoop
+            - manipulation
+        robot_type: xarm_dual
+        skill_description: Scoop item into container
+        skill_id: xarm_dual.scoop_item_into_container
+        terminal_conditions_set: (<?item> is in <?container>) AND (<?spoon> is empty)
+        variable_names:
+        - ?item
+        - ?container
+        - ?table
+        - ?spoon
+    xarm_dual.adjust_container:
+        arguments: {}
+        grounded: false
+        initial_condition: (<?container> is on <?table>)
+        instruction: Adjust <?container> on <?table>
+        mapping: {}
+        metadata:
+            author: Zhexin Shen
+            tags:
+            - adjust
+            - manipulation
+        robot_type: xarm_dual
+        skill_description: Adjust container on the table
+        skill_id: xarm_dual.adjust_container
+        terminal_conditions_set: (<?container> is on <?table>) AND (the opening part of <?container> is facing towards top)
+        variable_names:
+        - ?container
+        - ?table
+    xarm_dual.open_table_mat:
+        arguments: {}
+        grounded: false
+        initial_condition: (<?table_mat> is on <?table>) and (<?table_mat> is scrolled)
+        instruction: Open <?table_mat>
+        mapping: {}
+        metadata:
+            author: Zhexin Shen
+            tags:
+            - open
+            - manipulation
+        robot_type: xarm_dual
+        skill_description: Open the table mat
+        skill_id: xarm_dual.open_table_mat
+        terminal_conditions_set: (<?table_mat> is open)
+        variable_names:
+        - ?table_mat
+        - ?table
+    

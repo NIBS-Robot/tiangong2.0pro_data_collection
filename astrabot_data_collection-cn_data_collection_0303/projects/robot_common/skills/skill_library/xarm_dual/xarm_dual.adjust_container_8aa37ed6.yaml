@@ -1,0 +1,18 @@
+arguments:
+    objects_grounding:
+        coffee_paper_bag: the coffee paper bag on the right side of the robot
+        table: the table in the center of the head camera frame
+grounded: true
+initial_condition: (<coffee_paper_bag> is on <table>)
+instruction: Adjust <coffee_paper_bag> on <table>
+metadata:
+    author: Zhexin Shen
+    original_skill_id: xarm_dual.adjust_container
+    tags:
+    - adjust
+    - manipulation
+robot_type: xarm_dual
+skill_description: Adjust container on the table
+skill_id: xarm_dual.adjust_container_8aa37ed6
+terminal_conditions_set: (<coffee_paper_bag> is on <table>) AND (the opening part
+    of <coffee_paper_bag> is facing towards top)

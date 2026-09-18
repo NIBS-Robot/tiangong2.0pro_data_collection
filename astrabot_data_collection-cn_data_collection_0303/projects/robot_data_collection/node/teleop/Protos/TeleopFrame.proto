@@ -1,0 +1,115 @@
+syntax = "proto3";
+
+// Frame header containing metadata and timing information
+message FrameHeader {
+  // Timestamp in milliseconds since epoch
+  int64 timestamp_ms = 1;
+  
+  // CRC32 checksum for data integrity verification
+  // Calculated from the serialized DataBody bytes
+  uint32 crc32_checksum = 3;
+  
+  // Data quality flags
+  bool pose_valid_right = 5;
+  bool pose_valid_left = 6;
+  bool pose_valid_head = 7;
+}
+
+// Teleop data body containing all teleoperation data
+message DataBody {
+  // Action poses for each component (right, left, head)
+  PoseAction action_right = 1;
+  PoseAction action_left = 2;
+  PoseAction action_head = 3;
+  
+  // Button states
+  ButtonStates buttons = 4;
+  
+  // Analog axis values
+  AxisValues axes = 5;
+  
+  // Safety and status flags
+  SafetyFlags safety = 6;
+  
+  // Calibration poses
+  CalibrationPoses calibration_poses = 7;
+  
+  // Function controls
+  FunctionControls functions = 8;
+  
+  // Signal mode
+  int32 signal_mode = 9; // 0: normal, 1: Function
+}
+
+// TeleopFrame message containing all teleoperation data
+message TeleopFrame {
+  // Frame header with metadata
+  FrameHeader header = 1;
+  
+  // Teleop data body
+  DataBody data_body = 2;
+}
+
+// Pose action containing position and rotation
+message PoseAction {
+  float pos_x = 1;
+  float pos_y = 2;
+  float pos_z = 3;
+  float rot_x = 4;
+  float rot_y = 5;
+  float rot_z = 6;
+  float rot_w = 7;
+}
+
+// Button states for all controllers
+message ButtonStates {
+  // Main buttons
+  bool button_a = 1;
+  bool button_b = 2;
+  bool button_x = 3;
+  bool button_y = 4;
+  bool button_js_right = 5;
+  bool button_js_left = 6;
+  
+  // Touch states
+  bool button_a_touch = 7;
+  bool button_b_touch = 8;
+  bool button_x_touch = 9;
+  bool button_y_touch = 10;
+  bool button_js_right_touch = 11;
+  bool button_js_left_touch = 12;
+  bool button_trig_right_touch = 13;
+  bool button_trig_left_touch = 14;
+}
+
+// Analog axis values
+message AxisValues {
+  float axis_trig_right = 1;
+  float axis_trig_left = 2;
+  float axis_grip_right = 3;
+  float axis_grip_left = 4;
+  float axis_js_right_x = 5;
+  float axis_js_right_y = 6;
+  float axis_js_left_x = 7;
+  float axis_js_left_y = 8;
+}
+
+// Safety and status flags
+message SafetyFlags {
+  bool is_safe_right = 1;
+  bool is_safe_left = 2;
+  bool is_active_head = 3;
+}
+
+// Calibration poses for each component
+message CalibrationPoses {
+  PoseAction pose_to_calibration_base_right = 1;
+  PoseAction pose_to_calibration_base_left = 2;
+  PoseAction pose_to_calibration_base_head = 3;
+}
+
+// Function controls
+message FunctionControls {
+  int32 function_js_dpad_left = 1;
+  int32 function_js_dpad_right = 2;
+}

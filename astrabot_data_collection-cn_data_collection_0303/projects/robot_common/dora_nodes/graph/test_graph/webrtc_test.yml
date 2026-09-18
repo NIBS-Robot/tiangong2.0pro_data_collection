@@ -1,0 +1,69 @@
+nodes:
+  # ===========publisher===========
+  - id: fakedata_pub
+    custom:
+      source: ../../../data_collection_dora/node/teleop/streaming/fakedata_node.py
+      inputs:
+        tick: dora/timer/millis/33
+        # stop: keyboard/esc
+      outputs:
+        - fake_stereo_left
+        - fake_stereo_right
+        - fake_img
+        - fake_data
+        - fake_log
+        - fake_dict
+      envs:
+        PUBLISH_TYPE: stereo_left,stereo_right,img,data,log,dict
+
+  - id: fakedata_pub_2
+    custom:
+      source: ../../../data_collection_dora/node/teleop/streaming/fakedata_node.py
+      inputs:
+        tick: dora/timer/millis/33
+        # stop: keyboard/esc
+      outputs:
+        - fake_stereo_left
+        - fake_stereo_right
+        - fake_img
+        - fake_data
+        - fake_log
+        - fake_dict
+      envs:
+        STEREO_COLOR: green_yellow
+        PUBLISH_TYPE: stereo_left,stereo_right,img,data,log,dict
+
+  # ================WebRTC Data Channel===============
+  - id: webrtc_stereo
+    custom:
+      source: ../../../data_collection_dora/node/teleop/streaming/webrtc.py
+      inputs:
+        stereo_left_image: fakedata_pub/fake_stereo_left
+        stereo_right_image: fakedata_pub/fake_stereo_right
+        # stop: keyboard/esc
+      envs:
+        HOST: 0.0.0.0
+        PORT: 50100
+        CHANNELS: stereo
+
+  - id: webrtc_image
+    custom:
+      source: ../../../data_collection_dora/node/teleop/streaming/webrtc.py
+      inputs:
+        image: fakedata_pub_2/fake_stereo_left
+        # stop: keyboard/esc
+      envs:
+        HOST: 0.0.0.0
+        PORT: 50111
+        CHANNELS: video
+    # ================Keyboard Node===============
+  # - id: keyboard
+  #   custom:
+  #     source: ../../../dora_node/keyboard/keyboard_node.py
+  #     inputs:
+  #       tick: dora/timer/millis/5
+  #     outputs:
+  #       - space
+  #       - backspace
+  #       - ctrl_l
+  #       - esc

@@ -1,0 +1,194 @@
+# @Author: Auto-generated
+# @Date: 2025-01-XX
+# @Description: Test graph for AstraHub recorder with mock data generators
+# NOTE: This graph uses mock data generators instead of real hardware for testing
+# Uses the same config file (xarm_dual_coffee_serve.yaml) to preserve complexity
+# IMPORTANT: Input IDs in astrahub_recorder must match dataset feature names exactly
+# Unused cameras (head_camera/left_image, fisheye_camera) are not connected to recorder
+# Location: test/astrahub_recorder/
+nodes:
+  # ================Mock Teleop Node===============
+  - id: mock_teleop
+    custom:
+      source: ../../test/astrahub_recorder/mock_teleop_node.py
+      inputs:
+        tick: dora/timer/millis/100  # 10Hz for button updates
+        stop: keyboard/esc
+      outputs:
+        - Button_A  # Record toggle
+        - Button_B  # Reset
+        - Button_X  # Next skill
+        - Button_Y  # Reset
+        - Fun_JS_right_push_up  # Status: smooth
+        - Fun_JS_right_push_down  # Status: fail
+        - Fun_JS_right_push_right  # Status: abort
+        - Fun_JS_right_push_left  # Status: corrected
+      # envs:
+      #   AUTO_RECORD: 0  # Disabled - use mock_keyboard for auto recording workflow
+      #   AUTO_ADVANCE_SKILL: 1  # Auto advance skills
+      #   RECORD_DURATION: 5.0  # Record for 5 seconds
+
+  # ================Mock Control Nodes===============
+  - id: control_left
+    custom:
+      source: ../../test/astrahub_recorder/mock_control_node.py
+      inputs:
+        state_tick: dora/timer/millis/20  # 50Hz for state
+        action: mock_teleop/Button_A  # Dummy action input
+        stop: keyboard/esc
+      outputs:
+        - joint_angle
+        - ee_pose
+        - gripper_position
+        - action
+      envs:
+        ARM_SIDE: left
+        NUM_JOINTS: 7
+
+  - id: control_right
+    custom:
+      source: ../../test/astrahub_recorder/mock_control_node.py
+      inputs:
+        state_tick: dora/timer/millis/20  # 50Hz for state
+        action: mock_teleop/Button_A  # Dummy action input
+        stop: keyboard/esc
+      outputs:
+        - joint_angle
+        - ee_pose
+        - gripper_position
+        - action
+      envs:
+        ARM_SIDE: right
+        NUM_JOINTS: 7
+
+  # ================Mock Camera Nodes===============
+  - id: head_camera
+    custom:
+      source: ../../test/astrahub_recorder/mock_camera_node.py
+      inputs:
+        tick: dora/timer/millis/33  # 30Hz
+        episode_status: astrahub_recorder/episode_status
+        stop: keyboard/esc
+      outputs:
+        - left_image
+        - right_image
+      envs:
+        IMAGE_WIDTH: 640
+        IMAGE_HEIGHT: 480
+        FPS: 30
+        IS_STEREO: 1  # Output both left and right images
+        CAMERA_ID: head
+
+  - id: fisheye_camera
+    custom:
+      source: ../../test/astrahub_recorder/mock_camera_node.py
+      inputs:
+        tick: dora/timer/millis/33  # 30Hz
+        stop: keyboard/esc
+      outputs:
+        - image
+      envs:
+        IMAGE_WIDTH: 640
+        IMAGE_HEIGHT: 480
+        FPS: 30
+        OUTPUT_NAME: image
+        CAMERA_ID: fisheye
+
+  - id: left_wrist_camera
+    custom:
+      source: ../../test/astrahub_recorder/mock_camera_node.py
+      inputs:
+        tick: dora/timer/millis/33  # 30Hz
+        stop: keyboard/esc
+      outputs:
+        - image
+      envs:
+        IMAGE_WIDTH: 640
+        IMAGE_HEIGHT: 480
+        FPS: 30
+        OUTPUT_NAME: image
+        CAMERA_ID: left_wrist
+
+  - id: right_wrist_camera
+    custom:
+      source: ../../test/astrahub_recorder/mock_camera_node.py
+      inputs:
+        tick: dora/timer/millis/33  # 30Hz
+        stop: keyboard/esc
+      outputs:
+        - image
+      envs:
+        IMAGE_WIDTH: 640
+        IMAGE_HEIGHT: 480
+        FPS: 30
+        OUTPUT_NAME: image
+        CAMERA_ID: right_wrist
+
+  # ================AstraHub Data recorder===============
+  # NOTE: Input IDs must match dataset feature names exactly
+  - id: astrahub_recorder
+    custom:
+      source: ../../node/recorders/astrahub_recorder_node.py
+      inputs:
+        # Image observations (must match feature names from config)
+        observation_images_right_eye: head_camera/right_image
+        observation_images_left_wrist: left_wrist_camera/image
+        observation_images_right_wrist: right_wrist_camera/image
+        # State observations (must match feature names from config)
+        observation_states_joint_angle_left: control_left/joint_angle
+        observation_states_ee_pose_left: control_left/ee_pose
+        observation_states_gripper_position_left: control_left/gripper_position
+        observation_states_joint_angle_right: control_right/joint_angle
+        observation_states_ee_pose_right: control_right/ee_pose
+        observation_states_gripper_position_right: control_right/gripper_position
+        # Actions (must match feature names from config)
+        action_left: control_left/action
+        action_right: control_right/action
+        # Control inputs (can use either mock_teleop or mock_keyboard)
+        record_toggle: keyboard/record_toggle  # Use keyboard for auto workflow, or mock_teleop/Button_A for manual
+        status_abort: keyboard/status_abort  # Use keyboard for auto workflow, or mock_teleop/Fun_JS_right_push_right
+        status_smooth: keyboard/status_smooth  # Use keyboard for auto workflow, or mock_teleop/Fun_JS_right_push_up
+        status_fail: keyboard/status_fail  # Use keyboard for auto workflow, or mock_teleop/Fun_JS_right_push_down
+        status_corrected: keyboard/status_corrected  # Use keyboard for auto workflow, or mock_teleop/Fun_JS_right_push_left
+        terminate: keyboard/esc
+        next_skill: mock_teleop/Button_X  # Advance to next skill in sequence
+      outputs:
+        - episode_status
+        - data_collection_instruction
+      envs:
+        # AstraHub configuration
+        ASTRAHUB_BASE_URL: http://localhost:8000
+        ASTRAHUB_API_KEY: ahub_KxdVADpKbT7ZMDXdFwkzfSvo63pXUXa3pNw_6v5FExY
+        ASTRAHUB_ORG_SLUG: test
+        ASTRAHUB_DATASET_SLUG: xarm_dual_coffee_serve_test  # Test dataset
+        # Robot configuration (uses same config as production)
+        ROBOT_TYPE: xarm_dual
+        TASK_ID: xarm_dual:coffee_serve
+        COLLECTOR_NAME: Test-Collector
+        SKILL_CONFIG: ../../config/xarm_dual/xarm_dual_coffee_serve.yaml
+        SKILL_LIBRARY_PATH: ../../robot_common/skills/skill_library/xarm_dual
+        SEND_INSTRUCTION: 1
+        FPS: 30
+
+  # ================Mock Keyboard Node===============
+  - id: keyboard
+    custom:
+      source: ../../test/astrahub_recorder/mock_keyboard_node.py
+      inputs:
+        tick: dora/timer/millis/100  # 10Hz
+        stop: keyboard/esc  # Self-reference for stopping
+      outputs:
+        - esc
+        - record_toggle  # For starting/stopping recording
+        - status_smooth  # Save with smooth quality
+        - status_corrected  # Save with corrected quality
+        - status_fail  # Save with fail quality
+        - status_abort  # Save with abort quality
+#      envs:
+#        TERMINATE_DURATION: 60.0  # Terminate after 60 seconds
+#        SEND_ESC_ON_START: 0  # Set to 1 for immediate termination (quick test)
+#        AUTO_RECORDING_WORKFLOW: 1  # Auto run recording workflow (start -> stop -> save)
+#        RECORD_DURATION: 5.0  # Duration to record before stopping
+#        SAVE_QUALITY: smooth  # Quality to save with: smooth, corrected, fail, abort
+#        AUTO_TERMINATE: 1  # Auto terminate after duration
+#

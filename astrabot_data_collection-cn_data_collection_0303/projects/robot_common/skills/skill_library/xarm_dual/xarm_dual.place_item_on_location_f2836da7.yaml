@@ -1,0 +1,19 @@
+arguments:
+    objects_grounding:
+        coffee_cup: the coffee cup in the gripper of the robot
+        in_coffee_machine: in the coffee machine near the center of the robot head
+            camera
+        robot_gripper: the gripper of the robot
+grounded: true
+initial_condition: (<coffee_cup> is in the <robot_gripper>)
+instruction: Place <coffee_cup> <in_coffee_machine>
+metadata:
+    author: Zhexin Shen
+    original_skill_id: xarm_dual.place_item_on_location
+    tags:
+    - place
+    - manipulation
+robot_type: xarm_dual
+skill_description: Place the item on the location
+skill_id: xarm_dual.place_item_on_location_f2836da7
+terminal_conditions_set: (<coffee_cup> is on <in_coffee_machine>)

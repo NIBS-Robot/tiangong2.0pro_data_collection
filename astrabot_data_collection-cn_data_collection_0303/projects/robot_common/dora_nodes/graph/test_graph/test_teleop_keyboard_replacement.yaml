@@ -1,0 +1,229 @@
+nodes:
+  - id: teleop
+    custom:
+      source: ../../../data_collection_dora/node/teleop/teleop_udp_node.py
+      inputs:
+        tick: dora/timer/millis/5
+        stop: teleop/Fun_exit
+        send_text: recorder/instruction
+      outputs:
+        # Actions: pose + quat + gripper =  3 + 4 + 1
+        - Action_R 
+        - Action_L
+        - Action_Head
+        # Buttons: Boolean
+        - Button_A
+        - Button_B
+        - Button_X
+        - Button_Y
+        - Button_RJS
+        - Button_LJS
+        # Touch Buttons: Boolean
+        - Button_Touch_A
+        - Button_Touch_B
+        - Button_Touch_X
+        - Button_Touch_Y
+        - Button_Touch_RJS
+        - Button_Touch_LJS
+        - Button_Touch_IndexTrigger_R
+        - Button_Touch_IndexTrigger_L
+        # Axes: Float
+        - Axis_IndexTrigger_R
+        - Axis_IndexTrigger_L
+        - Axis_HandTrigger_R
+        - Axis_HandTrigger_L
+        - Axis_RJS
+        - Axis_LJS
+        # Safety and Status
+        - isSafe_R
+        - isSafe_L
+        # Pose to Calibration Base
+        - Pose_to_CalibrationBase_R
+        - Pose_to_CalibrationBase_L
+        - Pose_to_CalibrationBase_Head
+        # Function States
+        - Function_Calibrate
+        - Function_CurrentMode
+
+        - Fun_status_abort
+        - Fun_status_smooth
+        - Fun_status_corrected
+        - Fun_status_fail
+        - Fun_exit
+      envs:
+        SERVER_CONFIG: ../../../data_collection_dora/node/teleop/config/server_config_new.yaml
+        GRIPPER_MODE: 1
+
+  # - id: keyboard
+  #   custom:
+  #     source: ../../keyboard/keyboard_node.py
+  #     inputs:
+  #       tick: dora/timer/millis/33
+  #     outputs:
+  #       - backspace
+  #       - space
+  #       - ctrl_l
+  #       - esc
+  #       - shift_l
+  #       - letter_l
+  # - id: head_camera
+  #   custom:
+  #     source: ../../../dora_node/sensors/single_zed_node.py
+  #     inputs:
+  #       tick: dora/timer/millis/33 # This determines the frequency of the sensor data sent! 30hz
+  #       stop: teleop/Fun_exit  
+  #     outputs:
+  #       - right_image
+  #       - depth
+  #     envs:
+  #       # SERIAL_NUMBER: 37527129  #ZED 2i
+  #       SERIAL_NUMBER: 14342998  #ZED M
+  #       IMAGE_WIDTH: 640
+  #       IMAGE_HEIGHT: 480
+  #       ZED_RESOLUTION: HD720
+  #       FPS: 30 # Hardware update rate.
+  #       OUTPUT_DIR: "svo2_data/"
+  #       BITRATE: 2500
+  #       ENABLE_RECORDING_SVO2: 1
+  #       VISUALIZE: 1
+  #       ENABLE_DEPTH: 0
+  #       VISUALIZE_DEPTH: 0
+  #       DEPTH_FILTER: 0
+
+  - id: control_left
+    custom:
+      source: ../../../robot/xarm/nodes/xarm_dual_control_node.py
+      inputs:
+        action: teleop/Action_L
+        state_tick: dora/timer/millis/20 # Publish state at 50Hz.
+        reset: teleop/Button_Y
+        stop: teleop/Fun_exit
+      outputs:
+        - joint_angle
+        - ee_pose
+        - gripper_position
+        - action
+      envs:
+        XARM_IP: 192.168.10.241 # TODO: specify the ip address.
+        TELEOP_MODE: 1
+
+  - id: control_right
+    custom:
+      source: ../../../robot/xarm/nodes/xarm_dual_control_node.py
+      inputs:
+        action: teleop/Action_R
+        state_tick: dora/timer/millis/20 # Publish state at 50Hz.
+        reset: teleop/Button_B
+        stop: teleop/Fun_exit
+      outputs:
+        - joint_angle
+        - ee_pose
+        - gripper_position
+        - action
+      envs:
+        XARM_IP: 192.168.10.245 # TODO: specify the ip address.
+        TELEOP_MODE: 1
+
+
+  - id: left_wrist_camera
+    custom:
+      source: ../../../dora_node/sensors/single_realsense_node.py
+      inputs:
+        tick: dora/timer/millis/33 # This determines the frequency of the sensor data sent! 30hz
+        stop: teleop/Fun_exit
+      outputs:
+        - image
+      envs:
+        SERIAL_NUMBER: 218622270938 # serial number
+        IMAGE_WIDTH: 640
+        IMAGE_HEIGHT: 480
+        FPS: 30 # Hardware update rate.
+        VISUALIZE: 1
+
+  - id: right_wrist_camera
+    custom:
+      source: ../../../dora_node/sensors/single_realsense_node.py
+      inputs:
+        tick: dora/timer/millis/33 # This determines the frequency of the sensor data sent! 30hz
+        stop: teleop/Fun_exit
+      outputs:
+        - image
+      envs:
+        SERIAL_NUMBER: 230322275650  # serial number
+        IMAGE_WIDTH: 640
+        IMAGE_HEIGHT: 480
+        FPS: 30 # Hardware update rate.
+        VISUALIZE: 1
+
+
+  - id: obs_buffer
+    custom:
+      source: ../../data_buffer/obs_buffer_node.py
+      inputs:
+        tick: dora/timer/millis/33 # Determines the frequency of the sensor data sent when recording - do not add this in deployment.
+        #observation_images_left_eye: head_camera/left_image
+        # observation_images_right_eye: head_camera/right_image
+        # observation_images_chest: fisheye_camera/image
+        observation_images_left_wrist: left_wrist_camera/image
+        observation_images_right_wrist: right_wrist_camera/image
+        # # These states are got during action execution.
+        observation_states_joint_angle_left: control_left/joint_angle
+        observation_states_joint_angle_right: control_right/joint_angle
+        observation_states_ee_pose_left: control_left/ee_pose
+        observation_states_ee_pose_right: control_right/ee_pose
+        observation_states_gripper_position_left: control_left/gripper_position
+        observation_states_gripper_position_right: control_right/gripper_position
+        # Action from teleop.
+        action_left: control_left/action
+        action_right: control_right/action
+        # replan_trigger: policy/replan_trigger # used in deployment.
+        episode_status: recorder/episode_status
+        reset: teleop/Button_B
+        stop: teleop/Fun_exit
+      outputs:
+        - obs_dict
+      envs:
+        DATASET_CONFIG: ../../../data_collection_dora/config/xarm_dual/xarm_mobile_dual_base_green_bowl.yaml
+        # OBS_STEP: 1 # Must be specified for deployment.
+        # SAMPLE_FPS: 0 # Must be specified for deployment.
+        # DATA_RETRIVAL_LATENCY: 0.001 # Must be specified for deployment.
+
+  - id: recorder
+    custom:
+      source: ../../../data_collection_dora/node/recorders/recorder_node.py
+      inputs:
+        #tick: dora/timer/millis/67 # gather data at 30Hz. Must be aligned with the dataset frequency in the config.
+        obs_dict: obs_buffer/obs_dict
+        # Keyboard control. TODO: use teleop instead.
+        record_toggle: teleop/Button_A
+        # Save status control.
+        status_abort: teleop/Fun_status_abort
+        status_smooth: teleop/Fun_status_smooth
+        status_fail: teleop/Fun_status_fail
+        status_corrected: teleop/Fun_status_corrected
+        # Terminate the program.
+        terminate: teleop/Fun_exit
+        # reset: teleop/Button_B
+        # Breakpoints regarding the tasks.
+        breakpoints: teleop/Button_X
+
+      outputs:
+        - episode_status
+        - initial_condition
+        - terminal_condition
+        - instruction
+      envs:
+        DATASET_CONFIG: ../../../data_collection_dora/config/xarm_dual/xarm_mobile_dual_base_green_bowl.yaml
+        ## TODO: change this to the name of the collector.
+        COLLECTOR_NAME: jinhong
+        VIDEO_ENCODE_METHOD: cv2
+        IMAGE_WRITER_THREADS: 16
+        GROUNDED_SKILL_PATH: ../../../planning/skill/ui/grounded_skills
+        #USE_AUDIO: 1
+        # resume from the previous dataset
+        # RESUME_PATH: /home/qtus-szx/code/projects/robot_learning/robot_learning/data_collection_dora/graph/data/serve_pasta_long_skill_test
+        SEND_SKILL_CONDITIONS: 1
+        SEND_INSTRUCTION: 1
+        ROBOT_NAME: xarm_mobile_dual
+  
+  

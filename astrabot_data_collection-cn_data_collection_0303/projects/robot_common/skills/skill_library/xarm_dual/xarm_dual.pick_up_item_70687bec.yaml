@@ -1,0 +1,17 @@
+arguments:
+    objects_grounding:
+        coffee_capsule: the coffee capsule on the table
+        table: the table in the center of the head camera frame
+grounded: true
+initial_condition: (<coffee_capsule> is on <table>)
+instruction: Pick up <coffee_capsule>
+metadata:
+    author: Zhexin Shen
+    original_skill_id: xarm_dual.pick_up_item
+    tags:
+    - pick
+    - manipulation
+robot_type: xarm_dual
+skill_description: Pick up the item
+skill_id: xarm_dual.pick_up_item_70687bec
+terminal_conditions_set: (<coffee_capsule> is in the robot hand)

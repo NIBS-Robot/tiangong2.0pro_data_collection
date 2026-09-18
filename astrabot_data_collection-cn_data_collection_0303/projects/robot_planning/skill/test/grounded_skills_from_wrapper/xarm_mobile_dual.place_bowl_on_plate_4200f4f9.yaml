@@ -1,0 +1,24 @@
+arguments:
+    objects_grounding:
+        green_bowl: The large green ceramic bowl on the kitchen counter
+        green_plate: The medium-sized green plate next to the sink
+        kitchen_table: The wooden kitchen table in the center of the room
+        pasta: The cooked pasta with marinara sauce
+        red_bowl: The small red plastic bowl on the kitchen counter
+        right: to the right of the bowl in the head camera view
+grounded: true
+initial_condition: (<green_bowl> is on <kitchen_table>) AND (<green_plate> is on <kitchen_table>)
+    AND (<green_bowl> contains <pasta>)
+instruction: Put <green_bowl> on <green_plate>
+metadata:
+    author: Zhexin Shen
+    original_skill_id: xarm_mobile_dual.place_bowl_on_plate
+    tags:
+    - place
+    - manipulation
+    - kitchen
+robot_type: xarm_mobile_dual
+skill_description: Place a bowl on a plate while maintaining its contents
+skill_id: xarm_mobile_dual.place_bowl_on_plate_4200f4f9
+terminal_conditions_set: (<green_bowl> is on <green_plate>) AND (<green_plate> is
+    on <kitchen_table>) AND (<green_bowl> contains <pasta>)

@@ -1,0 +1,61 @@
+nodes:
+    - id: replay
+      custom:
+        source: ../../dora_node/replay/rerun_from_joint_angles.py
+        inputs:
+          tick: dora/timer/millis/6
+          stop: keyboard/esc
+        outputs:
+        # Actions: joint_angle + gripper = 7 + 1
+          - Action_R
+          - Action_L
+        envs:
+          DATASET_PATH: /home/zhexin/code/policy_learning_pipline/robot_learning/data_collection_dora/graph/data/pour_mar9/pour_1000
+          EPISODE_ID: 0
+          INTERPOLATION_NUM: 20
+    # ==========Control Node==========
+    - id: control_left
+      custom:
+        source: ../../robot/xarm/nodes/xarm_robot_joint_control_node.py
+        inputs:
+          action: replay/Action_L
+          state_tick: dora/timer/millis/20 # Publish state at 50Hz.
+          # reset: teleop/Button_Y
+          stop: keyboard/esc
+        outputs:
+          - joint_angle
+          - ee_pose
+          - gripper_position
+          - action
+        envs:
+          XARM_IP: 192.168.10.241 # TODO: specify the ip address.
+          TELEOP_MODE: 0
+    - id: control_right
+      custom:
+        source: ../../robot/xarm/nodes/xarm_robot_joint_control_node.py
+        inputs:
+          action: replay/Action_R
+          state_tick: dora/timer/millis/20 # Publish state at 50Hz.
+          # reset: teleop/Button_B
+          stop: keyboard/esc
+        outputs:
+          - joint_angle
+          - ee_pose
+          - gripper_position
+          - action
+        envs:
+          XARM_IP: 192.168.10.245 # TODO: specify the ip address.
+          TELEOP_MODE: 0
+
+    # ================Keyboard Node===============
+    - id: keyboard
+      custom:
+        source: ../../dora_node/keyboard/keyboard_node.py
+        inputs:
+          tick: dora/timer/millis/5
+        outputs:
+          - space
+          - backspace
+          - ctrl_l
+          - esc
+          - shift_l

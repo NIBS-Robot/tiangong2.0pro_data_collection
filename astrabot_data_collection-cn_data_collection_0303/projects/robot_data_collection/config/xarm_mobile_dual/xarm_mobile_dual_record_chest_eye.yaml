@@ -1,0 +1,38 @@
+# ===================== Dataset Metadata ====================
+repo_id: local/chest_eye
+root: ./data/dataset_{}/
+task: 'Chest Eye Test'
+subtasks: ['Chest Eye Test']
+fps: 30
+use_videos: true
+robot_type: zed_camera
+
+# ===================== Dataset Features ====================
+features:
+  observation_images_right_eye:
+    dtype: video
+    shape: [480, 640, 3]
+    names: [height, width, channel]
+    hz: 30
+  observation_images_chest:
+    dtype: video
+    shape: [480, 640, 3]
+    names: [height, width, channel]
+    hz: 30
+
+# ===================== Timestamp ====================
+timestamp:
+  dtype: float32
+  shape: [1]
+  names: null
+
+# Optional: Add metadata about the depth data
+depth_config:
+  min_depth: 0.3  # meters
+  max_depth: 20.0  # meters
+  depth_units: "meters"
+  depth_filter: true 
+
+task_id: single_zed:test
+skill_ids:
+- single_zed.test

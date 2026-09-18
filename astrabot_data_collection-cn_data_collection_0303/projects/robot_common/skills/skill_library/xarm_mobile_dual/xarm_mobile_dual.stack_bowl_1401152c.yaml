@@ -1,0 +1,22 @@
+arguments:
+    objects_grounding:
+        the green bowl: the green bowl on the kitchen table
+        the kitchen table: the kitchen table in the center of the robot's head frame
+        the red bowl: the red bowl on the kitchen table
+grounded: true
+initial_condition: (<the green bowl> is on <the kitchen table>) AND (<the red bowl>
+    is on <the kitchen table>)
+instruction: stack <the green bowl> on <the red bowl>
+metadata:
+    author: Zhexin Shen
+    original_skill_id: xarm_mobile_dual.stack_bowl
+    tags:
+    - stack
+    - manipulation
+    - kitchen
+robot_type: xarm_mobile_dual
+skill_description: stack the bowl on top of the other bowl
+skill_id: xarm_mobile_dual.stack_bowl_1401152c
+terminal_conditions_set: (<the green bowl> is on <the kitchen table>) AND (<the red
+    bowl> is on <the kitchen table>) AND (<the green bowl> is stack with <the red
+    bowl>)

@@ -1,0 +1,53 @@
+nodes:
+  - id: rerun_launcher
+    custom:
+      source: ../../../../robot_data_collection/node/visualize/visualizers/rerun_launch_node.py
+      inputs:
+        tick: dora/timer/millis/50
+      outputs:
+        - stop
+      envs:
+        DASHBOARD_NAME: dora_vis
+        RECORDING_ID: dora_vis_id
+
+  - id: rerun_tf_vis
+    custom:
+      source: ../../../../robot_data_collection/node/visualize/visualizers/rerun_tf_vis_node.py
+      inputs:
+        # data: rerun_fakedata_pub/fake_tf
+        # data: teleop/Action_R
+        data: umi_dataset_publisher/umi_action
+        # data: teleop/Action_Head
+      envs:
+        IS_MM: 1
+        IS_BASE: 0
+        DASHBOARD_NAME: dora_vis
+        RECORDING_ID: dora_vis_id
+        TF_NAME: fake_tf
+        WITH_GRIPPER: 1
+
+  - id: rerun_tf_vis_base
+    custom:
+      source: ../../../../robot_data_collection/node/visualize/visualizers/rerun_tf_vis_node.py
+      inputs:
+        # data: rerun_fakedata_pub/fake_tf
+        # data: teleop/Action_R
+        data: umi_dataset_publisher/umi_action
+        # data: teleop/Action_Head
+      envs:
+        IS_MM: 1
+        IS_BASE: 1
+        DASHBOARD_NAME: dora_vis
+        RECORDING_ID: dora_vis_id
+        TF_NAME: fake_tf_base
+        WITH_GRIPPER: 0
+
+  - id: umi_dataset_publisher
+    custom:
+      source: ../../../../robot_data_collection/node/umi/umi_dataset_publisher_node.py
+      inputs:
+        tick: dora/timer/millis/50
+      outputs:
+        - umi_action
+      envs:
+        DATASET_PATH: /home/house1/junhao/rndcode/projects/robot_data_collection/graph/data/dataset_2025-08-07_16-35-31/data/chunk-000/episode_000000.parquet

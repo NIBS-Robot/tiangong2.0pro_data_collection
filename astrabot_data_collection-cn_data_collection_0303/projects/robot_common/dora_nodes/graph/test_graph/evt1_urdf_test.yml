@@ -1,0 +1,59 @@
+nodes:
+  # ==========fake evt1Control Node==========
+  # - id: control_astrabot
+  #   custom:
+  #     source: ../../robot/ros2_bridge/astrabot_ros2_bridge_node.py
+  #     inputs:
+  #       action_l: teleop/Action_L  #pos + quat + gripper =  3 + 4 + 1
+  #       action_r: teleop/Action_R  #pos + quat + gripper =  3 + 4 + 1
+  #       state_tick: dora/timer/millis/20 # Publish state at 50Hz.
+  #       pub_tick: dora/timer/millis/5 # Publish state at 200Hz.
+  #       reset: teleop/Button_B # robot go home pose
+  #       stop: keyboard/esc
+  #     outputs:
+  #       - joint_angle_l # state_joint_angle: 7
+  #       - ee_pose_l     # state_ee_pose: pos + euler   = 3 + 3
+  #       - action_l      # action_ee_pose: pos + euler   = 3 + 3
+  #       - joint_angle_r # state_joint_angle: 7
+  #       - ee_pose_r     # state_ee_pose: pos + euler   = 3 + 3
+  #       - action_r      # action_ee_pose: pos + euler   = 3 + 3
+  #       - gripper_l     # state_gripper: 1
+  #       - gripper_r     # state_gripper: 1
+  #     envs:
+  #       TELEOP_MODE: 1
+
+  - id: fakedata_pub
+    custom:
+      source: ../../node/teleop/streaming/fakedata_node.py
+      inputs:
+        tick: dora/timer/millis/20
+        stop: keyboard/esc
+      outputs:
+        - fake_evt1
+      envs:
+        PUBLISH_TYPE: evt1
+  # ================DATA WEBRTC===============
+  - id: webrtc_data_channel
+    custom:
+      source: ../../node/teleop/streaming/webrtc.py
+      inputs:
+        datachannel: fakedata_pub/fake_evt1
+        stop: keyboard/esc
+      envs:
+        IMAGE_WIDTH: 640
+        IMAGE_HEIGHT: 480
+        HOST: 0.0.0.0
+        PORT: 50100
+        CHANNELS: data
+        
+  - id: keyboard
+    custom:
+      source: ../../../dora_node/keyboard/keyboard_node.py
+      inputs:
+        tick: dora/timer/millis/5
+      outputs:
+        - space
+        - backspace
+        - ctrl_l
+        - shift_l
+        - esc

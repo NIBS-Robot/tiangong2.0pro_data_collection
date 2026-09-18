@@ -1,0 +1,17 @@
+arguments:
+    objects_grounding:
+        plate: the plate on the left side of the robot arm
+        table: the table in the center of the head camera frame
+grounded: true
+initial_condition: (<plate> is on <table>)
+instruction: Pick up <plate>
+metadata:
+    author: Zhexin Shen
+    original_skill_id: xarm_dual.pick_up_item
+    tags:
+    - pick
+    - manipulation
+robot_type: xarm_dual
+skill_description: Pick up the item
+skill_id: xarm_dual.pick_up_item_0b9c9ab0
+terminal_conditions_set: (<plate> is in the robot hand)

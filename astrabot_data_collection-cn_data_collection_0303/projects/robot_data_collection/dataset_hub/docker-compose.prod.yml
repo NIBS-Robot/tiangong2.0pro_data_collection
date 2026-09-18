@@ -1,0 +1,122 @@
+version: '3.8'
+
+services:
+  # Redis - Shared state store for multi-instance deployment (private network only)
+  redis:
+    image: redis:7-alpine
+    container_name: datasethub-redis
+    command: redis-server
+    volumes:
+      - redis-data:/data
+    networks:
+      - datasethub-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "--raw", "incr", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  backend:
+    image: gitlab-local.tail44e147.ts.net:5050/rnd/rndcode/datasethub/backend:${BACKEND_TAG:-latest}
+    ports:
+      - "8000:8000"
+    environment:
+      # Redis Configuration (required for multi-instance)
+      REDIS_HOST: datasethub-redis
+      REDIS_PORT: 6379
+      REDIS_DB: 0
+      REDIS_MAX_CONNECTIONS: 50
+
+      # Vault Configuration
+      VAULT_URL: ${VAULT_URL:-https://vault.tail44e147.ts.net:8200}
+      VAULT_TOKEN: ${VAULT_TOKEN}
+      VAULT_SECRET_PATH: ${VAULT_SECRET_PATH:-kv/DatasetHub}
+
+      # S3 Configuration
+      S3_PATH_PREFIX: ${S3_PATH_PREFIX:-}
+      S3_DEBUG: ${S3_DEBUG:-false}
+
+      # SSO Configuration
+      BACKEND_URL: ${BACKEND_URL:-http://localhost:8000}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
+      SSO_ISSUER: ${SSO_ISSUER:-https://auth.astrabot.com/application/o/data-management/}
+      SSO_AUTHORIZE_URL: ${SSO_AUTHORIZE_URL:-https://auth.astrabot.com/application/o/authorize/}
+      SSO_TOKEN_URL: ${SSO_TOKEN_URL:-https://auth.astrabot.com/application/o/token/}
+      SSO_USERINFO_URL: ${SSO_USERINFO_URL:-https://auth.astrabot.com/application/o/userinfo/}
+      SSO_JWKS_URL: ${SSO_JWKS_URL:-https://auth.astrabot.com/application/o/data-management/jwks/}
+
+    volumes:
+      - backend-data:/app/data
+    networks:
+      - datasethub-network
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  frontend:
+    image: gitlab-local.tail44e147.ts.net:5050/rnd/rndcode/datasethub/frontend:${FRONTEND_TAG:-latest}
+    container_name: datasethub-frontend
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+    depends_on:
+      - backend
+    networks:
+      - datasethub-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  caddy:
+    image: caddy:2
+    container_name: datasethub-caddy
+    depends_on:
+      - backend
+      - frontend
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    networks:
+      - datasethub-network
+    restart: unless-stopped
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  backend-data:
+    driver: local
+  redis-data:
+    driver: local
+
+networks:
+  datasethub-network:
+    driver: bridge
+    driver_opts:
+      com.docker.network.driver.mtu: 1280

@@ -1,0 +1,174 @@
+robot_type: xarm_mobile_dual
+repo_id: qg_dataset/xarm_mobile_dual_pour
+root: ./data/dataset_{}/
+fps: 30
+use_videos: true
+features:
+  observation_images_right_eye:
+    dtype: video
+    shape:
+    - 480
+    - 640
+    - 3
+    names:
+    - height
+    - width
+    - channel
+    hz: 30
+  observation_images_chest:
+    dtype: video
+    shape:
+    - 480
+    - 640
+    - 3
+    names:
+    - height
+    - width
+    - channel
+    hz: 30
+  observation_images_left_wrist:
+    dtype: video
+    shape:
+    - 480
+    - 640
+    - 3
+    names:
+    - height
+    - width
+    - channel
+    hz: 30
+  observation_images_right_wrist:
+    dtype: video
+    shape:
+    - 480
+    - 640
+    - 3
+    names:
+    - height
+    - width
+    - channel
+    hz: 30
+  observation_states_ee_pose_left:
+    dtype: float32
+    shape:
+    - 9
+    raw_shape:
+    - 6
+    rep: rotation_6d
+    from_rep: euler
+    names:
+    - x
+    - y
+    - z
+    - a11
+    - a12
+    - a13
+    - a21
+    - a22
+    - a23
+    hz: 50
+  observation_states_joint_angle_left:
+    dtype: float32
+    shape:
+    - 7
+    names: null
+    hz: 50
+  observation_states_gripper_position_left:
+    dtype: float32
+    shape:
+    - 1
+    names: null
+    hz: 50
+  observation_states_ee_pose_right:
+    dtype: float32
+    shape:
+    - 9
+    raw_shape:
+    - 6
+    rep: rotation_6d
+    from_rep: euler
+    names:
+    - x
+    - y
+    - z
+    - a11
+    - a12
+    - a13
+    - a21
+    - a22
+    - a23
+    hz: 50
+  observation_states_joint_angle_right:
+    dtype: float32
+    shape:
+    - 7
+    names: null
+    hz: 50
+  observation_states_gripper_position_right:
+    dtype: float32
+    shape:
+    - 1
+    names: null
+    hz: 50
+  action_left:
+    dtype: float32
+    shape:
+    - 10
+    raw_shape:
+    - 7
+    rep: rotation_6d
+    from_rep: euler
+    names:
+    - x
+    - y
+    - z
+    - a11
+    - a12
+    - a13
+    - a21
+    - a22
+    - a23
+    - gripper
+    hz: 75
+  action_right:
+    dtype: float32
+    shape:
+    - 10
+    raw_shape:
+    - 7
+    rep: rotation_6d
+    from_rep: euler
+    names:
+    - x
+    - y
+    - z
+    - a11
+    - a12
+    - a13
+    - a21
+    - a22
+    - a23
+    - gripper
+    hz: 75
+  timestamp:
+    dtype: float32
+    shape:
+    - 1
+    names: null
+  skill_id:
+    dtype: string
+    shape:
+    - 1
+    names: null
+  task_id:
+    dtype: string
+    shape:
+    - 1
+    names: null
+task_id: xarm_mobile_dual:serve_pasta
+skill_ids:
+- xarm_mobile_dual.unstack_and_place_233f39c3
+- xarm_mobile_dual.scoop_food_to_bowl_d7b1471b
+- xarm_mobile_dual.place_bowl_on_plate_e5159b2f
+- xarm_mobile_dual.recover_bowl_b2bff309
+- xarm_mobile_dual.stack_bowl_1401152c

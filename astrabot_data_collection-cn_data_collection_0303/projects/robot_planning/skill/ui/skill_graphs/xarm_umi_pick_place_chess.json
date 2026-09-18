@@ -1,0 +1,115 @@
+{
+  "cells": [
+    {
+      "type": "standard.Rectangle",
+      "position": {
+        "x": 470,
+        "y": 120
+      },
+      "size": {
+        "width": 250,
+        "height": 100
+      },
+      "angle": 0,
+      "ports": {
+        "groups": {
+          "in": {
+            "position": {
+              "name": "top",
+              "args": {
+                "dx": 0,
+                "dy": 0
+              }
+            },
+            "attrs": {
+              "circle": {
+                "r": 6,
+                "magnet": true,
+                "stroke": "#ffffff",
+                "strokeWidth": 2,
+                "fill": "#4285F4"
+              }
+            },
+            "label": {
+              "position": "top"
+            }
+          },
+          "out": {
+            "position": {
+              "name": "bottom",
+              "args": {
+                "dx": 0,
+                "dy": 0
+              }
+            },
+            "attrs": {
+              "circle": {
+                "r": 6,
+                "magnet": true,
+                "stroke": "#ffffff",
+                "strokeWidth": 2,
+                "fill": "#4285F4"
+              }
+            },
+            "label": {
+              "position": "bottom"
+            }
+          }
+        },
+        "items": [
+          {
+            "group": "in",
+            "attrs": {
+              "circle": {
+                "fill": "#4285F4",
+                "stroke": "#ffffff",
+                "magnet": true
+              }
+            },
+            "id": "8422c4ec-1b89-4ebd-883d-26e6ebf3aeeb"
+          },
+          {
+            "group": "out",
+            "attrs": {
+              "circle": {
+                "fill": "#4285F4",
+                "stroke": "#ffffff",
+                "magnet": true
+              }
+            },
+            "id": "d8a4e8ca-3eee-4c7e-8129-217d3c85c2db"
+          }
+        ]
+      },
+      "skillData": {
+        "id": "xarm_umi_single.pick_and_place_31a944e3",
+        "path": "/home/house1/junhao/rndcode/projects/robot_planning/skill/skill_library/xarm_umi_single/xarm_umi_single.pick_and_place_31a944e3.yaml",
+        "instruction": "pick <chess> from <chess board > and place it on <chess_board >"
+      },
+      "id": "5442c104-c16d-4b00-9595-c59de951cf8a",
+      "z": 1,
+      "attrs": {
+        "body": {
+          "stroke": "#2265D1",
+          "fill": "#4285F4",
+          "rx": 8,
+          "ry": 8
+        },
+        "label": {
+          "fill": "#ffffff",
+          "text": "pick <chess> from <chess board > and place it on <chess_board >",
+          "fontFamily": "Arial",
+          "fontWeight": "bold",
+          "textWrap": {
+            "width": -20,
+            "height": -20,
+            "ellipsis": true
+          }
+        },
+        "root": {
+          "magnet": false
+        }
+      }
+    }
+  ]
+}

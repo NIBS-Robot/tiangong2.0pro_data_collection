@@ -1,0 +1,161 @@
+# amp
+nodes:
+  # ================Microphone Node===============
+  - id: mic_node
+    custom:
+      source: ../../dora_node/sensors/microphone/mic_usb_node.py
+      inputs:
+        toggle_recording: keyboard/backspace
+        stop: keyboard/esc
+      outputs:
+        - audio_data
+      envs:
+        SAMPLE_RATE: 48000
+
+  # ================SenseVoice Node===============
+  - id: sensevoice
+    custom:
+      source: ../../dora_node/sensors/microphone/sensevoice_node.py
+      inputs:
+        mic_data: mic_node/audio_data
+        stop: keyboard/esc
+      outputs:
+        - transcript_text
+      envs:
+        LANGUAGE_CHOICE: auto
+        ASR_DEVICE: cpu
+        NUM_THREADS: 4
+        INPUT_SAMPLING_RATE: 48000
+
+  # ================Simple Prompt Parse Node===============
+  - id: simple_prompt_parse_node
+    custom:
+      source: ../node/voice_control/simple_prompt_parse_node.py
+      inputs:
+        transcript_text: sensevoice/transcript_text
+        stop: keyboard/esc
+      outputs:
+        - pick
+        - place
+        
+  # ==========Control Node==========
+  - id: control_left
+    custom:
+      source: ../../robot/xarm/nodes/xarm_dual_control_node.py
+      inputs:
+        action: action_buffer/action_exec
+        state_tick: dora/timer/millis/20 # Publish state at 50Hz.
+        # reset: keyboard/shift_r
+        stop: keyboard/esc
+      outputs:
+        - joint_angle
+        - ee_pose
+        - gripper_position
+        - action
+      envs:
+        XARM_IP: 192.168.10.241 # TODO: specify the ip address.
+        TELEOP_MODE: 0
+
+  # ================Keyboard Node===============
+  - id: keyboard
+    custom:
+      source: ../../dora_node/keyboard/keyboard_mutable_node.py
+      inputs:
+        tick: dora/timer/millis/100
+      outputs:
+        - space
+        - delete
+        - backspace
+        - enter
+        - ctrl_l
+        - ctrl_r
+        - shift_l
+        - shift_r
+        - esc
+        - alt_l
+        - alt_r
+
+  - id: left_wrist_camera
+    custom:
+      source: ../../dora_node/sensors/single_realsense_node.py
+      inputs:
+        tick: dora/timer/millis/33 # This determines the frequency of the sensor data sent! 30hz
+        stop: keyboard/esc
+      outputs:
+        - image
+        - depth
+      envs:
+        SERIAL_NUMBER: 218622270938
+        # 239222300284
+        IMAGE_WIDTH: 640
+        IMAGE_HEIGHT: 480
+        FPS: 30
+        VISUALIZE: 1
+        ENABLE_DEPTH: 1
+        VISUALIZE_DEPTH: 1
+
+  - id: robot_move
+    custom:
+      source: ../../dora_node/robot_move/robot_move.py
+      inputs:
+        stop: keyboard/esc
+        move_robot: keyboard/space
+        switch_mode: keyboard/shift_r
+        action_pred: policy/action
+        current_pose: control_left/ee_pose
+      outputs:
+        - action
+        - interpolation_num
+      envs:
+        # Give the desired pose (x, y, z, roll, pitch, yaw, gripper_position)
+        # BE CAREFUL! Try the example below first! Or check GUI to have a better understanding of the pose.
+        DESIRED_POSE: "[[450, -70, 400, 3.1415926, 0, 0, 0], [450, 0, 400, 3.1415926, 0, 0, 0], [450, 70, 400, 3.1415926, 0, 0, 0], 
+                        [370, 70, 400, 3.1415926, 0, 0, 0], [370, 0, 400, 3.1415926, 0, 0, 0], [370, -70, 400, 3.1415926, 0, 0, 0],
+                        [275, 70, 400, 3.1415926, 0, 0, 0], [275, 0, 400, 3.1415926, 0, 0, 0], [275, -70, 400, 3.1415926, 0, 0, 0]]"
+
+  - id: action_buffer
+    custom:
+      source: ../../deployment/node/action/action_buffer_node_adjust_interpolation.py
+      inputs:
+        rollout_toggle: keyboard/enter
+        action_popping_tick: dora/timer/millis/5
+        action_pred: robot_move/action
+        stop: keyboard/alt_l
+        interpolation_num: robot_move/interpolation_num
+      outputs:
+        - action_exec
+        - replan_trigger
+        - recording
+      envs:
+        INTERPOLATION_NUM: 300 
+
+  - id: fuse_heightmap
+    custom:
+      source: ../../dora_node/perception/fused_heightmap.py
+      inputs:
+        tick: dora/timer/millis/33 # This determines the frequency of the sensor data sent! 30hz
+        stop: keyboard/esc
+        image: left_wrist_camera/image
+        depth: left_wrist_camera/depth
+        ee_pose: control_left/ee_pose
+        capture: keyboard/ctrl_l
+        fused_heightmap: keyboard/shift_l
+      outputs:
+        - combined_map
+      envs:
+        HAND_EYE_CALIBRATION_PATH: ../../data_collection_dora/graph/calibration_data/EYE_IN_HAND_calibration.json
+
+  - id: policy
+    custom:
+      source: ../node/policy/transporter_net_node.py
+      inputs:
+        combined_map: fuse_heightmap/combined_map
+        ee_pose: control_left/ee_pose
+        stop: keyboard/esc
+        pick: simple_prompt_parse_node/pick
+        place: simple_prompt_parse_node/place
+      outputs:
+        - action
+      envs:
+        CKPT_PATH: /home/qtus/code/projects/robot_learning/robot_learning/dora_node/graph/heightmap/test/transporter_net_dataset/block-insertion-22-0
+        N_ITERS: 16000

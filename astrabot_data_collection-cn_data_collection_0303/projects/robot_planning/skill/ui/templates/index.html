@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Robot Skill Grounding UI</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .skill-card {
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .skill-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .selected-skill {
+            border: 2px solid #198754;
+            background-color: #f8f9fa;
+        }
+        pre {
+            background-color: #f8f9fa;
+            padding: 10px;
+            border-radius: 5px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        .yaml-display {
+            font-family: monospace;
+            white-space: pre-wrap;
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="container mt-4">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1>Robot Skill Grounding UI</h1>
+            <a href="/graph" class="btn btn-primary">Go to Skill Graph Builder</a>
+        </div>
+        
+        <!-- Skill Loading Section -->
+        <div class="card mb-4">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">1. Load Skills</h5>
+            </div>
+            <div class="card-body">
+                <form id="loadSkillsForm">
+                    <div class="mb-3">
+                        <label for="skillPath" class="form-label">Skill YAML Path:</label>
+                        <div class="input-group">
+                            <input type="text" class="form-control" id="skillPath" placeholder="Leave empty to browse skills">
+                            <button type="button" id="browseButton" class="btn btn-outline-secondary">Browse Skills Folder</button>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Load Skills</button>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Server File Browser Modal -->
+        <div class="modal fade" id="fileBrowserModal" tabindex="-1" aria-labelledby="fileBrowserModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="fileBrowserModalLabel">Browse Skills Folder</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="d-flex justify-content-between mb-3">
+                            <h6>Select a skill YAML file from the ungrounded skills folder:</h6>
+                            <button id="refreshFileList" class="btn btn-sm btn-outline-primary">Refresh</button>
+                        </div>
+                        <div id="serverFilesList" class="list-group" style="max-height: 400px; overflow-y: auto;">
+                            <div class="text-center p-3">
+                                <div class="spinner-border text-primary" role="status">
+                                    <span class="visually-hidden">Loading...</span>
+                                </div>
+                                <p class="mt-2">Loading files...</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Skill Selection Section -->
+        <div class="card mb-4" id="skillSelectionCard" style="display: none;">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0">2. Select Skill to Ground</h5>
+            </div>
+            <div class="card-body">
+                <div class="row" id="skillCards">
+                    <!-- Skill cards will be added here dynamically -->
+                </div>
+            </div>
+        </div>
+        
+        <!-- Selected Skill Details Section -->
+        <div class="card mb-4" id="skillDetailsCard" style="display: none;">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0">3. Selected Skill Details</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>Skill ID:</h6>
+                        <p id="selectedSkillId"></p>
+                        
+                        <h6>Description:</h6>
+                        <p id="selectedSkillDescription"></p>
+                        
+                        <h6>Instruction:</h6>
+                        <p id="selectedSkillInstruction"></p>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>Initial Condition:</h6>
+                        <p id="selectedSkillInitialCondition"></p>
+                        
+                        <h6>Terminal Conditions:</h6>
+                        <p id="selectedSkillTerminalConditions"></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Ground Skill Form Section -->
+        <div class="card mb-4" id="groundSkillCard" style="display: none;">
+            <div class="card-header bg-warning">
+                <h5 class="mb-0">4. Ground Skill</h5>
+            </div>
+            <div class="card-body">
+                <form id="groundSkillForm">
+                    <input type="hidden" id="groundSkillId" name="skill_id">
+                    
+                    <div id="variableInputs">
+                        <!-- Variable inputs will be added here dynamically -->
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Output Directory:</label>
+                        <div class="input-group">
+                            <input type="text" class="form-control" id="outputPath" disabled>
+                        </div>
+                        <div class="form-text">Default: ./ui/grounded_skills/</div>
+                    </div>
+                    
+                    <div class="d-flex justify-content-between">
+                        <button type="submit" class="btn btn-warning">Ground Skill</button>
+                        <a href="/graph" class="btn btn-outline-primary">Go to Graph Builder</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Grounded Skill Result Section -->
+        <div class="card mb-4" id="groundedSkillCard" style="display: none;">
+            <div class="card-header bg-dark text-white">
+                <h5 class="mb-0">5. Grounded Skill Result</h5>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-success" id="groundSuccess" style="display: none;">
+                    <strong>Success!</strong> <span id="groundSuccessMessage"></span>
+                </div>
+                <div class="alert alert-danger" id="groundError" style="display: none;">
+                    <strong>Error!</strong> <span id="groundErrorMessage"></span>
+                </div>
+                
+                <div id="groundedSkillDetails" style="display: none;">
+                    <h6>Grounded Skill ID:</h6>
+                    <p id="groundedSkillId"></p>
+                    
+                    <h6>Grounded Instruction:</h6>
+                    <p id="groundedSkillInstruction"></p>
+                    
+                    <h6>Grounded Initial Condition:</h6>
+                    <p id="groundedSkillInitialCondition"></p>
+                    
+                    <h6>Grounded Terminal Conditions:</h6>
+                    <p id="groundedSkillTerminalConditions"></p>
+                    
+                    <h6>Object Groundings:</h6>
+                    <div id="groundedSkillGroundings" class="yaml-display"></div>
+                    
+                    <h6>Saved To:</h6>
+                    <p id="groundedSkillPath"></p>
+                </div>
+                
+                <div class="text-center mt-4">
+                    <a href="/graph" class="btn btn-primary">Build Graph with Grounded Skills</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        $(document).ready(function() {
+            // File Browser Modal
+            const fileBrowserModal = new bootstrap.Modal(document.getElementById('fileBrowserModal'));
+            
+            // Browse Button Click
+            $('#browseButton').click(function() {
+                loadServerFiles();
+                fileBrowserModal.show();
+            });
+            
+            // Refresh File List Button
+            $('#refreshFileList').click(function() {
+                loadServerFiles();
+            });
+            
+            // Function to load server files
+            function loadServerFiles() {
+                $('#serverFilesList').html(`
+                    <div class="text-center p-3">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                        <p class="mt-2">Loading files...</p>
+                    </div>
+                `);
+                
+                $.ajax({
+                    url: '/browse_server_files',
+                    method: 'GET',
+                    success: function(response) {
+                        if (response.success) {
+                            displayServerFiles(response.files);
+                        } else {
+                            $('#serverFilesList').html(`
+                                <div class="alert alert-danger">
+                                    Error: ${response.error}
+                                </div>
+                            `);
+                        }
+                    },
+                    error: function() {
+                        $('#serverFilesList').html(`
+                            <div class="alert alert-danger">
+                                Server error occurred. Please try again.
+                            </div>
+                        `);
+                    }
+                });
+            }
+            
+            // Function to display server files
+            function displayServerFiles(files) {
+                if (files.length === 0) {
+                    $('#serverFilesList').html(`
+                        <div class="alert alert-info">
+                            No YAML files found.
+                        </div>
+                    `);
+                    return;
+                }
+                
+                const filesList = $('<div class="list-group"></div>');
+                
+                // Group files by directory for better organization
+                const filesByDirectory = {};
+                files.forEach(function(file) {
+                    if (!filesByDirectory[file.directory]) {
+                        filesByDirectory[file.directory] = [];
+                    }
+                    filesByDirectory[file.directory].push(file);
+                });
+                
+                // Add files organized by directory
+                for (const directory in filesByDirectory) {
+                    filesList.append(`
+                        <div class="list-group-item list-group-item-secondary">
+                            ${directory}
+                        </div>
+                    `);
+                    
+                    filesByDirectory[directory].forEach(function(file) {
+                        const fileItem = $(`
+                            <button type="button" class="list-group-item list-group-item-action file-item" data-file-path="${file.path}">
+                                ${file.name}
+                            </button>
+                        `);
+                        
+                        filesList.append(fileItem);
+                    });
+                }
+                
+                $('#serverFilesList').empty().append(filesList);
+                
+                // Add click handler to file items
+                $('.file-item').click(function() {
+                    const filePath = $(this).data('file-path');
+                    $('#skillPath').val(filePath);
+                    fileBrowserModal.hide();
+                });
+            }
+            
+            // Load Skills Form Submission
+            $('#loadSkillsForm').submit(function(e) {
+                e.preventDefault();
+                
+                const skillPath = $('#skillPath').val();
+                
+                $.ajax({
+                    url: '/load_skills',
+                    method: 'POST',
+                    data: {
+                        skill_path: skillPath
+                    },
+                    success: function(response) {
+                        if (response.success) {
+                            displaySkillOptions(response.skills, response.robot_type);
+                        } else {
+                            alert('Error: ' + response.error);
+                        }
+                    },
+                    error: function() {
+                        alert('Server error occurred. Please try again.');
+                    }
+                });
+            });
+            
+            // Function to display skill options
+            function displaySkillOptions(skills, robotType) {
+                $('#skillCards').empty();
+                
+                skills.forEach(function(skill) {
+                    const cardHtml = `
+                        <div class="col-md-6 mb-3">
+                            <div class="card skill-card" data-skill-id="${skill.id}">
+                                <div class="card-body">
+                                    <h5 class="card-title">${skill.id}</h5>
+                                    <p class="card-text">${skill.description}</p>
+                                    <p class="card-text"><small class="text-muted">Robot Type: ${robotType}</small></p>
+                                    <p class="card-text"><small class="text-muted">Variables: ${skill.variables.join(', ')}</small></p>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    
+                    $('#skillCards').append(cardHtml);
+                });
+                
+                $('#skillSelectionCard').show();
+                
+                // Add click event to skill cards
+                $('.skill-card').click(function() {
+                    const skillId = $(this).data('skill-id');
+                    
+                    // Remove selected class from all cards
+                    $('.skill-card').removeClass('selected-skill');
+                    
+                    // Add selected class to this card
+                    $(this).addClass('selected-skill');
+                    
+                    // Load skill details
+                    loadSkillDetails(skillId);
+                });
+            }
+            
+            // Function to load skill details
+            function loadSkillDetails(skillId) {
+                $.ajax({
+                    url: `/skill_details/${skillId}`,
+                    method: 'GET',
+                    success: function(response) {
+                        if (response.success) {
+                            displaySkillDetails(response.skill);
+                        } else {
+                            alert('Error: ' + response.error);
+                        }
+                    },
+                    error: function() {
+                        alert('Server error occurred. Please try again.');
+                    }
+                });
+            }
+            
+            // Function to display skill details
+            function displaySkillDetails(skill) {
+                $('#selectedSkillId').text(skill.id);
+                $('#selectedSkillDescription').text(skill.description);
+                $('#selectedSkillInstruction').text(skill.instruction);
+                $('#selectedSkillInitialCondition').text(skill.initial_condition);
+                $('#selectedSkillTerminalConditions').text(skill.terminal_conditions_set);
+                
+                // Set the skill ID for grounding
+                $('#groundSkillId').val(skill.id);
+                
+                // Create input fields for each variable
+                $('#variableInputs').empty();
+                
+                skill.variables.forEach(function(variable) {
+                    const inputHtml = `
+                        <div class="mb-3">
+                            <label for="${variable}" class="form-label">Ground ${variable} to:</label>
+                            <input type="text" class="form-control variable-input" id="${variable}" name="${variable}" required>
+                            
+                            <div class="mt-2">
+                                <label for="grounding_${variable}" class="form-label">Grounding (required):</label>
+                                <input type="text" class="form-control" id="grounding_${variable}" name="grounding_${variable}" 
+                                       placeholder="Detailed description of this object for the robot" required>
+                                <div class="form-text">A detailed description of this object that will be used by the robot to identify it</div>
+                            </div>
+                        </div>
+                    `;
+                    
+                    $('#variableInputs').append(inputHtml);
+                });
+                
+                // Show both the details and ground form cards
+                $('#skillDetailsCard').show();
+                $('#groundSkillCard').show();
+                
+                // Hide the grounded result card (if it was previously shown)
+                $('#groundedSkillCard').hide();
+            }
+            
+            // Ground Skill Form Submission
+            $('#groundSkillForm').submit(function(e) {
+                e.preventDefault();
+                
+                // Get form data
+                const formData = $(this).serialize();
+                
+                $.ajax({
+                    url: '/ground_skill',
+                    method: 'POST',
+                    data: formData,
+                    success: function(response) {
+                        if (response.success) {
+                            // Display success message
+                            $('#groundSuccess').show();
+                            $('#groundError').hide();
+                            $('#groundSuccessMessage').text(response.message);
+                            
+                            // Display grounded skill details
+                            $('#groundedSkillId').text(response.grounded_skill.id);
+                            $('#groundedSkillInstruction').text(response.grounded_skill.instruction);
+                            $('#groundedSkillInitialCondition').text(response.grounded_skill.initial_condition);
+                            $('#groundedSkillTerminalConditions').text(response.grounded_skill.terminal_conditions_set);
+                            $('#groundedSkillPath').text(response.grounded_skill.saved_path);
+                            
+                            // Display the groundings
+                            if (response.grounded_skill.grounding_dict) {
+                                let groundingHtml = '';
+                                for (const [key, value] of Object.entries(response.grounded_skill.grounding_dict)) {
+                                    groundingHtml += `<strong>${key}</strong>: ${value}<br>`;
+                                }
+                                $('#groundedSkillGroundings').html(groundingHtml);
+                            }
+                            
+                            $('#groundedSkillDetails').show();
+                        } else {
+                            // Display error message
+                            $('#groundSuccess').hide();
+                            $('#groundError').show();
+                            $('#groundErrorMessage').text(response.error);
+                            
+                            $('#groundedSkillDetails').hide();
+                        }
+                        
+                        // Show the grounded result card
+                        $('#groundedSkillCard').show();
+                    },
+                    error: function() {
+                        // Display error message
+                        $('#groundSuccess').hide();
+                        $('#groundError').show();
+                        $('#groundErrorMessage').text('Server error occurred. Please try again.');
+                        
+                        $('#groundedSkillDetails').hide();
+                        $('#groundedSkillCard').show();
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html> 

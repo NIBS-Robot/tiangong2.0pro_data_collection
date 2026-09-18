@@ -1,0 +1,225 @@
+nodes:
+  - id: robot_livekit
+    custom:
+      build: cargo build -p livekit-dora-bridge -r
+      source: /home/house1/robot_daemon108
+      inputs:
+        stop: teleop/Fun_JS_right_push_up
+        # image/video_images_left_wrist: left_wrist_camera/image
+      outputs:
+        - data/teleop_byte_TABLE_XARM
+        - data/teleop_keyboard_event
+      envs:
+        # RUST_LOG: info
+        FPS: 30
+        TOKIO_WORKER_THREADS: 5
+        LIVEKIT_SERVER_IP: 192.168.10.18
+        LIVEKIT_SERVER_PORT: 7880
+        LIVEKIT_TOKEN_PORT: 5000
+        LIVEKIT_ROOM_NAME: umi-room
+        LIVEKIT_IDENTITY: TABLE_XARM
+
+  # - id: left_wrist_camera
+  #   custom:
+  #     source: ../../../../robot_common/dora_nodes/sensors/webcam_node.py
+  #     inputs:
+  #       tick: dora/timer/millis/17 # This determines the frequency of the sensor data sent! 30hz
+  #       # stop: keyboard/esc
+  #       stop: teleop/Fun_Button_Y
+  #     outputs:
+  #       - image
+  #     envs:
+  #       CAMERA_ID: 0
+  #       IMAGE_WIDTH: 1280
+  #       IMAGE_HEIGHT: 720
+  #       FPS: 60
+  #       VISUALIZE: 0
+
+  # - id: rerun_launcher
+  #   custom:
+  #     source: ../../../../robot_data_collection/node/visualize/rerun_launcher_node.py
+  #     inputs:
+  #       tick: dora/timer/millis/50
+  #     outputs:
+  #       - stop
+  #     envs:
+  #       DASHBOARD_NAME: dora_vis
+  #       RECORDING_ID: dora_vis_id
+
+  # - id: rerun_tf_vis
+  #   custom:
+  #     # source: ../../../../robot_data_collection/node/visualize/visualizers/rerun_tf_vis_node.py
+  #     source: /home/house1/jinhong/rndcode/projects/robot_data_collection/node/visualize/visualizers/rerun_tf_vis_node.py
+  #     inputs:
+  #       # data: rerun_fakedata_pub/fake_tf
+  #       data: teleop/Action_R
+  #       # data: teleop/Action_Head
+  #     envs:
+  #       IS_MM: 0
+  #       IS_BASE: 0
+  #       DASHBOARD_NAME: dora_vis
+  #       RECORDING_ID: dora_vis_id
+  #       TF_NAME: fake_tf
+  #       WITH_GRIPPER: 1
+
+  - id: teleop
+    custom:
+      source: ../../../../robot_data_collection/node/teleop/teleop_livekit_node.py
+      inputs:
+        tick: dora/timer/millis/5
+        stop: teleop/Fun_JS_right_push_up
+        keyboard_event: robot_livekit/data/teleop_keyboard_event
+        teleop_raw_data: robot_livekit/data/teleop_byte_TABLE_XARM
+      outputs:
+        # ===== MODE 1 OUTPUTS =====
+        # Actions: pose + quat + gripper = 3 + 4 + 1
+        - Action_R
+        - Action_L
+        - Action_Head
+        # Buttons: Boolean
+        - Button_A
+        - Button_B
+        - Button_X
+        - Button_Y
+        - Button_RJS
+        - Button_LJS
+        # Pressed to switch the gripper pose (true, false)
+        - Button_Trigger_R
+        - Button_Trigger_L
+        # Touch Buttons: Boolean
+        - Button_Touch_A
+        - Button_Touch_B
+        - Button_Touch_X
+        - Button_Touch_Y
+        - Button_Touch_RJS
+        - Button_Touch_LJS
+        - Button_Touch_IndexTrigger_R
+        - Button_Touch_IndexTrigger_L
+        # Axes: Float
+        - Axis_IndexTrigger_R
+        - Axis_IndexTrigger_L
+        - Axis_HandTrigger_R
+        - Axis_HandTrigger_L
+        - Axis_RJS
+        - Axis_LJS
+        # Safety and Status
+        - isSafe_R
+        - isSafe_L
+        # Pose to Calibration Base
+        - Pose_to_CalibrationBase_R
+        - Pose_to_CalibrationBase_L
+        - Pose_to_CalibrationBase_Head
+        # Joystick Push Directions
+        - JS_right_push_up
+        - JS_right_push_down
+        - JS_right_push_right
+        - JS_right_push_left
+        - JS_left_push_up
+        - JS_left_push_down
+        - JS_left_push_right
+        - JS_left_push_left
+
+        # ===== MODE 2 OUTPUTS (Fun_ prefix) =====
+        # Function Buttons
+        - Fun_Button_A
+        - Fun_Button_B
+        - Fun_Button_X
+        - Fun_Button_Y
+        - Fun_Button_RJS
+        - Fun_Button_LJS
+        - Fun_Button_IndexTrigger_R
+        - Fun_Button_IndexTrigger_L
+        - Fun_Button_Trigger_R
+        - Fun_Button_Trigger_L
+        # Function Touch Buttons
+        - Fun_Button_Touch_A
+        - Fun_Button_Touch_B
+        - Fun_Button_Touch_X
+        - Fun_Button_Touch_Y
+        - Fun_Button_Touch_RJS
+        - Fun_Button_Touch_LJS
+        - Fun_Button_Touch_IndexTrigger_R
+        - Fun_Button_Touch_IndexTrigger_L
+        # Function Axes
+        - Fun_Axis_IndexTrigger_R
+        - Fun_Axis_IndexTrigger_L
+        - Fun_Axis_HandTrigger_R
+        - Fun_Axis_HandTrigger_L
+        - Fun_Axis_RJS
+        - Fun_Axis_LJS
+        # Function Actions
+        - Fun_Action_R
+        - Fun_Action_L
+        - Fun_Action_Head
+        # Function Safety Status
+        - Fun_isSafe_R
+        - Fun_isSafe_L
+        # Function Joystick Push Directions
+        - Fun_JS_right_push_up
+        - Fun_JS_right_push_down
+        - Fun_JS_right_push_right
+        - Fun_JS_right_push_left
+        - Fun_JS_left_push_up
+        - Fun_JS_left_push_down
+        - Fun_JS_left_push_right
+        - Fun_JS_left_push_left
+        # Function Pose to Calibration Base
+        - Fun_Pose_to_CalibrationBase_R
+        - Fun_Pose_to_CalibrationBase_L
+        - Fun_Pose_to_CalibrationBase_Head
+
+        - kb_Escape
+        - kb_RightShift
+        - kb_RightControl
+        - kb_RightAlt
+        - kb_A
+        - kb_S
+        - kb_D
+        - kb_W
+        - kb_Q
+        - kb_E
+        - kb_R
+        - kb_F
+      envs:
+        GRIPPER_MODE: 0
+
+
+  # - id: control_right
+  #   custom:
+  #     source: ../../../../robot_common/robot_setups/xarm/nodes/xarm_dual_control_node.py
+  #     inputs:
+  #       action: teleop/Action_R
+  #       state_tick: dora/timer/millis/20 # Publish state at 50Hz.
+  #       reset: teleop/Button_B
+  #       # stop: keyboard/esc
+  #     outputs:
+  #       - joint_angle
+  #       - ee_pose
+  #       - gripper_position
+  #       - action # 3 + 3 + 1 (pose + quat + gripper)
+  #     envs:
+  #       XARM_IP: 192.168.10.245 # TODO: specify the ip address.
+  #       TELEOP_MODE: 1
+  # - id: rerun_launcher
+  #   custom:
+  #     source: ../../../../robot_data_collection/node/visualize/rerun_launcher_node.py
+  #     inputs:
+  #       tick: dora/timer/millis/50
+  #     outputs:
+  #       - stop
+  #     envs:
+  #       DASHBOARD_NAME: dora_vis
+  #       RECORDING_ID: dora_vis_id
+
+  # - id: rerun_data_vis
+  #   custom:
+  #     source: ../../../../robot_data_collection/node/visualize/visualizers/rerun_tf_vis_node.py
+  #     inputs:
+  #       data: teleop/Action_Head
+  #     envs:
+  #       DASHBOARD_NAME: dora_vis
+  #       RECORDING_ID: dora_vis_id
+  #       DATA_NAME: Action_R
+  #       WITH_GRIPPER: 1
+  #       IS_MM: 0
+  #       IS_BASE: 0

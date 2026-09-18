@@ -1,0 +1,177 @@
+nodes:
+  - id: robot_daemon
+    custom:
+      build: cargo build -p robot-daemon -r
+      source: ../../../../target/release/robot_daemon
+      inputs:
+        stop: keyboard/esc
+        data/states_joint_angle_right: control_right/joint_angle
+        data/states_ee_pose_right: control_right/ee_pose
+        data/states_gripper_position_right: control_right/gripper_position
+      outputs:
+        - data/teleop_byte_TABLE_XARM
+      envs:
+        RUST_LOG: info
+        FPS: 30
+        TOKIO_WORKER_THREADS: 5
+        LIVEKIT_SERVER_IP: 192.168.10.18
+        LIVEKIT_SERVER_PORT: 7880
+        LIVEKIT_TOKEN_PORT: 5000
+        LIVEKIT_ROOM_NAME: dual-room
+        LIVEKIT_IDENTITY: TABLE_XARM
+        LIVEKIT_URL: ws://192.168.10.18:7880
+
+  - id: teleop
+    custom:
+      source: ../../../robot_data_collection/node/teleop/teleop_livekit_node.py
+      inputs:
+        tick: dora/timer/millis/5
+        stop: keyboard/esc
+        teleop_raw_data: robot_daemon/data/teleop_byte_TABLE_XARM
+      outputs:
+      # Actions: pose + quat + gripper =  3 + 4 + 1
+        - Action_R
+        - Action_L
+        - Action_Head
+      # Buttons: Boolean
+        - Button_A
+        - Button_B
+        - Button_X
+        - Button_Y
+      # for mode two signals
+        - Fun_Button_A
+        - Fun_Button_B
+        - Fun_Button_X
+        - Fun_Button_Y
+        - Fun_JS_right_push_up
+        - Fun_JS_right_push_down
+        - Fun_JS_right_push_right
+        - Fun_JS_right_push_left
+
+  # ==========Control Node==========
+  - id: control_right
+    custom:
+      source: ../../robot_setups/xarm/nodes/xarm_dual_control_node.py
+      inputs:
+        action: teleop/Action_R
+        state_tick: dora/timer/millis/2 # Publish state at 50Hz.
+        reset: teleop/Button_B
+        stop: keyboard/esc
+      outputs:
+        - joint_angle
+        - ee_pose
+        - gripper_position
+        - action # 3 + 3 + 1 (pose + quat + gripper)
+      envs:
+        XARM_IP: 192.168.10.245 # TODO: specify the ip address.
+        TELEOP_MODE: 1
+
+  # ================Webcam Sensor Nodes===============
+  - id: top_wrist_camera
+    custom:
+      source: ../sensors/webcam_node.py
+      inputs:
+        tick: dora/timer/millis/33 # 30Hz
+        stop: keyboard/esc
+      outputs:
+        - image
+      envs:
+        CAMERA_ID: /dev/video0  # TODO: Update with actual device path for top camera
+        IMAGE_WIDTH: 640
+        IMAGE_HEIGHT: 480
+        FPS: 30
+        VISUALIZE: 1
+
+  - id: bot_wrist_camera
+    custom:
+      source: ../sensors/webcam_node.py
+      inputs:
+        tick: dora/timer/millis/33 # 30Hz
+        stop: keyboard/esc
+      outputs:
+        - image
+      envs:
+        CAMERA_ID: /dev/video2  # TODO: Update with actual device path for bottom camera
+        IMAGE_WIDTH: 640
+        IMAGE_HEIGHT: 480
+        FPS: 30
+        VISUALIZE: 1
+
+  # ================Camera Intrinsics Provider===============
+  # This node provides static intrinsics for both webcams
+  - id: camera_intrinsics_provider
+    custom:
+      source: ../sensors/static_intrinsics_node.py
+      inputs:
+        tick: dora/timer/millis/1000 # Only needs to publish once per second
+        stop: keyboard/esc
+      outputs:
+        - top_intrinsics
+        - bot_intrinsics
+      envs:
+        # Top camera intrinsics (from top_camera_intrinsics.json)
+        TOP_FX: "214.32"
+        TOP_FY: "214.66"
+        TOP_CX: "321.52"
+        TOP_CY: "227.48"
+        TOP_DIST_COEFFS: "-0.216179,-0.097962,0.010035,0.006599,-0.026337"
+        # Bottom camera intrinsics (from bot_camera_intrinsics.json)
+        BOT_FX: "326.60"
+        BOT_FY: "342.27"
+        BOT_CX: "322.37"
+        BOT_CY: "247.33"
+        BOT_DIST_COEFFS: "-0.447856,0.295624,0.016283,0.006120,-0.099534"
+
+  # ================Keyboard Node===============
+  - id: keyboard
+    custom:
+      source: ../keyboard/keyboard_r_node.py
+      inputs:
+        tick: dora/timer/millis/5
+      outputs:
+        - space
+        - backspace
+        - ctrl_l
+        - esc
+        - shift_l
+
+  # ================Camera Calibration Nodes===============
+  # Top in-hand camera calibration
+  - id: camera_calibration_top
+    custom:
+      source: ../sensors/camera_calibration_node.py
+      inputs:
+        tick: dora/timer/millis/5
+        stop: keyboard/esc
+        image: top_wrist_camera/image
+        intrinsics: camera_intrinsics_provider/top_intrinsics
+        robot_pose: control_right/ee_pose
+        capture_trigger: teleop/Button_A  # Button A captures for top camera
+        calibrate_trigger: teleop/Button_X  # Button X calibrates top camera
+      outputs:
+        - calibration_result
+      envs:
+        CAMERA_NAME: top_wrist  # Unique name for this camera
+        CALIBRATION_TYPE: eye_in_hand  # Top camera is eye-in-hand
+        TAG_SIZE: 100  # AprilTag size in millimeters
+        VISUALIZE: 1
+
+  # Bottom in-hand camera calibration
+  - id: camera_calibration_bot
+    custom:
+      source: ../sensors/camera_calibration_node.py
+      inputs:
+        tick: dora/timer/millis/5
+        stop: keyboard/esc
+        image: bot_wrist_camera/image
+        intrinsics: camera_intrinsics_provider/bot_intrinsics
+        robot_pose: control_right/ee_pose
+        capture_trigger: teleop/Button_A  # Button A captures for bottom camera
+        calibrate_trigger: teleop/Button_X  # Button X calibrates bottom camera
+      outputs:
+        - calibration_result
+      envs:
+        CAMERA_NAME: bot_wrist  # Unique name for this camera
+        CALIBRATION_TYPE: eye_in_hand  # Bottom camera is eye-in-hand
+        TAG_SIZE: 100  # AprilTag size in millimeters
+        VISUALIZE: 1

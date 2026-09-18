@@ -1,0 +1,25 @@
+policy_node:
+  # -------------------------single model--------------------------------
+  single_model:
+    name: "model_0"
+    weight_path: "/home/ubuntu/workspace/deploy_ws/weights/grab_code_addwater/zz/pretrained_model_ema"
+    shape_meta: ../config/features.yaml
+    device: cuda:0
+    policy_type: AstrabotVitDitRollout  # AstrabotVitDitRollout / AstrabotResnetUnetRollout
+    priority: 0
+
+  # -------------------------multi model--------------------------------
+  multi_models:
+    - name: "model_1"
+      weight_path: "/home/wyjun/workspace/develop/policy_learning/weights/0501/h100/vit_dit/160000/pretrained_model/"
+      shape_meta: ../config/features.yaml
+      device: "cuda:0"
+      priority: 1
+      policy_type: AstrabotVitDitRollout  # AstrabotVitDitRollout / AstrabotResnetUnetRollout
+
+    - name: "model_2"
+      weight_path: "/home/wyjun/workspace/develop/policy_learning/weights/0501/h100/vit_dit/160000/pretrained_model/"
+      shape_meta: ../config/features.yaml
+      device: "cuda:1"
+      priority: 2
+      policy_type: AstrabotVitDitRollout  # AstrabotVitDitRollout / AstrabotResnetUnetRollout

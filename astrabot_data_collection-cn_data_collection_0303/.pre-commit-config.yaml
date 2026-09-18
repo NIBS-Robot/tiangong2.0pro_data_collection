@@ -1,0 +1,32 @@
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v2.3.0
+    hooks:
+      - id: check-yaml
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+  - repo: https://github.com/PyCQA/flake8
+    rev: '6.1.0'
+    hooks:
+      - id: flake8
+        only: '*.py'
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    # Ruff version.
+    rev: v0.11.12
+    hooks:
+      # Run the linter.
+      # - id: ruff
+      #   args: [ --fix ]
+      # Run the formatter.
+      - id: ruff-format
+
+  - repo: https://github.com/doublify/pre-commit-rust
+    rev: v1.0  # Check for latest version
+    hooks:
+    - id: cargo-check
+      args: ["--workspace"]
+    - id: fmt
+      args: ["--"]
+    - id: clippy
+      args: ["--", "-D", "warnings"]

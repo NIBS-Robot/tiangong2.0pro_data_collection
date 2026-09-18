@@ -1,0 +1,48 @@
+# Example ROS configuration for ROSManager
+# This shows how to configure services and actions
+
+ros:
+  # Service configurations
+  services:
+    # add_two_ints service example
+    add_two_ints:
+      name: "/add_two_ints"                       # ROS service name
+      type: "example_interfaces/srv/AddTwoInts"   # ROS Service type
+
+  # Action configurations
+  actions:
+    # Navigation action example
+    move_to_goal:
+      name: "/navigate_to_pose"                   # ROS action name
+      type: "nav2_msgs/action/NavigateToPose"     # ROS action type
+      process_timeout: 60.0                       # Long timeout for navigation
+      send_goal_timeout: 5.0                      # Timeout for sending goal
+      action_cancel_timeout: 5.0                  # Timeout for canceling action
+      wait_for_server: true                       # Check server availability
+      wait_for_server_timeout: 1.0                # Timeout for waiting server
+
+  # Topic configurations
+  subscribers:
+    # Demo subscriber example
+    chatter:
+      name: "/chatter"                          # ROS topic name
+      type: "std_msgs/msg/String"               # ROS message type
+      qos_profiles:
+        depth: 10                               # Queue size for message buffering
+        reliability: 1                          # 0=SYSTEM_DEFAULT, 1=RELIABLE, 2=BEST_EFFORT
+        durability: 2                           # 0=SYSTEM_DEFAULT, 1=TRANSIENT_LOCAL, 2=VOLATILE
+
+    # Current status of each submodule
+    summary:
+      name: "/astrabot_status/summary"
+      type: "diagnostic_msgs/msg/DiagnosticArray"
+
+    # Detailed status of each submodule
+    detail:
+      name: "/astrabot_status/detailed"
+      type: "diagnostic_msgs/msg/DiagnosticArray"
+
+    # Exception info of each submodule
+    exception:
+      name: "/astrabot_status/exception"
+      type: "diagnostic_msgs/msg/DiagnosticArray"

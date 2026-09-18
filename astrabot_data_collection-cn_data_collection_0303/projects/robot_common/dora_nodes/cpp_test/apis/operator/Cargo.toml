@@ -1,0 +1,16 @@
+[package]
+name = "dora-operator-api-cxx"
+version = "0.3.8"
+edition = "2021"
+description = "C++ API bindings for Dora operators"
+license = "Apache-2.0"
+
+[lib]
+crate-type = ["staticlib"]
+
+[dependencies]
+cxx = "1.0.73"
+dora-operator-api = { version = "0.3.8" }
+
+[build-dependencies]
+cxx-build = "1.0.73"

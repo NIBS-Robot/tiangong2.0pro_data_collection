@@ -1,0 +1,74 @@
+# @Author: Junhao Tu junhao.tu@astrabot.com
+# @Date: 2025-10-29 16:00:00
+# @LastEditors: Junhao Tu junhao.tu@astrabot.com
+# @LastEditTime: 2025-10-29 16:00:00
+# @FilePath: /rndcode/projects/robot_data_collection/graph/umi_data_replay.yml
+# @Description:
+
+nodes:
+  # ================UMI Data Replayer===============
+  - id: umi_data_replayer
+    custom:
+      source: ../../robot_data_collection/node/umi/umi_data_replayer_node.py
+      inputs:
+        tick: dora/timer/millis/50
+        stop: keyboard/esc
+        replay_toggle: keyboard/space
+        reset: keyboard/shift_r
+      outputs:
+        - action_left
+        - action_right
+      envs:
+        LAKEFS_ROOT_PATH: lakefs://cn-dataset/dataset_xarm_umi_dual_unfolding_napkin_align_base_20251119
+        REL_DATA_DIR: xarm_umi_dual/xarm_umi_dual:unfolding_napkin_align_base_ik
+        EPISODE_ID: 50
+        MODE: "relative" # "relative" or "absolute"
+
+  # ================Robot Control Node===============
+  - id: control_left
+    path: ../../robot_common/robot_setups/xarm/nodes/xarm_dual_control_node.py
+    inputs:
+      action: umi_data_replayer/action_left
+      state_tick: dora/timer/millis/20 # Publish state at 50Hz.
+      reset: keyboard/shift_r
+      stop: keyboard/esc
+    outputs:
+      - joint_angle
+      - ee_pose
+      - gripper_position
+      - action
+    env:
+      XARM_IP: 192.168.10.238
+      TELEOP_MODE: 1
+      IS_G2_GRIPPER: 1
+
+  - id: control_right
+    path: ../../robot_common/robot_setups/xarm/nodes/xarm_dual_control_node.py
+    inputs:
+      action: umi_data_replayer/action_right
+      state_tick: dora/timer/millis/20 # Publish state at 50Hz.
+      reset: keyboard/shift_r
+      stop: keyboard/esc
+    outputs:
+      - joint_angle
+      - ee_pose
+      - gripper_position
+      - action
+    env:
+      XARM_IP: 192.168.10.239
+      TELEOP_MODE: 1
+
+  # ================Keyboard Node===============
+  - id: keyboard
+    custom:
+      source: ../../robot_common/dora_nodes/keyboard/keyboard_r_node.py
+      inputs:
+        tick: dora/timer/millis/5
+      outputs:
+        - space
+        - delete
+        - backspace
+        - ctrl_r
+        - shift_r
+        - esc
+        - alt_r

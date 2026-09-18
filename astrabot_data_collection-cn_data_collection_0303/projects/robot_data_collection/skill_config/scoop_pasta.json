@@ -1,0 +1,153 @@
+{
+    "tree": {
+        "name": "scoop_pasta",
+        "root": {
+            "id": "root_sequence",
+            "type": "sequence",
+            "children": [
+                {
+                    "id": "unstack_and_place",
+                    "type": "skill_caller",
+                    "skill_id": "unstack_and_place",
+                    "groundings": {
+                        "bowl_up": "green_bowl",
+                        "bowl_down": "red_bowl",
+                        "direction": "left"
+                    }
+                },
+                {
+                    "id": "scoop_food_to_bowl",
+                    "type": "skill_caller",
+                    "skill_id": "scoop_food_to_bowl",
+                    "groundings": {
+                        "food": "pasta",
+                        "bowl": "green_bowl",
+                        "container": "glass_pasta_container",
+                        "tool": "spoon",
+                        "tool_holder": "spoon_holder"
+                    }
+                },
+                {
+                    "id": "place_bowl_on_plate",
+                    "type": "skill_caller",
+                    "skill_id": "place_bowl_on_plate",
+                    "groundings": {
+                        "bowl": "green_bowl",
+                        "plate": "green_plate"
+                    }
+                },
+                {
+                    "id": "recover_bowl",
+                    "type": "skill_caller",
+                    "skill_id": "recover_bowl",
+                    "groundings": {
+                        "bowl": "green_bowl",
+                        "plate": "green_plate",
+                        "food": "pasta"
+                    }
+                },
+                {
+                    "id": "stack_bowl",
+                    "type": "skill_caller",
+                    "skill_id": "stack_bowl",
+                    "groundings": {
+                        "bowl_up": "green_bowl",
+                        "bowl_down": "red_bowl"
+                    }
+                }
+            ]
+        },
+        "skills": {
+            "unstack_and_place": {
+                "id": "unstack_and_place",
+                "type": "skill",
+                "skill_description": "unstack the bowl and place it on direcction of the bowl",
+                "instruction": "unstack {bowl_up} and place it on {direction} of {bowl_down}",
+                "metadata": {
+                    "author": "Zhexin Shen",
+                    "tags": [
+                        "place",
+                        "manipulation",
+                        "kitchen"
+                    ]
+                },
+                "initial_condition": "({bowl_up} is stacked on {bowl_down})",
+                "terminal_conditions_set": [
+                    "({bowl_up} is on {direction} of {bowl_down}) AND ({bowl_up} is not stack with {bowl_down})"
+                ]
+            },
+            "scoop_food_to_bowl": {
+                "id": "scoop_food_to_bowl",
+                "type": "skill",
+                "skill_description": "scoop food from container and put it in bowl",
+                "instruction": "scoop {food} from {container} using {tool} and put it in {bowl}",
+                "metadata": {
+                    "author": "Zhexin Shen",
+                    "tags": [
+                        "scoop",
+                        "manipulation",
+                        "kitchen"
+                    ]
+                },
+                "initial_condition": "({container} contains {food}) AND ({bowl} is empty) AND ({tool} is in {tool_holder})",
+                "terminal_conditions_set": [
+                    "({bowl} contains {food}) AND ({tool} is in {tool_holder})"
+                ]
+            },
+            "place_bowl_on_plate": {
+                "id": "place_bowl_on_plate",
+                "type": "skill",
+                "skill_description": "Place a bowl on a plate while maintaining its contents",
+                "instruction": "Put {bowl} on {plate}",
+                "metadata": {
+                    "author": "Zhexin Shen",
+                    "tags": [
+                        "place",
+                        "manipulation",
+                        "kitchen"
+                    ]
+                },
+                "initial_condition": "({bowl} contains {food}) AND ({plate} is empty)",
+                "terminal_conditions_set": [
+                    "({bowl} is on {plate}) AND ({bowl} contains {food})"
+                ]
+            },
+            "recover_bowl": {
+                "id": "recover_bowl",
+                "type": "skill",
+                "skill_description": "recover the bowl to a valid state",
+                "instruction": "recover {bowl} to a valid state",
+                "metadata": {
+                    "author": "Zhexin Shen",
+                    "tags": [
+                        "recover",
+                        "manipulation",
+                        "kitchen"
+                    ]
+                },
+                "initial_condition": "({bowl} is on {plate}) AND ({bowl} contains {food})",
+                "terminal_conditions_set": [
+                    "({bowl} is empty) and ({bowl} is not on {plate}) and ({plate} is empty)"
+                ]
+            },
+            "stack_bowl": {
+                "id": "stack_bowl",
+                "type": "skill",
+                "skill_description": "stack the bowl on top of the other bowl",
+                "instruction": "stack {bowl_up} on {bowl_down}",
+                "metadata": {
+                    "author": "Zhexin Shen",
+                    "tags": [
+                        "stack",
+                        "manipulation",
+                        "kitchen"
+                    ]
+                },
+                "initial_condition": "({bowl_up} is not stacked with {bowl_down})",
+                "terminal_conditions_set": [
+                    "({bowl_up} is stacked with {bowl_down})"
+                ]
+            }
+        }
+    }
+}

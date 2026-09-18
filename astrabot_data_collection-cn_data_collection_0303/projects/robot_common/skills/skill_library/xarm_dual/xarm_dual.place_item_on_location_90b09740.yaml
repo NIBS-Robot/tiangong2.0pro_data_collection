@@ -1,0 +1,18 @@
+arguments:
+    objects_grounding:
+        in_the_black_box: 'in the black box reacheable to the robot '
+        robot_gripper: the gripper of the robot
+        spoon: the spoon in the gripper of the robot arm
+grounded: true
+initial_condition: (<spoon> is in the <robot_gripper>)
+instruction: Place <spoon> <in_the_black_box>
+metadata:
+    author: Zhexin Shen
+    original_skill_id: xarm_dual.place_item_on_location
+    tags:
+    - place
+    - manipulation
+robot_type: xarm_dual
+skill_description: Place the item on the location
+skill_id: xarm_dual.place_item_on_location_90b09740
+terminal_conditions_set: (<spoon> is on <in_the_black_box>)

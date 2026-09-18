@@ -1,0 +1,4 @@
+task_id: xarm_umi_dual:sweeping
+skill_ids:
+  - xarm_umi_dual.sweep_trash_84c1h8f
+

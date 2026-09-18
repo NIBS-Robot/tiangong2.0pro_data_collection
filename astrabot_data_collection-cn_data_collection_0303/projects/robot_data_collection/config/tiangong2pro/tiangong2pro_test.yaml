@@ -1,0 +1,116 @@
+# Tiangong 2 Pro (天工2.0 Pro) data collection config.
+#
+# State-only: no camera streams and no chassis (the MPC model is a fixed-base
+# DefaultManipulator). The `features` block below mirrors what the
+# `tiangong2pro` entry of the robot registry declares; the LeRobot recorder
+# reads the schema from the registry, this block is for the AstraHub path.
+robot_type: tiangong2pro
+repo_id: tiangong2pro_dataset/tiangong2pro_teleop_test
+root: ./data/dataset_{}/
+fps: 15
+use_videos: false
+features:
+  observation_states_ee_pose_left:
+    dtype: float32
+    shape:
+    - 9
+    raw_shape:
+    - 6
+    rep: rotation_6d
+    from_rep: euler
+    names:
+    - x
+    - y
+    - z
+    - a11
+    - a12
+    - a13
+    - a21
+    - a22
+    - a23
+    hz: 50
+  observation_states_joint_angle_left:
+    dtype: float32
+    shape:
+    - 7
+    names: null
+    hz: 50
+  observation_states_gripper_left:
+    dtype: float32
+    shape:
+    - 1
+    names: null
+    hz: 50
+  observation_states_ee_pose_right:
+    dtype: float32
+    shape:
+    - 9
+    raw_shape:
+    - 6
+    rep: rotation_6d
+    from_rep: euler
+    names:
+    - x
+    - y
+    - z
+    - a11
+    - a12
+    - a13
+    - a21
+    - a22
+    - a23
+    hz: 50
+  observation_states_joint_angle_right:
+    dtype: float32
+    shape:
+    - 7
+    names: null
+    hz: 50
+  observation_states_gripper_right:
+    dtype: float32
+    shape:
+    - 1
+    names: null
+    hz: 50
+  observation_states_joint_angle_head:
+    dtype: float32
+    shape:
+    - 3
+    names: null
+    hz: 50
+  action_left:
+    dtype: float32
+    shape:
+    - 8
+    raw_shape:
+    - 7
+    rep: joint
+    names: null
+    hz: 200
+  action_right:
+    dtype: float32
+    shape:
+    - 8
+    raw_shape:
+    - 7
+    rep: joint
+    names: null
+    hz: 200
+  timestamp:
+    dtype: float32
+    shape:
+    - 1
+    names: null
+  skill_id:
+    dtype: string
+    shape:
+    - 1
+    names: null
+  task_id:
+    dtype: string
+    shape:
+    - 1
+    names: null
+task_id: tiangong2pro:teleop_test
+skill_ids:
+- tiangong2pro.teleop_test

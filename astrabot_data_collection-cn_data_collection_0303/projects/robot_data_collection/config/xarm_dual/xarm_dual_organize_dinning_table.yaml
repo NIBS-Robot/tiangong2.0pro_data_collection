@@ -1,0 +1,175 @@
+robot_type: xarm_dual
+repo_id: qg_dataset/xarm_dual_base
+root: ./data/dataset_{}/
+fps: 30
+use_videos: true
+features:
+  observation_images_right_eye:
+    dtype: video
+    shape:
+    - 480
+    - 640
+    - 3
+    names:
+    - height
+    - width
+    - channel
+    hz: 30
+  observation_images_left_wrist:
+    dtype: video
+    shape:
+    - 480
+    - 640
+    - 3
+    names:
+    - height
+    - width
+    - channel
+    hz: 30
+  observation_images_right_wrist:
+    dtype: video
+    shape:
+    - 480
+    - 640
+    - 3
+    names:
+    - height
+    - width
+    - channel
+    hz: 30
+  observation_states_ee_pose_left:
+    dtype: float32
+    shape:
+    - 9
+    raw_shape:
+    - 6
+    rep: rotation_6d
+    from_rep: euler
+    names:
+    - x
+    - y
+    - z
+    - a11
+    - a12
+    - a13
+    - a21
+    - a22
+    - a23
+    hz: 50
+  observation_states_joint_angle_left:
+    dtype: float32
+    shape:
+    - 7
+    names: null
+    hz: 50
+  observation_states_gripper_position_left:
+    dtype: float32
+    shape:
+    - 1
+    names: null
+    hz: 50
+  observation_states_ee_pose_right:
+    dtype: float32
+    shape:
+    - 9
+    raw_shape:
+    - 6
+    rep: rotation_6d
+    from_rep: euler
+    names:
+    - x
+    - y
+    - z
+    - a11
+    - a12
+    - a13
+    - a21
+    - a22
+    - a23
+    hz: 50
+  observation_states_joint_angle_right:
+    dtype: float32
+    shape:
+    - 7
+    names: null
+    hz: 50
+  observation_states_gripper_position_right:
+    dtype: float32
+    shape:
+    - 1
+    names: null
+    hz: 50
+  action_left:
+    dtype: float32
+    shape:
+    - 10
+    raw_shape:
+    - 7
+    rep: rotation_6d
+    from_rep: euler
+    names:
+    - x
+    - y
+    - z
+    - a11
+    - a12
+    - a13
+    - a21
+    - a22
+    - a23
+    - gripper
+    hz: 75
+  action_right:
+    dtype: float32
+    shape:
+    - 10
+    raw_shape:
+    - 7
+    rep: rotation_6d
+    from_rep: euler
+    names:
+    - x
+    - y
+    - z
+    - a11
+    - a12
+    - a13
+    - a21
+    - a22
+    - a23
+    - gripper
+    hz: 75
+  timestamp:
+    dtype: float32
+    shape:
+    - 1
+    names: null
+  skill_id:
+    dtype: string
+    shape:
+    - 1
+    names: null
+  task_id:
+    dtype: string
+    shape:
+    - 1
+    names: null
+task_id: xarm_dual:coffee_serve
+skill_ids:
+  - xarm_dual.pick_up_item_86cc43f0 # Pick up the table mat
+  - xarm_dual.place_item_on_location_e3076d56 # Place the table mat on the front of the robot
+  - xarm_dual.open_table_mat_92fd68b6 # Open the table mat
+  - xarm_dual.pick_up_item_4069ed46 # Pick up the bowl
+  - xarm_dual.place_item_on_location_330ea7bc # Place the bowl on the right side of the table mat
+  - xarm_dual.pick_up_item_4069ed46 # Pick up the bowl
+  - xarm_dual.place_item_on_location_4e8c1971 # Place the bowl on the left side of the table mat
+  - xarm_dual.pick_up_item_0b9c9ab0 # Pick up the plate
+  - xarm_dual.place_item_on_location_9dd1b7ec # Place the plate on the right side of the table mat
+  - xarm_dual.pick_up_item_0b9c9ab0 # Pick up the plate
+  - xarm_dual.place_item_on_location_fdcc2965 # Place the plate on the left side of the table mat
+  - xarm_dual.pick_up_item_4ac065cf # Pick up the spoon
+  - xarm_dual.place_item_on_location_c0a48341 # Place the spoon on the right side of the table mat
+  - xarm_dual.pick_up_item_863feea8 # Pick up the fork
+  - xarm_dual.place_item_on_location_7bc209c7 # Place the fork on the center of the table mat
+  - xarm_dual.pick_up_item_5f656033 # Pick up the knife
+  - xarm_dual.place_item_on_location_18eb741d # Place the knife on the left side of the table mat

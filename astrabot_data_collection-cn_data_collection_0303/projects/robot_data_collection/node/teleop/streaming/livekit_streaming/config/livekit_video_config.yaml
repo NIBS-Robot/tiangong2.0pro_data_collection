@@ -1,0 +1,39 @@
+# this is a dora node that you will use to bridge the teleop data from the livekit server to the dora node
+# we will use this as a template for the livekit teleop node
+
+- id: robot_livekit_publisher
+  custom:
+    source: ../../data_collection_dora/node/teleop/streaming/livekit_streaming/livekit_dora_bridge_publisher.py
+    inputs:
+      tick: dora/timer/millis/33 
+      stop: keyboard/esc
+      video_image: head_camera/right_image
+    envs:
+      IMAGE_WIDTH: 640
+      IMAGE_HEIGHT: 480
+      FPS: 30
+      LIVEKIT_SERVER_IP: 192.168.10.13
+      LIVEKIT_SERVER_PORT: 7880
+      LIVEKIT_TOKEN_PORT: 5000
+      LIVEKIT_ROOM_NAME: my-room  
+      LIVEKIT_IDENTITY: video_livekit_publisher
+      CONFIG_PATH: ../../data_collection_dora/node/teleop/streaming/livekit_streaming/config/livekit_video_config.yaml
+
+- id: robot_livekit_subscriber
+  custom:
+    source: ../../data_collection_dora/node/teleop/streaming/livekit_streaming/livekit_dora_bridge_subscriber.py
+    inputs:
+      tick: dora/timer/millis/33 
+      stop: keyboard/esc
+    outputs:
+      - video_image
+    envs:
+      IMAGE_WIDTH: 640
+      IMAGE_HEIGHT: 480
+      FPS: 30
+      LIVEKIT_SERVER_IP: 192.168.10.13
+      LIVEKIT_SERVER_PORT: 7880
+      LIVEKIT_TOKEN_PORT: 5000
+      LIVEKIT_ROOM_NAME: my-room  
+      LIVEKIT_IDENTITY: video_livekit_subscriber
+      CONFIG_PATH: ../../data_collection_dora/node/teleop/streaming/livekit_streaming/config/livekit_video_config.yaml

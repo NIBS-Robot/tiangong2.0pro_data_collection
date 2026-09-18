@@ -1,0 +1,67 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Uptrace Configuration Schema",
+  "description": "Configuration contract for Uptrace tracing and logging integration",
+  "type": "object",
+  "required": [
+    "uptrace_dsn",
+    "deployment_environment"
+  ],
+  "properties": {
+    "uptrace_dsn": {
+      "type": "string",
+      "description": "Uptrace Data Source Name with authentication token",
+      "pattern": "^https://[a-zA-Z0-9_-]+@[a-zA-Z0-9.-]+/[a-zA-Z0-9_-]+$",
+      "examples": [
+        "https://token123@uptrace.dev/project1",
+        "https://abc_def@uptrace.example.com/prod"
+      ]
+    },
+    "uptrace_enabled": {
+      "type": "boolean",
+      "description": "Master switch to enable/disable all tracing and logging",
+      "default": true
+    },
+    "trace_sample_rate": {
+      "type": "number",
+      "description": "Percentage of traces to sample (0.0 = 0%, 1.0 = 100%)",
+      "minimum": 0.0,
+      "maximum": 1.0,
+      "default": 1.0
+    },
+    "log_level_filter": {
+      "type": "string",
+      "description": "Minimum log severity level to export to Uptrace",
+      "enum": ["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"],
+      "default": "WARNING"
+    },
+    "export_timeout_seconds": {
+      "type": "integer",
+      "description": "Timeout for OTLP export operations in seconds",
+      "minimum": 1,
+      "maximum": 300,
+      "default": 30
+    },
+    "export_max_batch_size": {
+      "type": "integer",
+      "description": "Maximum number of spans/logs per batch export",
+      "minimum": 1,
+      "maximum": 10000,
+      "default": 512
+    },
+    "service_name": {
+      "type": "string",
+      "description": "Service identifier in traces and logs",
+      "minLength": 1,
+      "maxLength": 255,
+      "default": "datasethub-backend",
+      "pattern": "^[a-zA-Z0-9-_]+$"
+    },
+    "deployment_environment": {
+      "type": "string",
+      "description": "Deployment environment name",
+      "enum": ["development", "staging", "production"]
+    }
+  },
+  "additionalProperties": false
+}

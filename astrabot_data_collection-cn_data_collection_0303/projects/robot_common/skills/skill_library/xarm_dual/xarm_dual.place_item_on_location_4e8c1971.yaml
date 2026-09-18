@@ -1,0 +1,20 @@
+arguments:
+    objects_grounding:
+        bowl: the bowl in the robot gripper
+        robot_gripper: the gripper of the robot
+        the left-side of the grey rectangle of the Table Mat: the left-side of the
+            grey rectangle of the Table Mat
+grounded: true
+initial_condition: (<bowl> is in the <robot_gripper>)
+instruction: Place <bowl> <the left-side of the grey rectangle of the Table Mat>
+metadata:
+    author: Zhexin Shen
+    original_skill_id: xarm_dual.place_item_on_location
+    tags:
+    - place
+    - manipulation
+robot_type: xarm_dual
+skill_description: Place the item on the location
+skill_id: xarm_dual.place_item_on_location_4e8c1971
+terminal_conditions_set: (<bowl> is on <the left-side of the grey rectangle of the
+    Table Mat>)

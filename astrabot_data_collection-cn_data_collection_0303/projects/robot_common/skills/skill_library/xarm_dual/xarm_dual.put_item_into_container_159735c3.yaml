@@ -1,0 +1,18 @@
+arguments:
+    objects_grounding:
+        coffee_cup: the coffee cup in the gripper of the robot
+        coffee_cup_paper_bag: 'the coffee cup bag in front of the robot '
+        table: the table in the center of the head camera frame
+grounded: true
+initial_condition: (<coffee_cup> is on <table>)
+instruction: Put <coffee_cup> into <coffee_cup_paper_bag>
+metadata:
+    author: Zhexin Shen
+    original_skill_id: xarm_dual.put_item_into_container
+    tags:
+    - place
+    - manipulation
+robot_type: xarm_dual
+skill_description: Put item into container
+skill_id: xarm_dual.put_item_into_container_159735c3
+terminal_conditions_set: (<coffee_cup> is in <coffee_cup_paper_bag>)

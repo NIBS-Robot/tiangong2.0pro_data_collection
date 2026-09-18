@@ -1,0 +1,1392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Robot Skill Graph Builder</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/lodash@4.17.21/lodash.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/backbone@1.4.1/backbone-min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jointjs@3.5.2/dist/joint.min.js"></script>
+    <style>
+        #cy {
+            width: 100%;
+            height: 700px;
+            background-color: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 5px;
+        }
+        .sidebar {
+            height: 700px;
+            overflow-y: auto;
+            border-right: 1px solid #dee2e6;
+        }
+        .skill-item {
+            cursor: pointer;
+            padding: 10px;
+            margin-bottom: 5px;
+            border-radius: 5px;
+            background-color: #e9ecef;
+            transition: all 0.2s;
+        }
+        .skill-item:hover {
+            background-color: #dee2e6;
+        }
+        .node-info {
+            border-left: 1px solid #dee2e6;
+            height: 700px;
+            overflow-y: auto;
+            padding: 15px;
+        }
+        .graph-toolbar {
+            margin-bottom: 1rem;
+        }
+        .skill-tree {
+            margin: 10px;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+        .robot-type {
+            padding: 8px;
+            background-color: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            margin-bottom: 4px;
+            cursor: pointer;
+            user-select: none;
+        }
+        .robot-type:hover {
+            background-color: #e9ecef;
+        }
+        .tree-toggle {
+            display: inline-block;
+            width: 20px;
+            text-align: center;
+            color: #6c757d;
+        }
+        .skill-count {
+            color: #6c757d;
+            font-size: 0.9em;
+            margin-left: 8px;
+        }
+        .robot-skills {
+            margin-left: 20px;
+            padding: 8px;
+        }
+        .skill-item {
+            padding: 8px;
+            margin: 4px 0;
+            background-color: white;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            cursor: move;
+        }
+        .skill-item:hover {
+            background-color: #f8f9fa;
+            border-color: #ced4da;
+        }
+        .skill-item.dragging {
+            opacity: 0.5;
+        }
+        .skill-description {
+            font-size: 0.9em;
+            color: #6c757d;
+            margin-top: 4px;
+        }
+        #loadingSkills {
+            padding: 20px;
+            text-align: center;
+            color: #6c757d;
+        }
+        #noSkillsMsg {
+            padding: 20px;
+            text-align: center;
+            color: #dc3545;
+        }
+        .alert {
+            padding: 12px;
+            margin: 10px;
+            border-radius: 4px;
+        }
+        .alert-danger {
+            color: #721c24;
+            background-color: #f8d7da;
+            border: 1px solid #f5c6cb;
+        }
+        #graphPanel {
+            position: relative;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            background: #fff;
+            overflow: hidden;
+        }
+        .joint-paper {
+            background-color: transparent !important;
+        }
+        .joint-element.joint-type-standard-rectangle {
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.1));
+        }
+        .joint-element.joint-type-standard-rectangle:hover {
+            filter: drop-shadow(0 4px 8px rgba(0,0,0,0.15));
+        }
+        .joint-link:hover .connection {
+            stroke: #4a90e2;
+            stroke-width: 3;
+        }
+        .joint-port circle {
+            transition: fill 0.2s, stroke-width 0.2s;
+        }
+        .joint-port circle:hover {
+            fill: #e8f0fe !important;
+            stroke-width: 3 !important;
+        }
+        .zoom-controls {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background: white;
+            padding: 5px;
+            border-radius: 5px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            z-index: 1000;
+        }
+        .zoom-controls button {
+            width: 30px;
+            height: 30px;
+            margin: 0 2px;
+            padding: 0;
+            font-size: 18px;
+            line-height: 1;
+            border: 1px solid #ddd;
+            background: white;
+            cursor: pointer;
+            border-radius: 3px;
+        }
+        .zoom-controls button:hover {
+            background: #f5f5f5;
+        }
+        .zoom-controls .zoom-level {
+            display: inline-block;
+            padding: 0 10px;
+            font-size: 14px;
+            vertical-align: middle;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid mt-4">
+        <h1 class="mb-4">Robot Skill Graph Builder</h1>
+        
+        <div class="graph-toolbar">
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <div class="input-group">
+                        <input type="text" id="graphName" class="form-control" placeholder="Graph Name">
+                        <button id="saveGraphBtn" class="btn btn-primary">Save Graph</button>
+                        <button id="loadGraphBtn" class="btn btn-secondary">Load Graph</button>
+                    </div>
+                </div>
+                <div class="col-md-6 text-end">
+                    <button id="newGraphBtn" class="btn btn-success">New Graph</button>
+                    <button id="validateGraphBtn" class="btn btn-warning">Validate Graph</button>
+                    <button id="generateConfigBtn" class="btn btn-info">Generate Config</button>
+                    <a href="/" class="btn btn-outline-secondary ms-2">Back to Grounding</a>
+                </div>
+            </div>
+        </div>
+        
+        <div class="row">
+            <!-- Skill Library Sidebar -->
+            <div class="col-md-3 sidebar">
+                <h5>Grounded Skills</h5>
+                <div class="mb-3">
+                    <button id="refreshSkillsBtn" class="btn btn-sm btn-outline-primary">Refresh Skills</button>
+                </div>
+                <div id="skillLibrary" class="skill-library">
+                    <!-- Skill items will be added here dynamically -->
+                    <div class="text-center p-4" id="loadingSkills">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                        <p class="mt-2">Loading skills...</p>
+                    </div>
+                    <div id="noSkillsMsg" style="display: none;" class="text-center p-4">
+                        <p>No grounded skills found. Ground some skills first.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Graph Canvas -->
+            <div class="col-md-6">
+                <div id="graphPanel"></div>
+                <div class="zoom-controls">
+                    <button id="zoomInBtn" title="Zoom In">+</button>
+                    <span class="zoom-level">100%</span>
+                    <button id="zoomOutBtn" title="Zoom Out">-</button>
+                    <button id="zoomFitBtn" title="Fit to Screen">⤢</button>
+                </div>
+                <div class="mt-2 text-center">
+                    <small class="text-muted">Drag skills from the left panel to add them to the graph.<br>
+                        Connect skills by clicking on one node then another.<br>
+                        Right-click a node or edge to delete it.
+                    </small>
+                </div>
+            </div>
+            
+            <!-- Node Details Panel -->
+            <div class="col-md-3 node-info">
+                <h5>Node Details</h5>
+                <div id="nodeDetails">
+                    <p class="text-muted">Select a node to view its details.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Load Graph Modal -->
+    <div class="modal fade" id="loadGraphModal" tabindex="-1" aria-labelledby="loadGraphModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="loadGraphModalLabel">Load Saved Graph</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="graphsList">
+                        <!-- Saved graphs will be listed here -->
+                        <div class="text-center" id="loadingGraphs">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                            <p class="mt-2">Loading graphs...</p>
+                        </div>
+                        <div id="noGraphsMsg" style="display: none;" class="text-center">
+                            <p>No saved graphs found.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Server File Browser Modal -->
+    <div class="modal fade" id="serverFileBrowserModal" tabindex="-1" aria-labelledby="serverFileBrowserModalLabel" aria-hidden="true" style="z-index: 1060;">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="serverFileBrowserModalLabel">Browse Files</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="d-flex justify-content-between mb-3">
+                        <h6 id="fileBrowserTitle">Select a file:</h6>
+                        <button id="refreshFileListBtn" class="btn btn-sm btn-outline-primary">Refresh</button>
+                    </div>
+                    <div id="serverFilesList" class="list-group" style="max-height: 400px; overflow-y: auto;">
+                        <div class="text-center p-3">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                            <p class="mt-2">Loading files...</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Generate Config Modal -->
+    <div class="modal fade" id="generateConfigModal" tabindex="-1" aria-labelledby="generateConfigModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="generateConfigModalLabel">Create Robot Configuration with Skill Pipeline</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-info">
+                        <p>This will create a new configuration file based on a base YAML (like xarm_mobile_dual_base.yaml), adding:</p>
+                        <ul>
+                            <li>A <code>skill_ids</code> list containing the skills in the order defined by your graph</li>
+                            <li>A <code>task_id</code> field that defines the task for this specific configuration</li>
+                        </ul>
+                    </div>
+                    <form id="generateConfigForm">
+                        <div class="mb-3">
+                            <label for="baseConfigPath" class="form-label">Base Config YAML Path:</label>
+                            <div class="input-group">
+                                <input type="text" class="form-control" id="baseConfigPath" name="base_config_path" 
+                                       placeholder="Path to base YAML config (e.g., xarm_mobile_dual_base.yaml)">
+                                <button type="button" id="browseBaseConfigBtn" class="btn btn-outline-secondary">Browse</button>
+                            </div>
+                            <div class="form-text">Select a base YAML configuration file to extend (like xarm_mobile_dual_base.yaml)</div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="taskId" class="form-label">Task ID:</label>
+                            <input type="text" class="form-control" id="taskId" name="task_id" 
+                                   placeholder="Enter a task ID for this graph (e.g., xarm_mobile_dual:serve_pasta)">
+                            <div class="form-text">The task ID will be added to the configuration</div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="outputConfigPath" class="form-label">Output Config Path:</label>
+                            <div class="input-group">
+                                <input type="text" class="form-control" id="outputConfigPath" name="output_config_path" 
+                                       placeholder="Path to save the generated config file">
+                                <button type="button" id="browseOutputPathBtn" class="btn btn-outline-secondary">Browse</button>
+                            </div>
+                            <div class="form-text">Where to save the generated config file</div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="includeSkillsCheck" name="include_skills" checked>
+                                <label class="form-check-label" for="includeSkillsCheck">
+                                    Include skill_ids list in configuration
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div id="configPreviewContainer" class="mb-3" style="display: none;">
+                            <label class="form-label">Configuration Preview:</label>
+                            <pre id="configPreview" class="p-3 bg-light border rounded" style="max-height: 300px; overflow-y: auto;"></pre>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" id="previewConfigBtn">Preview</button>
+                    <button type="button" class="btn btn-success" id="saveConfigBtn">Generate & Save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Initialize graph and paper after DOM is ready
+        let graph, paper;
+        let currentRobotType = null;
+
+        $(document).ready(function() {
+            // First initialize the graph
+            initializeGraph();
+            
+            // Then load the skills
+            loadGroundedSkills();
+            
+            // Add refresh button handler
+            $('#refreshSkillsBtn').click(function() {
+                loadGroundedSkills();
+            });
+        });
+
+        function initializeGraph() {
+            // Initialize the graph
+            graph = new joint.dia.Graph;
+
+            // Initialize the paper with more interactive options
+            paper = new joint.dia.Paper({
+                el: document.getElementById('graphPanel'),
+                model: graph,
+                width: '100%',
+                height: 600,
+                gridSize: 10,
+                drawGrid: true,
+                background: {
+                    color: 'rgba(0, 0, 0, 0.05)'
+                },
+                interactive: {
+                    vertexAdd: false,
+                    vertexMove: false,
+                    labelMove: false,
+                    arrowheadMove: false,
+                    vertexRemove: false,
+                    addLinkFromMagnet: true,
+                    linkMove: true,
+                    cellMove: true
+                },
+                defaultLink: new joint.shapes.standard.Link({
+                    attrs: {
+                        line: {
+                            stroke: '#333333',
+                            strokeWidth: 2,
+                            targetMarker: {
+                                type: 'path',
+                                d: 'M 10 -5 0 0 10 5 z'
+                            }
+                        }
+                    },
+                    router: { name: 'manhattan' },
+                    connector: { name: 'rounded' }
+                }),
+                validateConnection: function(cellViewS, magnetS, cellViewT, magnetT, end, linkView) {
+                    // Prevent linking to input port from input port
+                    if (magnetS && magnetS.getAttribute('port-group') === 'in' &&
+                        magnetT && magnetT.getAttribute('port-group') === 'in') return false;
+                    // Prevent linking output port to output port
+                    if (magnetS && magnetS.getAttribute('port-group') === 'out' &&
+                        magnetT && magnetT.getAttribute('port-group') === 'out') return false;
+                    // Prevent linking to input port from output port of the same element
+                    if (cellViewS === cellViewT) return false;
+                    
+                    return true;
+                },
+                validateMagnet: function(cellView, magnet) {
+                    // Prevent linking from input ports
+                    return magnet.getAttribute('port-group') !== 'in';
+                }
+            });
+
+            // Add tools for links
+            const linkTools = new joint.dia.ToolsView({
+                tools: [
+                    new joint.linkTools.Vertices(),
+                    new joint.linkTools.Segments(),
+                    new joint.linkTools.Remove()
+                ]
+            });
+
+            // Show tools on link hover
+            paper.on('link:mouseenter', function(linkView) {
+                linkView.addTools(linkTools);
+            });
+
+            paper.on('link:mouseleave', function(linkView) {
+                linkView.removeTools();
+            });
+
+            // Enable node deletion on right click
+            paper.on('element:contextmenu', function(elementView, evt) {
+                evt.preventDefault();
+                elementView.model.remove();
+            });
+
+            // Enable link deletion on right click
+            paper.on('link:contextmenu', function(linkView, evt) {
+                evt.preventDefault();
+                linkView.model.remove();
+            });
+
+            // Show node details when clicked
+            paper.on('element:pointerclick', function(elementView, evt) {
+                const node = elementView.model;
+                const skill = node.get('skillData');
+                
+                if (skill) {
+                    // Load the full skill metadata from the server
+                    $.ajax({
+                        url: '/get_skill_metadata',
+                        method: 'GET',
+                        data: { skill_path: skill.path },
+                        success: function(response) {
+                            if (response.success) {
+                                const metadata = response.metadata;
+                                // Helper function to escape HTML special characters
+                                function escapeHtml(text) {
+                                    return text
+                                        .replace(/&/g, "&amp;")
+                                        .replace(/</g, "&lt;")
+                                        .replace(/>/g, "&gt;")
+                                        .replace(/"/g, "&quot;")
+                                        .replace(/'/g, "&#039;");
+                                }
+                                
+                                const details = `
+                                    <h6>Skill ID:</h6>
+                                    <p>${escapeHtml(metadata.skill_id)}</p>
+                                    
+                                    <h6>Instruction:</h6>
+                                    <p>${escapeHtml(metadata.instruction)}</p>
+                                    
+                                    <h6>Initial Condition:</h6>
+                                    <p class="text-primary"><code>${escapeHtml(metadata.initial_condition)}</code></p>
+                                    
+                                    <h6>Terminal Conditions:</h6>
+                                    <p class="text-danger"><code>${escapeHtml(metadata.terminal_conditions_set)}</code></p>
+                                `;
+                                $('#nodeDetails').html(details);
+                            } else {
+                                $('#nodeDetails').html(`
+                                    <div class="alert alert-danger">
+                                        Error loading skill metadata: ${response.error}
+                                    </div>
+                                `);
+                            }
+                        },
+                        error: function() {
+                            $('#nodeDetails').html(`
+                                <div class="alert alert-danger">
+                                    Failed to load skill metadata
+                                </div>
+                            `);
+                        }
+                    });
+                }
+            });
+
+            // Clear node details when clicking on blank space
+            paper.on('blank:pointerclick', function() {
+                $('#nodeDetails').html('<p class="text-muted">Select a node to view its details.</p>');
+            });
+
+            // Make paper responsive
+            function resizePaper() {
+                const graphPanel = document.getElementById('graphPanel');
+                paper.setDimensions(graphPanel.offsetWidth, graphPanel.offsetHeight);
+            }
+            window.addEventListener('resize', resizePaper);
+            resizePaper();
+
+            // Configure port groups
+            joint.shapes.standard.Rectangle.define('skill.Node', {
+                ports: {
+                    groups: {
+                        'in': {
+                            position: 'top',
+                            attrs: {
+                                circle: {
+                                    r: 6,
+                                    magnet: true,
+                                    stroke: '#000000',
+                                    strokeWidth: 2,
+                                    fill: '#ffffff'
+                                }
+                            }
+                        },
+                        'out': {
+                            position: 'bottom',
+                            attrs: {
+                                circle: {
+                                    r: 6,
+                                    magnet: true,
+                                    stroke: '#000000',
+                                    strokeWidth: 2,
+                                    fill: '#ffffff'
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Handle dropping skills onto the graph
+            $('#graphPanel').on('dragover', function(e) {
+                e.preventDefault();
+                e.originalEvent.dataTransfer.dropEffect = 'copy';
+            });
+
+            $('#graphPanel').on('drop', function(e) {
+                e.preventDefault();
+                const data = e.originalEvent.dataTransfer.getData('text/plain');
+                if (!data) return;
+
+                try {
+                    const skill = JSON.parse(data);
+                    const robotType = skill.id.split('.')[0];
+                    
+                    // Check if this is the first node
+                    if (graph.getCells().length === 0) {
+                        currentRobotType = robotType;
+                    } else if (robotType !== currentRobotType) {
+                        alert(`Cannot mix skills from different robot types. This graph is for ${currentRobotType} skills only.`);
+                        return;
+                    }
+
+                    // Get drop coordinates relative to the paper
+                    const paperRect = paper.el.getBoundingClientRect();
+                    const x = e.clientX - paperRect.left;
+                    const y = e.clientY - paperRect.top;
+
+                    // Create the node
+                    const node = createSkillNode(skill, x, y);
+                    graph.addCell(node);
+                } catch (error) {
+                    console.error('Error adding node:', error);
+                }
+            });
+
+            // Handle link creation
+            paper.on('link:connect', function(linkView, evt, elementViewConnected, magnet) {
+                const sourceNode = linkView.model.getSourceElement();
+                const targetNode = linkView.model.getTargetElement();
+                
+                if (sourceNode && targetNode) {
+                    const sourceSkill = sourceNode.get('skillData');
+                    const targetSkill = targetNode.get('skillData');
+                    
+                    if (sourceSkill && targetSkill) {
+                        const sourceType = sourceSkill.id.split('.')[0];
+                        const targetType = targetSkill.id.split('.')[0];
+                        
+                        if (sourceType !== targetType) {
+                            alert(`Cannot connect skills from different robot types (${sourceType} → ${targetType})`);
+                            linkView.model.remove();
+                        }
+                    }
+                }
+            });
+
+            // Add zoom functionality
+            let currentScale = 1;
+
+            // Mouse wheel zoom
+            paper.on('blank:mousewheel cell:mousewheel', function(evt, x, y, delta) {
+                evt.preventDefault();
+                const factor = delta > 0 ? 1.1 : 0.9;
+                zoomTo(currentScale * factor, { x: evt.offsetX, y: evt.offsetY });
+            });
+
+            // Zoom buttons
+            $('#zoomInBtn').click(function() {
+                zoomTo(currentScale * 1.2);
+            });
+
+            $('#zoomOutBtn').click(function() {
+                zoomTo(currentScale * 0.8);
+            });
+
+            $('#zoomFitBtn').click(function() {
+                fitToContent();
+            });
+
+            function zoomTo(scale, origin) {
+                // Limit zoom scale
+                scale = Math.min(Math.max(scale, 0.2), 3);
+                
+                if (origin) {
+                    // Zoom to point
+                    const bbox = paper.getContentBBox();
+                    const ox = origin.x - bbox.x;
+                    const oy = origin.y - bbox.y;
+                    
+                    paper.translate(
+                        ox - (ox * scale / currentScale),
+                        oy - (oy * scale / currentScale)
+                    );
+                }
+                
+                paper.scale(scale);
+                currentScale = scale;
+                
+                // Update zoom level display
+                $('.zoom-level').text(Math.round(scale * 100) + '%');
+            }
+
+            function fitToContent() {
+                paper.scaleContentToFit({
+                    padding: 50,
+                    minScale: 0.2,
+                    maxScale: 3
+                });
+                
+                currentScale = paper.scale().sx;
+                $('.zoom-level').text(Math.round(currentScale * 100) + '%');
+            }
+
+            // Enable panning
+            let isPanning = false;
+            let panStartX, panStartY;
+
+            paper.on('blank:pointerdown', function(evt, x, y) {
+                isPanning = true;
+                panStartX = evt.clientX;
+                panStartY = evt.clientY;
+                $('body').css('cursor', 'grabbing');
+            });
+
+            paper.on('blank:pointermove', function(evt) {
+                if (isPanning) {
+                    const dx = evt.clientX - panStartX;
+                    const dy = evt.clientY - panStartY;
+                    
+                    paper.translate(dx, dy);
+                    
+                    panStartX = evt.clientX;
+                    panStartY = evt.clientY;
+                }
+            });
+
+            $(document).on('pointerup', function() {
+                isPanning = false;
+                $('body').css('cursor', 'default');
+            });
+        }
+
+        function createSkillNode(skill, x, y) {
+            // Use instruction as the label instead of skill ID
+            const label = skill.instruction || 'No instruction available';
+            
+            const node = new joint.shapes.standard.Rectangle({
+                position: { x, y },
+                size: { width: 250, height: 100 },
+                attrs: {
+                    root: {
+                        magnet: false
+                    },
+                    body: {
+                        fill: '#4285F4',
+                        stroke: '#2265D1',
+                        strokeWidth: 2,
+                        rx: 8,
+                        ry: 8
+                    },
+                    label: {
+                        text: label,
+                        fill: '#ffffff',
+                        fontSize: 14,
+                        fontFamily: 'Arial',
+                        fontWeight: 'bold',
+                        textWrap: {
+                            width: -20,
+                            height: -20,
+                            ellipsis: true
+                        },
+                        textVerticalAnchor: 'middle',
+                        textAnchor: 'middle'
+                    }
+                },
+                ports: {
+                    groups: {
+                        'in': {
+                            position: {
+                                name: 'top',
+                                args: {
+                                    dx: 0,
+                                    dy: 0
+                                }
+                            },
+                            attrs: {
+                                circle: {
+                                    r: 6,
+                                    magnet: true,
+                                    stroke: '#ffffff',
+                                    strokeWidth: 2,
+                                    fill: '#4285F4'
+                                }
+                            },
+                            label: {
+                                position: 'top'
+                            }
+                        },
+                        'out': {
+                            position: {
+                                name: 'bottom',
+                                args: {
+                                    dx: 0,
+                                    dy: 0
+                                }
+                            },
+                            attrs: {
+                                circle: {
+                                    r: 6,
+                                    magnet: true,
+                                    stroke: '#ffffff',
+                                    strokeWidth: 2,
+                                    fill: '#4285F4'
+                                }
+                            },
+                            label: {
+                                position: 'bottom'
+                            }
+                        }
+                    }
+                },
+                skillData: skill
+            });
+
+            // Add ports
+            node.addPort({
+                group: 'in',
+                attrs: { circle: { fill: '#4285F4', stroke: '#ffffff', magnet: true }}
+            });
+            node.addPort({
+                group: 'out',
+                attrs: { circle: { fill: '#4285F4', stroke: '#ffffff', magnet: true }}
+            });
+
+            return node;
+        }
+
+        function loadGroundedSkills() {
+            $('#loadingSkills').show();
+            $('#noSkillsMsg').hide();
+            $('#skillLibrary').empty();
+            
+            $.ajax({
+                url: '/list_grounded_skills',
+                method: 'GET',
+                success: function(response) {
+                    $('#loadingSkills').hide();
+                    
+                    if (response.success && response.skills && response.skills.length > 0) {
+                        // Group skills by robot type
+                        const skillsByType = {};
+                        response.skills.forEach(function(skill) {
+                            const robotType = skill.id.split('.')[0];
+                            if (!skillsByType[robotType]) {
+                                skillsByType[robotType] = [];
+                            }
+                            skillsByType[robotType].push(skill);
+                        });
+                        
+                        // Create tree view
+                        const $treeView = $('<div class="skill-tree">');
+                        
+                        // Sort robot types alphabetically
+                        Object.keys(skillsByType).sort().forEach(robotType => {
+                            const skills = skillsByType[robotType];
+                            
+                            // Create robot type group
+                            const $robotType = $(`
+                                <div class="robot-type">
+                                    <span class="tree-toggle">▶</span>
+                                    <span>${robotType}</span>
+                                    <span class="skill-count">(${skills.length})</span>
+                                </div>
+                            `);
+                            
+                            // Create skills container
+                            const $skillsContainer = $('<div class="robot-skills" style="display: none;">');
+                            
+                            // Add skills sorted by ID
+                            skills.sort((a, b) => a.id.localeCompare(b.id))
+                                  .forEach(skill => {
+                                const $skill = $(`
+                                    <div class="skill-item" 
+                                         draggable="true"
+                                         data-skill-id="${skill.id}"
+                                         data-skill-path="${skill.path}"
+                                         data-skill-instruction="${skill.instruction}">
+                                        <span>${skill.id}</span>
+                                        <div class="skill-description">${skill.description || ''}</div>
+                                    </div>
+                                `);
+                                
+                                $skill.on('dragstart', function(e) {
+                                    e.originalEvent.dataTransfer.effectAllowed = 'copy';
+                                    const draggedSkill = {
+                                        id: skill.id,
+                                        path: skill.path,
+                                        instruction: skill.instruction
+                                    };
+                                    e.originalEvent.dataTransfer.setData('text/plain', JSON.stringify(draggedSkill));
+                                    $(this).addClass('dragging');
+                                });
+                                
+                                $skill.on('dragend', function() {
+                                    $(this).removeClass('dragging');
+                                });
+                                
+                                $skillsContainer.append($skill);
+                            });
+                            
+                            // Add click handler for robot type toggle
+                            $robotType.on('click', function() {
+                                const $toggle = $(this).find('.tree-toggle');
+                                const $skills = $(this).next('.robot-skills');
+                                
+                                if ($skills.is(':visible')) {
+                                    $toggle.text('▶');
+                                    $skills.slideUp(200);
+                                } else {
+                                    $toggle.text('▼');
+                                    $skills.slideDown(200);
+                                }
+                            });
+                            
+                            $treeView.append($robotType).append($skillsContainer);
+                        });
+                        
+                        $('#skillLibrary').append($treeView);
+                    } else {
+                        $('#noSkillsMsg').show();
+                    }
+                },
+                error: function() {
+                    $('#loadingSkills').hide();
+                    $('#skillLibrary').html(`
+                        <div class="alert alert-danger">
+                            Failed to load skills. Please try again.
+                        </div>
+                    `);
+                }
+            });
+        }
+
+        // Button handlers
+        $('#newGraphBtn').click(function() {
+            if (confirm('Are you sure you want to create a new graph? This will clear the current graph.')) {
+                graph.clear();
+                currentRobotType = null;
+                $('#graphName').val('');
+            }
+        });
+
+        $('#saveGraphBtn').click(function() {
+            const name = $('#graphName').val().trim();
+            if (!name) {
+                alert('Please enter a name for the graph');
+                return;
+            }
+
+            const graphData = {
+                name: name,
+                graph: graph.toJSON()
+            };
+
+            $.ajax({
+                url: '/save_skill_graph',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(graphData),
+                success: function(response) {
+                    if (response.success) {
+                        alert('Graph saved successfully!');
+                    } else {
+                        alert('Error saving graph: ' + response.error);
+                    }
+                },
+                error: function() {
+                    alert('Error saving graph');
+                }
+            });
+        });
+
+        // Validate graph button click
+        $('#validateGraphBtn').click(function() {
+            // Get all nodes and edges from the graph
+            const elements = graph.getElements();
+            const links = graph.getLinks();
+            
+            if (elements.length === 0) {
+                alert('The graph is empty. Add some nodes first.');
+                return;
+            }
+            
+            if (links.length === 0 && elements.length > 1) {
+                alert('The graph has disconnected nodes. Connect them with edges.');
+                return;
+            }
+            
+            // Check for cycles using DFS
+            const visited = new Set();
+            const recStack = new Set();
+            let hasCycle = false;
+            
+            function isCyclicUtil(element) {
+                const elementId = element.id;
+                
+                if (recStack.has(elementId)) {
+                    return true;
+                }
+                
+                if (visited.has(elementId)) {
+                    return false;
+                }
+                
+                visited.add(elementId);
+                recStack.add(elementId);
+                
+                // Get all outgoing links
+                const outgoingLinks = graph.getConnectedLinks(element, { outbound: true });
+                for (let link of outgoingLinks) {
+                    const targetElement = link.getTargetElement();
+                    if (isCyclicUtil(targetElement)) {
+                        return true;
+                    }
+                }
+                
+                recStack.delete(elementId);
+                return false;
+            }
+            
+            // Check each node as potential start of a cycle
+            for (let element of elements) {
+                if (!visited.has(element.id) && isCyclicUtil(element)) {
+                    hasCycle = true;
+                    break;
+                }
+            }
+            
+            if (hasCycle) {
+                alert('The graph contains cycles. Please ensure it is a directed acyclic graph (DAG).');
+            } else {
+                alert('Graph is valid! It is a proper directed acyclic graph (DAG).');
+            }
+        });
+
+        // Generate Config Button Click
+        $('#generateConfigBtn').click(function() {
+            // Get the skill IDs in order from the graph
+            const skillIds = getOrderedSkillIds();
+            
+            // Show warning if no skills in graph
+            if (skillIds.length === 0) {
+                alert('Your graph has no skills. Add some skills before generating a configuration.');
+                return;
+            }
+            
+            // Pre-fill the default xarm_mobile_dual_base.yaml path
+            $.ajax({
+                url: '/preview_config',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({
+                    include_skills: true,
+                    skill_ids: skillIds
+                }),
+                success: function(response) {
+                    if (response.success) {
+                        // Pre-fill the form with default values
+                        $('#baseConfigPath').val(response.base_config_path);
+                        
+                        // Set a default output name based on the graph name
+                        const graphName = $('#graphName').val() || 'untitled_graph';
+                        const configName = response.base_config_path.split('/').pop().replace('.yaml', '');
+                        $('#outputConfigPath').val(`./config/${configName}_${graphName}.yaml`);
+                        
+                        // Show the preview
+                        $('#configPreview').text(response.config_preview);
+                        $('#configPreviewContainer').show();
+                        
+                        // Show the modal
+                        const generateConfigModal = new bootstrap.Modal(document.getElementById('generateConfigModal'));
+                        generateConfigModal.show();
+                    } else {
+                        alert('Error loading default configuration: ' + response.error);
+                    }
+                },
+                error: function() {
+                    // If error, still show the modal but without pre-filled values
+                    $('#baseConfigPath').val('');
+                    $('#taskId').val('');
+                    $('#outputConfigPath').val('');
+                    $('#configPreviewContainer').hide();
+                    
+                    const generateConfigModal = new bootstrap.Modal(document.getElementById('generateConfigModal'));
+                    generateConfigModal.show();
+                }
+            });
+        });
+
+        // Browse Base Config Button Click
+        $('#browseBaseConfigBtn').click(function() {
+            openFileBrowser('config', function(selectedPath) {
+                $('#baseConfigPath').val(selectedPath);
+                
+                // Set a default output name based on the graph name and selected config
+                const graphName = $('#graphName').val() || 'untitled_graph';
+                const configName = selectedPath.split('/').pop().replace('.yaml', '');
+                const outputPath = `./config/${configName}_${graphName}.yaml`;
+                $('#outputConfigPath').val(outputPath);
+            });
+        });
+
+        // Browse Output Path Button Click
+        $('#browseOutputPathBtn').click(function() {
+            openFileBrowser('output', function(selectedPath) {
+                // If the selected path is a directory, append a default filename
+                if (selectedPath.endsWith('/')) {
+                    const graphName = $('#graphName').val() || 'untitled_graph';
+                    const baseConfigPath = $('#baseConfigPath').val() || '';
+                    let configName = 'config';
+                    if (baseConfigPath) {
+                        configName = baseConfigPath.split('/').pop().replace('.yaml', '');
+                    }
+                    selectedPath = `${selectedPath}${configName}_${graphName}.yaml`;
+                }
+                $('#outputConfigPath').val(selectedPath);
+            });
+        });
+
+        // File browser functionality
+        function openFileBrowser(fileType, callback) {
+            // Configure the file browser based on the file type
+            let url, title;
+            if (fileType === 'config') {
+                url = '/browse_base_configs';
+                title = 'Select a base configuration file:';
+            } else if (fileType === 'output') {
+                url = '/browse_output_dirs';
+                title = 'Select output directory:';
+            } else if (fileType === 'yaml') {
+                url = '/browse_base_configs'; // Use the same endpoint as it already lists YAML files
+                title = 'Select a YAML file containing skill_ids:';
+            } else {
+                url = '/browse_server_files';
+                title = 'Select a file:';
+            }
+            
+            // Update the file browser title
+            $('#fileBrowserTitle').text(title);
+            
+            // First make sure any existing modal is closed
+            const existingModal = bootstrap.Modal.getInstance(document.getElementById('serverFileBrowserModal'));
+            if (existingModal) {
+                existingModal.hide();
+            }
+            
+            // Show the modal with a slight delay to ensure proper rendering
+            setTimeout(() => {
+                const serverFileBrowserModal = new bootstrap.Modal(document.getElementById('serverFileBrowserModal'));
+                serverFileBrowserModal.show();
+                
+                // Load the files
+                loadServerFiles(url, callback);
+            }, 100);
+            
+            // Set up the refresh button
+            $('#refreshFileListBtn').off('click').on('click', function() {
+                loadServerFiles(url, callback);
+            });
+        }
+        
+        // Function to load server files
+        function loadServerFiles(url, callback) {
+            $('#serverFilesList').html(`
+                <div class="text-center p-3">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <p class="mt-2">Loading files...</p>
+                </div>
+            `);
+            
+            $.ajax({
+                url: url,
+                method: 'GET',
+                success: function(response) {
+                    if (response.success) {
+                        displayServerFiles(response.files || response.configs, callback);
+                    } else {
+                        $('#serverFilesList').html(`
+                            <div class="alert alert-danger">
+                                Error: ${response.error}
+                            </div>
+                        `);
+                    }
+                },
+                error: function() {
+                    $('#serverFilesList').html(`
+                        <div class="alert alert-danger">
+                            Server error occurred. Please try again.
+                        </div>
+                    `);
+                }
+            });
+        }
+        
+        // Function to display server files
+        function displayServerFiles(files, callback) {
+            if (files.length === 0) {
+                $('#serverFilesList').html(`
+                    <div class="alert alert-info">
+                        No files found.
+                    </div>
+                `);
+                return;
+            }
+            
+            const filesList = $('<div class="list-group"></div>');
+            
+            // Group files by directory for better organization
+            const filesByDirectory = {};
+            files.forEach(function(file) {
+                if (!filesByDirectory[file.directory]) {
+                    filesByDirectory[file.directory] = [];
+                }
+                filesByDirectory[file.directory].push(file);
+            });
+            
+            // Add files organized by directory
+            for (const directory in filesByDirectory) {
+                filesList.append(`
+                    <div class="list-group-item list-group-item-secondary">
+                        ${directory}
+                    </div>
+                `);
+                
+                filesByDirectory[directory].forEach(function(file) {
+                    const fileItem = $(`
+                        <button type="button" class="list-group-item list-group-item-action file-item" data-file-path="${file.path}">
+                            ${file.name}
+                        </button>
+                    `);
+                    
+                    filesList.append(fileItem);
+                });
+            }
+            
+            $('#serverFilesList').empty().append(filesList);
+            
+            // Add click handler to file items
+            $('.file-item').click(function() {
+                const filePath = $(this).data('file-path');
+                
+                // First hide the modal
+                const modal = bootstrap.Modal.getInstance(document.getElementById('serverFileBrowserModal'));
+                if (modal) {
+                    modal.hide();
+                }
+                
+                // Then trigger the callback with a slight delay
+                setTimeout(() => {
+                    callback(filePath);
+                }, 100);
+            });
+        }
+        
+        // Preview Config Button Click
+        $('#previewConfigBtn').click(function() {
+            // Get the form data
+            const baseConfigPath = $('#baseConfigPath').val();
+            const taskId = $('#taskId').val();
+            const includeSkills = $('#includeSkillsCheck').is(':checked');
+            
+            if (!baseConfigPath) {
+                alert('Please select a base configuration file.');
+                return;
+            }
+            
+            // Get the skills from the graph
+            const skillIds = getOrderedSkillIds();
+            
+            // Show preview
+            $.ajax({
+                url: '/preview_config',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({
+                    base_config_path: baseConfigPath,
+                    task_id: taskId,
+                    include_skills: includeSkills,
+                    skill_ids: skillIds
+                }),
+                success: function(response) {
+                    if (response.success) {
+                        $('#configPreview').text(response.config_preview);
+                        $('#configPreviewContainer').show();
+                    } else {
+                        alert('Error generating preview: ' + response.error);
+                    }
+                },
+                error: function() {
+                    alert('Server error occurred. Please try again.');
+                }
+            });
+        });
+        
+        // Save Config Button Click
+        $('#saveConfigBtn').click(function() {
+            // Get the form data
+            const baseConfigPath = $('#baseConfigPath').val();
+            const taskId = $('#taskId').val();
+            const outputConfigPath = $('#outputConfigPath').val();
+            const includeSkills = $('#includeSkillsCheck').is(':checked');
+            
+            if (!baseConfigPath) {
+                alert('Please select a base configuration file.');
+                return;
+            }
+            
+            if (!outputConfigPath) {
+                alert('Please specify an output path for the configuration file.');
+                return;
+            }
+            
+            // Get the skills from the graph
+            const skillIds = getOrderedSkillIds();
+            
+            // Save the config
+            $.ajax({
+                url: '/generate_config',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({
+                    base_config_path: baseConfigPath,
+                    task_id: taskId,
+                    output_config_path: outputConfigPath,
+                    include_skills: includeSkills,
+                    skill_ids: skillIds
+                }),
+                success: function(response) {
+                    if (response.success) {
+                        alert('Configuration saved to: ' + response.output_path);
+                        // Hide the modal
+                        bootstrap.Modal.getInstance(document.getElementById('generateConfigModal')).hide();
+                    } else {
+                        alert('Error saving configuration: ' + response.error);
+                    }
+                },
+                error: function() {
+                    alert('Server error occurred. Please try again.');
+                }
+            });
+        });
+        
+        // Helper function to get ordered skill IDs from the graph
+        function getOrderedSkillIds() {
+            const elements = graph.getElements();
+            const skillIds = [];
+            
+            // Get all nodes that have no incoming edges (root nodes)
+            const rootNodes = elements.filter(element => {
+                const incomingLinks = graph.getConnectedLinks(element, { inbound: true });
+                return incomingLinks.length === 0;
+            });
+            
+            // Helper function for topological sort
+            function visit(node, visited, temp, skillIds) {
+                const nodeId = node.id;
+                if (temp.has(nodeId)) {
+                    return false; // Found a cycle
+                }
+                if (visited.has(nodeId)) {
+                    return true;
+                }
+                temp.add(nodeId);
+                
+                // Get all outgoing edges
+                const outgoingLinks = graph.getConnectedLinks(node, { outbound: true });
+                for (let link of outgoingLinks) {
+                    const targetNode = link.getTargetElement();
+                    if (!visit(targetNode, visited, temp, skillIds)) {
+                        return false;
+                    }
+                }
+                
+                temp.delete(nodeId);
+                visited.add(nodeId);
+                
+                // Add the skill ID to the list
+                const skillData = node.get('skillData');
+                if (skillData) {
+                    skillIds.unshift(skillData.id);
+                }
+                
+                return true;
+            }
+            
+            // Perform topological sort starting from root nodes
+            const visited = new Set();
+            const temp = new Set();
+            
+            for (let node of rootNodes) {
+                if (!visit(node, visited, temp, skillIds)) {
+                    return []; // Return empty array if cycle is found
+                }
+            }
+            
+            return skillIds;
+        }
+    </script>
+</body>
+</html> 

@@ -1,0 +1,18 @@
+arguments:
+    objects_grounding:
+        happy_meal_box: the happy meal box on the table
+        orange: orange on the table
+        table: the table in the center of the head camera frame
+grounded: true
+initial_condition: (<orange> is on <table>)
+instruction: Put <orange> into <happy_meal_box>
+metadata:
+    author: Zhexin Shen
+    original_skill_id: xarm_dual.put_item_into_container
+    tags:
+    - place
+    - manipulation
+robot_type: xarm_dual
+skill_description: Put item into container
+skill_id: xarm_dual.put_item_into_container_1a185430
+terminal_conditions_set: (<orange> is in <happy_meal_box>)

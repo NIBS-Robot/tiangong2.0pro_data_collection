@@ -1,0 +1,16 @@
+arguments:
+    objects_grounding:
+        coffee_machine: the coffee machine on the right of the head camera frame
+grounded: true
+initial_condition: (<coffee_machine> is open)
+instruction: Close <coffee_machine>
+metadata:
+    author: Zhexin Shen
+    original_skill_id: xarm_dual.close_coffee_machine
+    tags:
+    - close
+    - manipulation
+robot_type: xarm_dual
+skill_description: Close the coffee machine
+skill_id: xarm_dual.close_coffee_machine_820aab55
+terminal_conditions_set: (<coffee_machine> is closed)

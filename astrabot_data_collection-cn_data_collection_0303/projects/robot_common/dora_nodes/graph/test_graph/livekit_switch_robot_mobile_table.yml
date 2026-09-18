@@ -1,0 +1,234 @@
+nodes:
+  - id: robot_livekit_subscriber_MOBOLE_XARM
+    custom:
+      build: cargo build -p livekit-dora-bridge -r
+      source: cargo run -r --bin livekit-bridge-subscriber
+      inputs:
+        # tick: dora/timer/millis/33 
+        stop: teleop_MOBOLE_XARM/Fun_exit
+      outputs:
+        - teleop_MOBOLE_XARM
+        # - teleop_TABLE_XARM
+        - pointing_MOBOLE_XARM
+        # - pointing_TABLE_XARM
+      envs:
+        FPS: 30
+        LIVEKIT_SERVER_IP: 192.168.10.13
+        LIVEKIT_SERVER_PORT: 7880
+        LIVEKIT_TOKEN_PORT: 5000
+        LIVEKIT_ROOM_NAME: hong-room  
+        LIVEKIT_IDENTITY: MOBOLE_XARM
+        # LIVEKIT_IDENTITY: TABLE_XARM
+
+  - id: teleop_MOBOLE_XARM
+    custom:
+      source: ../../../data_collection_dora/node/teleop/teleop_livekit_node.py
+      inputs:
+        tick: dora/timer/millis/5
+        stop: teleop_MOBOLE_XARM/Fun_exit
+        teleop_raw_data: robot_livekit_subscriber_MOBOLE_XARM/teleop_MOBOLE_XARM
+        canvas_pointing: robot_livekit_subscriber_MOBOLE_XARM/pointing_MOBOLE_XARM
+        # teleop_raw_data: robot_livekit_subscriber/teleop_TABLE_XARM
+        # canvas_pointing: robot_livekit_subscriber/pointing_TABLE_XARM
+      outputs:
+      # Actions: pose + quat + gripper =  3 + 4 + 1
+        - Action_R 
+        - Action_L
+        - Action_Head
+      # Buttons: Boolean
+        - Button_A
+        - Button_B
+        - Button_X
+        - Button_Y
+        - Button_RJS
+        - Button_LJS
+      # Pressed to switch the gripper pose (true, false)
+        - Button_Trigger_R
+        - Button_Trigger_L
+      # Touch Buttons: Boolean
+        - Button_Touch_A
+        - Button_Touch_B
+        - Button_Touch_X
+        - Button_Touch_Y
+        - Button_Touch_RJS
+        - Button_Touch_LJS
+        - Button_Touch_IndexTrigger_R
+        - Button_Touch_IndexTrigger_L
+      # Axes: Float
+        - Axis_IndexTrigger_R
+        - Axis_IndexTrigger_L
+        - Axis_HandTrigger_R
+        - Axis_HandTrigger_L
+        - Axis_RJS
+        - Axis_LJS
+      # Safety and Status
+        - isSafe_R
+        - isSafe_L
+      # Pose to Calibration Base
+        - Pose_to_CalibrationBase_R
+        - Pose_to_CalibrationBase_L
+        - Pose_to_CalibrationBase_Head
+      # Function States
+        - Function_Calibrate
+        - Function_CurrentMode
+
+        - Fun_status_corrected
+        - Fun_status_abort
+        - Fun_status_smooth
+        - Fun_status_fail
+        - Fun_exit
+
+  - id: robot_livekit_subscriber_TABLE_XARM
+    custom:
+      build: cargo build -p livekit-dora-bridge -r
+      source: cargo run -r --bin livekit-bridge-subscriber
+      inputs:
+        # tick: dora/timer/millis/33 
+        stop: teleop_TABLE_XARM/Fun_exit
+      outputs:
+        - teleop_TABLE_XARM
+        # - teleop_TABLE_XARM
+        - pointing_TABLE_XARM
+        # - pointing_TABLE_XARM
+      envs:
+        FPS: 30
+        LIVEKIT_SERVER_IP: 192.168.10.13
+        LIVEKIT_SERVER_PORT: 7880
+        LIVEKIT_TOKEN_PORT: 5000
+        LIVEKIT_ROOM_NAME: hong-room  
+        # LIVEKIT_IDENTITY: MOBOLE_XARM
+        LIVEKIT_IDENTITY: TABLE_XARM
+
+  - id: teleop_TABLE_XARM
+    custom:
+      source: ../../../data_collection_dora/node/teleop/teleop_livekit_node.py
+      inputs:
+        tick: dora/timer/millis/5
+        stop: teleop_TABLE_XARM/Fun_exit
+        teleop_raw_data: robot_livekit_subscriber_TABLE_XARM/teleop_TABLE_XARM
+        canvas_pointing: robot_livekit_subscriber_TABLE_XARM/pointing_TABLE_XARM
+        # teleop_raw_data: robot_livekit_subscriber/teleop_TABLE_XARM
+        # canvas_pointing: robot_livekit_subscriber/pointing_TABLE_XARM
+      outputs:
+      # Actions: pose + quat + gripper =  3 + 4 + 1
+        - Action_R 
+        - Action_L
+        - Action_Head
+      # Buttons: Boolean
+        - Button_A
+        - Button_B
+        - Button_X
+        - Button_Y
+        - Button_RJS
+        - Button_LJS
+      # Pressed to switch the gripper pose (true, false)
+        - Button_Trigger_R
+        - Button_Trigger_L
+      # Touch Buttons: Boolean
+        - Button_Touch_A
+        - Button_Touch_B
+        - Button_Touch_X
+        - Button_Touch_Y
+        - Button_Touch_RJS
+        - Button_Touch_LJS
+        - Button_Touch_IndexTrigger_R
+        - Button_Touch_IndexTrigger_L
+      # Axes: Float
+        - Axis_IndexTrigger_R
+        - Axis_IndexTrigger_L
+        - Axis_HandTrigger_R
+        - Axis_HandTrigger_L
+        - Axis_RJS
+        - Axis_LJS
+      # Safety and Status
+        - isSafe_R
+        - isSafe_L
+      # Pose to Calibration Base
+        - Pose_to_CalibrationBase_R
+        - Pose_to_CalibrationBase_L
+        - Pose_to_CalibrationBase_Head
+      # Function States
+        - Function_Calibrate
+        - Function_CurrentMode
+
+        - Fun_status_corrected
+        - Fun_status_abort
+        - Fun_status_smooth
+        - Fun_status_fail
+        - Fun_exit
+
+  - id: control_left_TABLE_XARM
+    custom:
+      source: ../../../robot/xarm/nodes/xarm_dual_control_node.py
+      inputs:
+        action: teleop_TABLE_XARM/Action_L
+        state_tick: dora/timer/millis/20 # Publish state at 50Hz.
+        reset: teleop_TABLE_XARM/Button_Y
+        stop: teleop_TABLE_XARM/Fun_exit
+      outputs:
+        - joint_angle
+        - ee_pose
+        - gripper_position
+        - action
+      envs:
+        XARM_IP: 192.168.10.241 # TODO: specify the ip address.
+        TELEOP_MODE: 1
+
+  - id: control_right_TABLE_XARM
+    custom:
+      source: ../../../robot/xarm/nodes/xarm_dual_control_node.py
+      inputs:
+        action: teleop_TABLE_XARM/Action_R
+        state_tick: dora/timer/millis/20 # Publish state at 50Hz.
+        reset: teleop_TABLE_XARM/Button_B
+        stop: teleop_TABLE_XARM/Fun_exit
+      outputs:
+        - joint_angle
+        - ee_pose
+        - gripper_position
+        - action
+      envs:
+        XARM_IP: 192.168.10.245 # TODO: specify the ip address.
+        TELEOP_MODE: 1
+
+  - id: control_left_MOBOLE_XARM
+    custom:
+      source: ../../../robot/xarm_wsg/xarm_wsg_control_node.py
+      inputs:
+        action: teleop_MOBOLE_XARM/Action_L
+        state_tick: dora/timer/millis/20 # Publish state at 50Hz.
+        reset: teleop_MOBOLE_XARM/Button_Y
+        stop: teleop_MOBOLE_XARM/Fun_exit
+      outputs:
+        - joint_angle
+        - ee_pose
+        - gripper_position
+        - action
+      envs:
+        XARM_IP: 192.168.10.238 # TODO: specify the ip address.
+        TELEOP_MODE: 1
+        NODE_ID: control_left
+        ENABLE_WSG: 1
+        WSG_IP: 192.168.10.242
+        WSG_PORT: 1000
+
+  - id: control_right_MOBOLE_XARM
+    custom:
+      source: ../../../robot/xarm_wsg/xarm_wsg_control_node.py
+      inputs:
+        action: teleop_MOBOLE_XARM/Action_R
+        state_tick: dora/timer/millis/20 # Publish state at 50Hz.
+        reset: teleop_MOBOLE_XARM/Button_B
+        stop: teleop_MOBOLE_XARM/Fun_exit
+      outputs:
+        - joint_angle
+        - ee_pose
+        - gripper_position
+        - action
+      envs:
+        XARM_IP: 192.168.10.239 # TODO: specify the ip address.
+        TELEOP_MODE: 1
+        NODE_ID: control_right
+        ENABLE_WSG: 1
+        WSG_IP: 192.168.10.240
+        WSG_PORT: 1000

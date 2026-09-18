@@ -1,0 +1,21 @@
+arguments:
+    objects_grounding:
+        box: black rectangular box with white foam on the ends
+        gripper: red two finger gripper
+        machine: stainless steel cooking machine
+grounded: true
+initial_condition: (there is <box> on the <gripper>) AND (there is no <box> on the
+    upper right side of the <machine>)
+instruction: place the <box> to the upper right side of the <machine>
+metadata:
+    author: connor
+    original_skill_id: astrabot_xr1.place_material_box
+    tags:
+    - place
+    - manipulation
+    - kitchen
+robot_type: astrabot_xr1
+skill_description: place the material box to the upper right side of the cooking machine
+skill_id: astrabot_xr1.place_material_box_on_machine_f27d6bef
+terminal_conditions_set: (<gripper> is empty) AND (there is <box> on the upper right
+    side of the <machine>)

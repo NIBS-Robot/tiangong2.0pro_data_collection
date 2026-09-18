@@ -1,0 +1,60 @@
+# This graph is used to visualize the data from the subscriber.
+nodes:
+  - id: livekit-subscriber
+    custom:
+      build: cargo build -p livekit-dora-bridge -r
+      source: cargo run -r --bin livekit-bridge-subscriber
+      outputs:
+        - video_images_right_eye
+        - data_skill_index
+        - data_skill_initial_condition
+        - data_skill_terminal_condition
+      envs:
+        RUST_LOG: debug
+        FPS: 30
+        TOKIO_WORKER_THREADS: 4
+        LIVEKIT_SERVER_IP: 192.168.10.17
+        LIVEKIT_SERVER_PORT: 7880
+        LIVEKIT_TOKEN_PORT: 5000
+        LIVEKIT_ROOM_NAME: cc-room
+        LIVEKIT_IDENTITY: video_livekit_subscriber
+  - id: nicegui_skill_vis
+    custom:
+      source: ../../../../data_collection_dora/node/visualize/skill_vis/skill_visualizer_node.py
+      inputs:
+        image/head_cam: livekit-subscriber/video_images_right_eye
+        # image/right_wrist: right_wrist_camera/image
+        skill/index: livekit-subscriber/data_skill_index
+        skill/initial_condition: livekit-subscriber/data_skill_initial_condition
+        skill/terminal_condition: livekit-subscriber/data_skill_terminal_condition
+        # skill/initial_condition_satisfied: gemini_skill_check/success
+        # skill/initial_condition_reason: gemini_skill_check/reason
+      envs:
+        DATASET_CONFIG: ../../../../data_collection_dora/config/xarm_dual/xarm_dual_vis.yaml
+        GROUNDED_SKILL_PATH: ../../../../planning/skill/ui/grounded_skills
+
+  # - id: plot
+  #   build: pip install -e ../../../../dora_node/opencv-plot
+  #   path: opencv-plot
+  #   inputs:
+  #     image:
+  #       source: livekit-subscriber/video_images_right_eye
+  #       queue_size: 1
+  #     condition: livekit-subscriber/data_skill_initial_condition
+  #     response: gemini_skill_check/reason
+  
+  # - id: gemini_skill_check
+  #   custom:
+  #     source: ../../../planning/condition_checking_node.py
+  #     inputs:
+  #       image/chest: livekit-subscriber/video_images_right_eye
+  #       image/head: livekit-subscriber/video_images_right_eye
+  #       condition: livekit-subscriber/data_skill_initial_condition
+  #     outputs:
+  #       - success
+  #       - reason
+  #     envs:
+  #       GEMINI_API_KEY: AIzaSyBIbZGGzqggSX4oXUMdsyABdFIcrkYDbOk  # CC's API key!!!
+  #       # GEMINI_MODEL_NAME: "gemini-2.5-flash-lite-preview-06-17"
+  #       # GEMINI_MODEL_NAME: "gemini-2.5-flash"
+  #       GEMINI_MODEL_NAME: "gemini-2.5-pro"

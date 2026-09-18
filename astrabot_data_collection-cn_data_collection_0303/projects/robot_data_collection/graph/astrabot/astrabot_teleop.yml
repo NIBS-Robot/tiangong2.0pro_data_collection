@@ -1,0 +1,72 @@
+
+nodes:
+  - id: teleop
+    custom:
+      source: ../node/astrabot_teleop/teleop_node.py
+      inputs:
+        tick: dora/timer/millis/5
+        stop: keyboard/esc
+      outputs:
+        # Actions: pose + quat + gripper =  3 + 4 + 1
+        - Action_R
+        - Action_L
+        - Action_Head
+        # Buttons: Boolean
+        - Button_A
+        - Button_B
+        - Button_X
+        - Button_RJS
+        - Button_LJS
+        # Axes: Float
+        - Axis_Trigger_R
+        - Axis_Trigger_L
+        - Axis_Gripper_R
+        - Axis_Gripper_L
+        - Axis_RJS
+        - Axis_LJS
+      envs:
+        SERVER_CONFIG: ../config/teleop/server_config_new.yaml
+        TELEOP_CONFIG: ../config/teleop/teleop_config.yaml
+
+  # ==========Control Node==========
+  - id: control_astrabot
+    custom:
+      source: ../node/astrabot_robot/robot_control_node.py
+      inputs:
+        action_l: teleop/Action_L
+        action_r: teleop/Action_R
+        state_tick: dora/timer/millis/10
+        pub_tick: dora/timer/millis/5
+        time_tick: dora/timer/millis/100
+        reset: teleop/Button_B
+        stop: keyboard/esc
+      outputs:
+        - joint_angle_l
+        - ee_pose_l
+        - gripper_l
+        - joint_angle_r
+        - ee_pose_r
+        - gripper_r
+        - action_left
+        - action_left_filter
+        - action_right
+        - action_right_filter
+      envs:
+        TELEOP_MODE: 1
+        ROBOT_TYPE: evt1b
+        OUTPUT_RAW_VR: 1
+        OUTPUT_FILTERED_VR: 1
+        ENABLE_VR_FILTERING: 1
+
+  # ================Keyboard Node===============
+  - id: keyboard
+    custom:
+      source: ../node/astrabot_keyboard/keyboard_node.py
+      inputs:
+        tick: dora/timer/millis/5
+      outputs:
+        - space
+        - backspace
+        - ctrl_l
+        - esc
+        - shift_l

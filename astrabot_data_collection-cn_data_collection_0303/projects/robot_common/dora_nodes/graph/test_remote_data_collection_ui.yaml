@@ -1,0 +1,32 @@
+notes:
+  - id: subscriber
+    custom:
+      source: ../../dora_node/teleop/streaming/livekit_streaming/livekit_dora_bridge_subscriber.py
+      inputs:
+        stop: keyboard/esc
+      outputs:
+        - images_right_eye
+        - images_left_eye
+        - images_chest
+        - images_right_wrist
+        - images_left_wrist
+        - data_skill_index
+        - data_initial_condition
+        - data_terminal_condition
+      envs:
+        LIVEKIT_SERVER_IP: 192.168.10.13
+        LIVEKIT_SERVER_PORT: 7880
+        LIVEKIT_TOKEN_PORT: 5000
+        LIVEKIT_ROOM_NAME: cc-room
+        LIVEKIT_IDENTITY: video_livekit_subscriber
+  - id: data_collection_vis
+    custom:
+      source: ../../data_collection_dora/node/visualize/skill_vis/skill_visualizer_node.py
+      inputs:
+        skill/index: subscriber/data_skill_index
+        skill/initial_condition: subscriber/data_initial_condition
+        skill/terminal_condition: subscriber/data_terminal_condition
+        stop: keyboard/esc
+      envs:
+        DATASET_CONFIG: ../../data_collection_dora/config/xarm_dual/xarm_dual_vis.yaml
+        GROUNDED_SKILL_PATH: ../../planning/skill/ui/grounded_skills

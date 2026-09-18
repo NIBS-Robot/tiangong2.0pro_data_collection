@@ -1,0 +1,237 @@
+nodes:
+  # # ==========Teleop Node==========
+  - id: teleop
+    custom:
+      source: ../node/astrabot_teleop/astrabot_teleop_node.py
+      inputs:
+        tick: dora/timer/millis/5
+        stop: keyboard/esc
+      outputs:
+      # Actions: pose + quat + gripper =  3 + 4 + 1
+        - Action_R 
+        - Action_L
+        - Action_Head
+      # Buttons: Boolean
+        - Button_A
+        - Button_B
+        - Button_X
+        - Button_LJS
+      # Axes: Float
+        - Axis_Trigger_R
+        - Axis_Trigger_L
+        - Axis_Gripper_R
+        - Axis_Gripper_L
+        - Axis_RJS
+        - Axis_LJS
+      envs:
+        SERVER_CONFIG: ../config/teleop/server_config_new.yaml
+        TELEOP_CONFIG: ../config/teleop/teleop_config.yaml
+
+
+  # # ==========Control Robot Node==========
+  - id: control_astrabot
+    custom:
+      source: ../node/astrabot_robot/astrabot_robot_node.py
+      inputs:
+        action_policy_l: action_buffer/action_left_exec
+        action_policy_r: action_buffer/action_right_exec
+        action_teleop_l: teleop/Action_L
+        action_teleop_r: teleop/Action_R
+
+        interfer_trigger: teleop/Button_X
+
+        state_tick: dora/timer/millis/10
+        step_tick: dora/timer/millis/5
+        time_tick: dora/timer/millis/100
+        stop: keyboard/esc
+      outputs:
+        - observation_states_joint_angle_left
+        - observation_states_ee_pose_left
+        - observation_states_gripper_left
+        - action_l
+        - observation_states_joint_angle_right
+        - observation_states_ee_pose_right
+        - observation_states_gripper_right
+        - action_r
+        - replan_teleop_trigger
+        - recording_l
+        - recording_r
+
+  # # ================Keyboard Node===============
+  - id: keyboard
+    custom:
+      source: ../node/astrabot_keyboard/keyboard_node.py
+      inputs:
+        tick: dora/timer/millis/5
+      outputs:
+        - space
+        - delete
+        - backspace
+        - ctrl_r
+        - shift_r
+        - esc
+        - alt_r
+        - shift_l # for fail
+        - ctrl_l
+        - enter
+        - f1
+        - f2
+        - f3
+        - f4
+        - f5
+        - f6
+
+  # # ================Robot status value===============
+  - id: head_camera
+    custom:
+      source: ../node/astrabot_camera/astrabot_realsense_node.py
+      inputs:
+        tick: dora/timer/millis/67
+        stop: keyboard/esc
+      outputs:
+        - image
+      envs:
+        SERIAL_NUMBER: 311322300976
+        IMAGE_WIDTH: 640
+        IMAGE_HEIGHT: 480
+        FPS: 30
+        VISUALIZE: 1
+
+  - id: left_wrist_camera
+    custom:
+      source: ../node/astrabot_camera/astrabot_camera_node.py
+      inputs:
+        tick: dora/timer/millis/67
+        stop: keyboard/esc
+      outputs:
+        - image
+      envs:
+        CAMERA_ID: 0
+        IMAGE_WIDTH: 640
+        IMAGE_HEIGHT: 480
+        FPS: 30
+        VISUALIZE: 1
+
+  - id: right_wrist_camera
+    custom:
+      source: ../node/astrabot_camera/astrabot_camera_node.py
+      inputs:
+        tick: dora/timer/millis/67
+        stop: keyboard/esc
+      outputs:
+        - image
+      envs:
+        CAMERA_ID: 2
+        IMAGE_WIDTH: 640
+        IMAGE_HEIGHT: 480
+        FPS: 30
+        VISUALIZE: 1
+
+  - id: chest_camera
+    custom:
+      source: ../node/astrabot_camera/astrabot_camera_fisheye_node.py
+      inputs:
+        tick: dora/timer/millis/67
+        stop: keyboard/esc
+      outputs:
+        - image
+      envs:
+        CAMERA_ID: 4
+        IMAGE_WIDTH: 1600
+        IMAGE_HEIGHT: 1200
+        FPS: 30
+        VISUALIZE: 1
+
+  - id: obs_buffer
+    custom:
+      source: ../node/astrabot_policy/astrabot_obs_node.py
+      inputs:
+        tick: dora/timer/millis/33
+        observation_images_head: head_camera/image
+        observation_images_left_wrist: left_wrist_camera/image
+        observation_images_right_wrist: right_wrist_camera/image
+        observation_images_chest: chest_camera/image
+        observation_states_joint_angle_left: control_astrabot/observation_states_joint_angle_left
+        observation_states_joint_angle_right: control_astrabot/observation_states_joint_angle_right
+        observation_states_ee_pose_left: control_astrabot/observation_states_ee_pose_left
+        observation_states_ee_pose_right: control_astrabot/observation_states_ee_pose_right
+        observation_states_gripper_left: control_astrabot/observation_states_gripper_left
+        observation_states_gripper_right: control_astrabot/observation_states_gripper_right
+        action_left: control_astrabot/action_l
+        action_right: control_astrabot/action_r
+        # Record toggle
+        teleop_interference: control_astrabot/replan_teleop_trigger #teleop/Button_X
+        # Replan trigger
+        replan_trigger: action_buffer/replan_trigger
+        reset: keyboard/shift_r
+        stop: keyboard/esc
+      outputs:
+        - obs_dict_recorder
+        - obs_dict
+      envs:
+        DATASET_CONFIG: ../config/policy/features.yaml
+        OBS_STEP: 2
+        SAMPLE_FPS: 15
+        DATA_RETRIVAL_LATENCY: '0.01' # Must be specified for deployment.
+
+
+  # # ================Model Inference===============
+  - id: policy
+    custom:
+      source: ../node/astrabot_policy/astrabot_rollout_node.py
+      inputs:
+          obs_dict: obs_buffer/obs_dict
+          stop: keyboard/esc
+          priority_1: keyboard/f1
+          priority_2: keyboard/f2
+          priority_3: keyboard/f3
+          priority_4: keyboard/f4
+          priority_5: keyboard/f5
+          priority_6: keyboard/f6
+      outputs:
+        - action_pred
+      envs:
+        POLICY_CONFIG: ../config/policy/policy_config.yaml
+        MULTI_TASK: 0
+
+
+  # # ================Action Publish===============
+  - id: action_buffer
+    custom:
+      source: ../node/astrabot_policy/astrabot_action_node.py
+      inputs:
+        action_pred: policy/action_pred
+        action_popping_tick: dora/timer/millis/5
+        rollout_toggle: keyboard/space
+        stop: keyboard/esc
+        reset: keyboard/shift_r
+        replan_teleop_trigger: control_astrabot/replan_teleop_trigger
+      outputs:
+        - action_left_exec
+        - action_right_exec
+        - replan_trigger
+        - recording
+      envs:
+        INTERPOLATION_NUM: 150
+        SWITCH_SMOOTHING: 0
+
+
+  - id: recorder
+    custom:
+      source: ../node/astrabot_recorder/human_recorder_node.py
+      inputs:
+        obs_dict: obs_buffer/obs_dict_recorder
+        record_toggle: keyboard/alt_r
+        status_abort: keyboard/backspace
+        status_save: keyboard/enter
+        recording_left: control_astrabot/recording_l
+        recording_right: control_astrabot/recording_r
+        recording_action_buffer: action_buffer/recording
+      outputs:
+        - episode_status
+      envs:
+        DATASET_CONFIG: ../config/policy/features.yaml
+        VIDEO_ENCODE_METHOD: cv2
+        IMAGE_WRITER_THREADS: 16
+        #RESUME_PATH: /home/wyjun/workspace/develop/astrabot_deploy/astrabot_dora/graph/2025-06-03_17-25-13
+  

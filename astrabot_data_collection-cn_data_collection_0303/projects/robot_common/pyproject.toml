@@ -1,0 +1,293 @@
+[project]
+name = "robot-common"
+version = "1.0.0"
+description = "Common robotics utilities and data structures for the RND codebase"
+authors = [
+    { name = "Siyuan Huang", email = "siyuan.huang@quantgroup.com" },
+    { name = "Jinhong Yu", email = "yjh849625800@gmail.com" },
+    { name = "Zhexin Shen", email = "jefferyshen1015@gmail.com" },
+    { name = "Jihai Zhao", email = "jihai518@gmail.com" },
+    { name = "Joshua Han", email = "joshua.han@astrabot.com"},
+    { name = "Che Chen", email = "che.chen@quantgroup.com" },
+    { name = "Junhao TU", email= "junhao.tu@astrabot.com"},
+    { name = "Haoyan Lin", email= "haoyan.lin@astrabot.com"},
+]
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+
+dependencies = [
+    "draccus",
+    "jsonlines",
+    "decord",
+]
+
+# NOTE: Dependencies are supposted to be installed by the parent project.
+
+[project.optional-dependencies]
+datasets = [
+    "huggingface-hub[hf-transfer,cli]>=0.27.1",
+    "datasets>=2.19.0,<=3.6.0",
+    "zarr>=2.17.0",
+    "s3fs>=2024.9.0",
+    "lakefs>=0.13.0",
+    "pymongo",
+    "pyyaml>=6.0.2",
+]
+policy = [
+    "robot-common[datasets]",
+    "torch>=2.2.1",
+    "matplotlib>=3.8.0",
+    "scipy>=1.15.2",
+    "transforms3d>=0.4.2",
+    "tqdm>=4.67.0",
+    "termcolor>=2.4.0",
+    "rich>=14.0.0",
+]
+dora = [
+    "dora-rs==0.3.9",
+    "pynput>=1.7.7",
+    "pyarrow>=20.0.0",
+]
+sensors = [
+    "numpy>=1.26.4",
+    "opencv-python>=4.9.0",
+    "pyrealsense2>=2.55.1.6486 ; sys_platform != 'darwin'",
+    "pyzed",
+    "pupil-apriltags>=1.0.4.post11",
+    "sounddevice>=0.5.2",
+    "dynamixel-sdk>=3.8.4",
+]
+visualization = [
+    "rerun-sdk>=0.23.1",
+    "open3d>=0.19.0",
+    "meshcat>=0.3.2",
+    "pyvis>=0.3.2",
+    "networkx>=3.4.2",
+]
+xarm = [
+    "xarm-python-sdk",
+]
+test = [
+    "pytest>=8.0.0",
+    "pytest-cov>=6.0.0",
+    "pytest-mock>=3.14.0",
+    "pytest-asyncio>=0.24.0",
+]
+dev = [
+    "robot-common[test]",
+    "pre-commit>=4.2.0",
+    "ruff>=0.12.4",
+]
+
+[project.urls]
+"Homepage" = "https://gitlab-local.tail44e147.ts.net/rnd/rndcode"
+"Bug Reports" = "https://gitlab-local.tail44e147.ts.net/rnd/rndcode/issues"
+"Source" = "https://gitlab-local.tail44e147.ts.net/rnd/rndcode/tree/main/projects/robot_common"
+
+[tool.uv]
+package = true
+
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = [
+    "robot_common",
+    "robot_common.data_transform",
+    "robot_common.data_transform.tests",
+    "robot_common.dataset",
+    "robot_common.dataset.dataset_utils",
+    "robot_common.dataset.examples",
+    "robot_common.dora_nodes",
+    "robot_common.dora_nodes.data_buffer",
+    "robot_common.dora_nodes.groups",
+    "robot_common.dora_nodes.input",
+    "robot_common.dora_nodes.keyboard",
+    "robot_common.dora_nodes.perception",
+    "robot_common.dora_nodes.replay",
+    "robot_common.dora_nodes.robot",
+    "robot_common.dora_nodes.robot_move",
+    "robot_common.dora_nodes.visualize",
+    "robot_common.robot_setups",
+    "robot_common.robot_setups.astrabot",
+    "robot_common.robot_setups.franka_droid",
+    "robot_common.robot_setups.sim_astrabot",
+    "robot_common.robot_setups.tiangong2pro",
+    "robot_common.robot_setups.xarm",
+    "robot_common.robot_setups.xarm_umi",
+    "robot_common.robot_setups.xarm_wsg",
+    "robot_common.skills",
+    "robot_common.skills.skill_library",
+    "robot_common.utils",
+    "robot_common.utils.dora",
+]
+
+[tool.setuptools.package-dir]
+"robot_common" = "."
+"robot_common.data_transform" = "data_transform"
+"robot_common.data_transform.tests" = "data_transform/tests"
+"robot_common.dataset" = "dataset"
+"robot_common.dataset.dataset_utils" = "dataset/dataset_utils"
+"robot_common.dataset.examples" = "dataset/examples"
+"robot_common.dora_nodes" = "dora_nodes"
+"robot_common.dora_nodes.data_buffer" = "dora_nodes/data_buffer"
+"robot_common.dora_nodes.groups" = "dora_nodes/groups"
+"robot_common.dora_nodes.input" = "dora_nodes/input"
+"robot_common.dora_nodes.keyboard" = "dora_nodes/keyboard"
+"robot_common.dora_nodes.perception" = "dora_nodes/perception"
+"robot_common.dora_nodes.replay" = "dora_nodes/replay"
+"robot_common.dora_nodes.robot" = "dora_nodes/robot"
+"robot_common.dora_nodes.robot_move" = "dora_nodes/robot_move"
+"robot_common.dora_nodes.visualize" = "dora_nodes/visualize"
+"robot_common.robot_setups" = "robot_setups"
+"robot_common.robot_setups.astrabot" = "robot_setups/astrabot"
+"robot_common.robot_setups.franka_droid" = "robot_setups/franka_droid"
+"robot_common.robot_setups.sim_astrabot" = "robot_setups/sim_astrabot"
+"robot_common.robot_setups.tiangong2pro" = "robot_setups/tiangong2pro"
+"robot_common.robot_setups.xarm" = "robot_setups/xarm"
+"robot_common.robot_setups.xarm_umi" = "robot_setups/xarm_umi"
+"robot_common.robot_setups.xarm_wsg" = "robot_setups/xarm_wsg"
+"robot_common.skills" = "skills"
+"robot_common.skills.skill_library" = "skills/skill_library"
+"robot_common.utils" = "utils"
+"robot_common.utils.dora" = "utils/dora"
+
+[tool.setuptools.package-data]
+"*" = ["*.yaml", "*.yml", "*.json"]
+
+
+# [project]
+# name = "robot-common"
+# version = "1.0.0"
+# description = "Common robotics utilities and data structures for the RND codebase"
+# authors = [
+#     { name = "Siyuan Huang", email = "siyuan.huang@quantgroup.com" },
+#     { name = "Jinhong Yu", email = "yjh849625800@gmail.com" },
+#     { name = "Zhexin Shen", email = "jefferyshen1015@gmail.com" },
+#     { name = "Jihai Zhao", email = "jihai518@gmail.com" },
+#     { name = "Joshua Han", email = "joshua.han@astrabot.com"},
+#     { name = "Che Chen", email = "che.chen@quantgroup.com" },
+#     { name = "Junhao TU", email= "junhao.tu@astrabot.com"},
+#     { name = "Haoyan Lin", email= "haoyan.lin@astrabot.com"},
+# ]
+# readme = "README.md"
+# requires-python = ">=3.10,<3.11"
+
+# dependencies = [
+#     "numpy>=1.26.4",
+#     "torch>=2.2.1",
+#     "opencv-python>=4.9.0",
+#     "pyyaml>=6.0.2",
+#     "dataclasses",
+#     "typing-extensions>=4.12.2",
+#     "deprecated>=1.2.18",
+#     "loguru>=0.7.3",
+#     "h5py>=3.10.0",
+#     "einops>=0.8.0",
+#     "matplotlib>=3.8.0",
+#     "scipy>=1.15.2",
+#     "transforms3d>=0.4.2",
+#     "pyarrow>=20.0.0",
+#     "tqdm>=4.67.0",
+#     "termcolor>=2.4.0",
+#     "rich>=14.0.0",
+#     "overrides>=7.7.0",
+# ]
+
+# [project.optional-dependencies]
+# datasets = [
+#     "huggingface-hub[hf-transfer,cli]>=0.27.1",
+#     "datasets>=2.19.0,<=3.6.0",
+#     "zarr>=2.17.0",
+#     "s3fs>=2024.9.0",
+#     "lakefs>=0.13.0",
+#     "pymongo",
+#     "pyyaml>=6.0.2",
+# ]
+# policy = [
+#     "robot-common[datasets]",
+#     "torch>=2.2.1",
+#     "matplotlib>=3.8.0",
+#     "scipy>=1.15.2",
+#     "transforms3d>=0.4.2",
+#     "tqdm>=4.67.0",
+#     "termcolor>=2.4.0",
+#     "rich>=14.0.0",
+# ]
+# dora = [
+#     "dora-rs==0.3.9",
+#     "pynput>=1.7.7",
+#     "pyarrow>=20.0.0",
+# ]
+# sensors = [
+#     "numpy>=1.26.4",
+#     "opencv-python>=4.9.0",
+#     "pyrealsense2>=2.55.1.6486 ; sys_platform != 'darwin'",
+#     "pyzed",
+#     "pupil-apriltags>=1.0.4.post11",
+#     "sounddevice>=0.5.2",
+#     "dynamixel-sdk>=3.8.4",
+# ]
+# visualization = [
+#     "rerun-sdk>=0.23.1",
+#     "open3d>=0.19.0",
+#     "meshcat>=0.3.2",
+#     "pyvis>=0.3.2",
+#     "networkx>=3.4.2",
+# ]
+# xarm = [
+#     "xarm-python-sdk",
+# ]
+# test = [
+#     "pytest>=8.0.0",
+#     "pytest-cov>=6.0.0",
+#     "pytest-mock>=3.14.0",
+#     "pytest-asyncio>=0.24.0",
+# ]
+# dev = [
+#     "robot-common[test]",
+#     "pre-commit>=4.2.0",
+#     "ruff>=0.12.4",
+# ]
+# all = [
+#     "robot-common[dora,sensors,visualization,xarm,datasets,dev]",
+# ]
+
+# [project.urls]
+# "Homepage" = "https://gitlab-local.tail44e147.ts.net/rnd/rndcode"
+# "Bug Reports" = "https://gitlab-local.tail44e147.ts.net/rnd/rndcode/issues"
+# "Source" = "https://gitlab-local.tail44e147.ts.net/rnd/rndcode/tree/main/projects/robot_common"
+
+# [tool.uv]
+# package = true
+
+# [tool.uv.sources]
+# xarm-python-sdk = { git = "https://github.com/xArm-Developer/xArm-Python-SDK" }
+# pyzed = { url = "https://download.stereolabs.com/zedsdk/4.2/whl/linux_x86_64/pyzed-4.2-cp310-cp310-linux_x86_64.whl" }
+
+# [tool.hatch.metadata]
+# allow-direct-references = true
+
+# [tool.hatch.build]
+# include = [
+#     "robot_common/*.py",
+#     "robot_common/**/*.py",
+#     "robot_common/**/*.yaml",
+#     "robot_common/**/*.yml",
+#     "robot_common/**/*.json",
+#     "README.md",
+# ]
+# exclude = [
+#     "**/__pycache__",
+#     "**/*.pyc",
+#     "**/*.pyo",
+#     "tests/**",
+# ]
+
+# [build-system]
+# requires = ["hatchling"]
+# build-backend = "hatchling.build"
+
+# [tool.hatch.build.targets.wheel]
+# packages = ["."]

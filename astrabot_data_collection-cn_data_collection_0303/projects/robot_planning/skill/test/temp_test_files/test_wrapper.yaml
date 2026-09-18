@@ -1,0 +1,22 @@
+metadata: {}
+robot_type: xarm_mobile_dual
+skill_dict:
+    xarm_mobile_dual.test_wrapper_skill:
+        arguments: {}
+        grounded: false
+        initial_condition: (<?item1> is at <?location2>)
+        instruction: Move <?item1> to <?location1>
+        mapping: {}
+        metadata:
+            author: Zhexin Shen
+            tags:
+            - test
+            - wrapper
+        robot_type: xarm_mobile_dual
+        skill_description: Test skill for loading from wrapper
+        skill_id: xarm_mobile_dual.test_wrapper_skill
+        terminal_conditions_set: (<?item1> is at <?location1>)
+        variable_names:
+        - ?item1
+        - ?location2
+        - ?location1

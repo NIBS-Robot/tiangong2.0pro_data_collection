@@ -1,0 +1,7 @@
+task_id: xarm_mobile_dual:serve_pasta
+skill_ids:
+- xarm_mobile_dual.unstack_and_place_d3e51f68
+- xarm_mobile_dual.scoop_food_to_bowl_fb92ec6a
+- xarm_mobile_dual.place_bowl_on_plate_3a1089cd
+- xarm_mobile_dual.recover_bowl_991d2ff8
+- xarm_mobile_dual.stack_bowl_1401152c

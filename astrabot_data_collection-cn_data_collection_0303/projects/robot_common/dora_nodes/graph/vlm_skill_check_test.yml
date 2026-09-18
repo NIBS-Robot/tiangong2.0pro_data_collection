@@ -1,0 +1,27 @@
+nodes:
+  - id: input_node
+    custom:
+      source: ../vlm/skill_condition_test/input_node.py
+      outputs:
+        - images
+        - question
+        - ground_truth
+        - generate
+      envs:
+        DATASET_DIR: "/home/jinhong/code_cc/vlm_condition_check_test"
+        CONFIG_FILE: "config.json"
+        DELAY_MS: 500
+
+  - id: vlm_skill_check
+    custom:
+      build: pip install einops tensorflow torchvision transformers ray bitsandbytes google-genai
+      source: ../vlm/vlm_node.py
+      inputs:
+        images: input_node/images
+        question: input_node/question
+        generate: input_node/generate
+      outputs:
+        - text
+        - tick
+      envs:
+        EXAMPLES_DIR: "/home/jinhong/code_cc/vlm_condition_check_test/examples"

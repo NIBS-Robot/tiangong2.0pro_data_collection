@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WebRTC RGBA Receiver</title>
+    <style>
+        button {
+            padding: 8px 16px;
+            margin: 5px;
+        }
+        video, canvas {
+            width: 100%;
+            max-width: 640px;
+            display: block;
+            margin: auto;
+        }
+        #container {
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+<div id="container">
+    <h2>WebRTC RGBA Stream Receiver</h2>
+
+    <button id="start" onclick="start()">Start</button>
+    <button id="stop" style="display: none" onclick="stop()">Stop</button>
+
+    <h3>RGB Video</h3>
+    <video id="video" autoplay playsinline></video>
+
+    <h3>Depth Map</h3>
+    <video id="depthCanvas" autoplay playsinline></video>
+
+    <h3>Mask</h3>
+    <video id="maskCanvas" autoplay playsinline></video>
+
+    <h3>Audio</h3>
+    <audio id="audio" autoplay playsinline></audio>
+    
+</div>
+
+<script src="client.js"></script>
+</body>
+</html>

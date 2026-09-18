@@ -1,0 +1,55 @@
+root: include('node')
+---
+node: any(include("sequence_node"), include("selector_node"), include("action_node"), include("skill_node"))
+---
+sequence_node:
+  id: str(required=False)
+  type: str(equals="Sequence", ignore_case=True)
+  name: str()
+  children: list(include('node'))
+
+selector_node:
+  id: str(required=False)
+  type: str(equals="Selector", ignore_case=True)
+  name: str()
+  children: list(include('node'))
+
+action_node:
+  id: str(required=False)
+  type: str(equals="Action", ignore_case=True)
+  name: str()
+  params: map(required=False)
+
+skill_node:
+  id: str(required=False)
+  type: str(equals="Skill", ignore_case=True)
+  name: str()
+  params: map(required=False)
+  meta: any(regex(".*\\.(yaml|yml)$", name="skill_yaml_path"), include("grounded_skill_meta"))
+
+grounded_skill_meta:
+  arguments: map()
+  grounded: bool(equals=True)
+  initial_condition: str()
+  instruction: str()
+  metadata: map(required=False)
+  robot_type: str()
+  skill_description: str()
+  skill_id: str()
+  terminal_conditions_set: str()
+
+# TODO: Add/Think ungrounded skill node
+# ungrounded_skill_node:
+#   type: str(equals="UngroundedSkill", ignore_case=True)
+#   name: str()
+#   grounding: map()
+#   meta:
+#     arguments: map(required=False)
+#     grounded: bool(equals=True)
+#     initial_condition: str()
+#     instruction: str()
+#     metadata: map(required=False)
+#     robot_type: str()
+#     skill_description: str()
+#     skill_id: str()
+#     terminal_conditions_set: list(str())

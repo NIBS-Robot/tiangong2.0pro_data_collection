@@ -1,0 +1,18 @@
+arguments:
+    objects_grounding:
+        black_white_table_mat: 'the table mat on the table '
+        table: the table in the center of the head camera frame
+grounded: true
+initial_condition: (<black_white_table_mat> is on <table>) and (<black_white_table_mat>
+    is scrolled)
+instruction: Open <black_white_table_mat>
+metadata:
+    author: Zhexin Shen
+    original_skill_id: xarm_dual.open_table_mat
+    tags:
+    - open
+    - manipulation
+robot_type: xarm_dual
+skill_description: Open the table mat
+skill_id: xarm_dual.open_table_mat_92fd68b6
+terminal_conditions_set: (<black_white_table_mat> is open)

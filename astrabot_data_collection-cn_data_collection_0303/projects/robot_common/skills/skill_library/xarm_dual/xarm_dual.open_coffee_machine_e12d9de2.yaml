@@ -1,0 +1,17 @@
+arguments:
+    objects_grounding:
+        coffee_machine: the coffee machine on the right of the head camera frame
+        table: the table in the center of the head camera frame
+grounded: true
+initial_condition: (<coffee_machine> is on <table>)
+instruction: Open <coffee_machine>
+metadata:
+    author: Zhexin Shen
+    original_skill_id: xarm_dual.open_coffee_machine
+    tags:
+    - open
+    - manipulation
+robot_type: xarm_dual
+skill_description: Open the coffee machine
+skill_id: xarm_dual.open_coffee_machine_e12d9de2
+terminal_conditions_set: (<coffee_machine> is open)

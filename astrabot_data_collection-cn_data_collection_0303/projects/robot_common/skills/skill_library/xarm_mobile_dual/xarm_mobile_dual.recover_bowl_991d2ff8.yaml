@@ -1,0 +1,23 @@
+arguments:
+    objects_grounding:
+        kitchen_table: the kitchen table in the center of the robot's head frame
+        pasta: the pasta
+        pot: The pot on the right of the head camera frame 
+        red_bowl: the red bowl on the left of the camera frame
+        red_plate: the red plate near the left of the camera frame
+grounded: true
+initial_condition: (<red_bowl> is on <red_plate>) AND (<red_bowl> contains <pasta>)
+    AND (<red_plate> is on <kitchen_table>) AND (<pot> is on <kitchen_table>)
+instruction: recover <red_bowl>
+metadata:
+    author: Zhexin Shen
+    original_skill_id: xarm_mobile_dual.recover_bowl
+    tags:
+    - recover
+    - manipulation
+    - kitchen
+robot_type: xarm_mobile_dual
+skill_description: recover the bowl
+skill_id: xarm_mobile_dual.recover_bowl_991d2ff8
+terminal_conditions_set: (<red_bowl> is on <kitchen_table>) AND (<red_bowl> is empty)
+    AND (<red_plate> is on <kitchen_table>)

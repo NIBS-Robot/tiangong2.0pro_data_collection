@@ -1,0 +1,206 @@
+# ============================================================================
+# PI05 策略部署图 (Astrabot EVT 1.1)
+#
+# 基于 astrabot_deploy_evt11.yaml，将本地模型推理替换为远程 PI05 HTTP 推理。
+# 其他节点（摄像头、控制、键盘、action_buffer、recorder）保持不变。
+#
+# 架构:
+#   [摄像头] ─┬─► [data_buffer] ─► [obs_buffer] ─► [recorder]   (录制路径)
+#             │
+#             ├─► [PI05 policy] ─► [action_buffer] ─► [control_astrabot]  (推理路径)
+#             │
+#   [control_astrabot] ── 状态 ──► [PI05 policy]
+# ============================================================================
+
+nodes:
+
+  # ==========Control Robot Node==========
+
+  - id: control_astrabot
+    custom:
+      source: ../../../robot_common/dora_nodes/astrabot/robot_control_node_odom.py
+      inputs:
+        # action_l: teleop/Action_L
+        # action_r: teleop/Action_R
+        state_tick: dora/timer/millis/10
+        pub_tick: dora/timer/millis/5
+        time_tick: dora/timer/millis/100
+        # reset: teleop/Button_B
+        stop: keyboard/esc
+      outputs:
+        - joint_angle_l
+        - joint_angle_head
+        - ee_pose_l
+        - gripper_l
+        - joint_angle_r
+        - ee_pose_r
+        - gripper_r
+        - chassis_state
+        - chassis_pose
+        - action_left
+        - action_right
+        - action_chassis
+      envs:
+        TELEOP_MODE: 0
+        ROBOT_TYPE: evt11
+        OUTPUT_RAW_VR: 1
+        OUTPUT_FILTERED_VR: 1
+        ENABLE_VR_FILTERING: 1
+
+  # ================Keyboard Node===============
+  - id: keyboard
+    custom:
+      source: ../../../robot_common/dora_nodes/keyboard/keyboard_node.py
+      inputs:
+        tick: dora/timer/millis/5
+      outputs:
+        - space
+        - delete
+        - backspace
+        - ctrl_r
+        - shift_r
+        - esc
+        - alt_r
+        - shift_l
+        - ctrl_l
+        - enter
+        - f1
+        - f2
+        - f3
+        - f4
+        - f5
+        - f6
+
+  # ================Robot Cameras===============
+  - id: head_camera
+    custom:
+      source: ../../../robot_common/dora_nodes/sensors/single_zed_node.py
+      inputs:
+        tick: dora/timer/millis/67
+        stop: keyboard/esc
+      outputs:
+        - right_image
+      envs:
+        SERIAL_NUMBER: 36753969  # ZED 2i
+        IMAGE_WIDTH: 640
+        IMAGE_HEIGHT: 480
+        ZED_RESOLUTION: HD720
+        FPS: 15
+        VISUALIZE: 1
+        ENABLE_DEPTH: 0
+        VISUALIZE_DEPTH: 0
+        DEPTH_FILTER: 0
+        ENABLE_RECORDING_SVO2: 0
+
+  - id: left_wrist_camera
+    custom:
+      source: ../../../robot_common/dora_nodes/sensors/webcam_node.py
+      inputs:
+        tick: dora/timer/millis/67
+        stop: keyboard/esc
+      outputs:
+        - image
+      envs:
+        CAMERA_ID: /dev/r_arm_cam
+        IMAGE_WIDTH: 640
+        IMAGE_HEIGHT: 480
+        FPS: 15
+        VISUALIZE: 1
+
+  - id: right_wrist_camera
+    custom:
+      source: ../../../robot_common/dora_nodes/sensors/webcam_node.py
+      inputs:
+        tick: dora/timer/millis/67
+        stop: keyboard/esc
+      outputs:
+        - image
+      envs:
+        CAMERA_ID: /dev/l_arm_cam
+        IMAGE_WIDTH: 640
+        IMAGE_HEIGHT: 480
+        FPS: 15
+        VISUALIZE: 1
+
+  # ================PI05 模型推理 (HTTP 远程推理)===============
+
+  # ================Data recorder===============
+  - id: data_buffer
+    custom:
+      source: ../../../robot_common/dora_nodes/data_buffer/data_buffer_node.py
+      inputs:
+        tick: dora/timer/millis/67 # Determines the frequency of the sensor data sent when recording - do not add this in deployment.
+        observation_images_head: head_camera/right_image
+        observation_images_left_wrist: left_wrist_camera/image
+        observation_images_right_wrist: right_wrist_camera/image
+        #  These states are got during action execution.
+        observation_states_joint_angle_left: control_astrabot/joint_angle_l
+        observation_states_joint_angle_right: control_astrabot/joint_angle_r
+        observation_states_joint_angle_head: control_astrabot/joint_angle_head
+        observation_states_ee_pose_left: control_astrabot/ee_pose_l
+        observation_states_ee_pose_right: control_astrabot/ee_pose_r
+        observation_states_gripper_left: control_astrabot/gripper_l
+        observation_states_gripper_right: control_astrabot/gripper_r
+        observation_states_chassis: control_astrabot/chassis_state
+        observation_states_chassis_pose: control_astrabot/chassis_pose
+        # replan_trigger: policy/replan_trigger # used in deployment.
+        stop: keyboard/esc        
+      outputs:
+        - obs_dict
+      envs:
+        MODE: policy_rollout
+        ROBOT_TYPE: Astrabot
+        DATA_RETRIVAL_LATENCY: "0.001"
+        OPTIONAL_OBSERVATIONS: observation_images_chest,action_left,action_right,action_chassis
+        SAMPLE_FPS: "15" 
+        
+  - id: policy
+    custom:
+      source: ../../node/policy/http_infer_astrabot_deploy_joint_delta.py
+      inputs:
+        # 空格键: 切换连续执行 (按一次开始, 再按一次停止; 松开触发)
+        space: keyboard/space
+        obs_dict: data_buffer/obs_dict
+        # 控制信号
+        stop: keyboard/esc
+      outputs:
+        - action_pred
+      envs:
+        # PI05 HTTP 推理服务器地址 (POST {url}/infer)
+        INFER_SERVER_URL: "http://192.168.123.246:4320"
+        # 任务指令
+        TASK_PROMPT: "pick the blue 24-well plate from the table and place it into the brown box"
+        # 显式屏蔽的相机, 逗号分隔 (head/left_wrist/right_wrist), 留空表示不屏蔽
+        DISABLED_CAMERAS: ""
+        # 推理超时 (秒)
+        INFER_TIMEOUT: "120"
+        # 每轮推理执行的动作步数 (动作块用完后重新推理)
+        ACTIONS_PER_INFER: "16"
+        # 每次运行开始先回到初始位姿 (1=开启, 0=关闭)
+        RESET_ON_START: "1"
+        # 连续执行模式下相邻两步之间的间隔 (秒)
+        STEP_INTERVAL: "0.1"
+        # 活跃手臂: left / right / both
+        ACTIVE_ARMS: "both"
+        # 关节指令话题 (14 维绝对关节位置 [左7|右7], rad)
+        JOINT_CMD_TOPIC: "/astrabot_arm_forward_position_controller/commands"
+
+  # ================Action Buffer (动作插值与分发)===============
+  # - id: action_buffer
+  #   custom:
+  #     source: ../node/action/dual_action_buffer_node.py
+  #     inputs:
+  #       action_pred: policy/action_pred
+  #       action_popping_tick: dora/timer/millis/5
+  #       rollout_toggle: keyboard/space
+  #       stop: keyboard/esc
+  #       reset: keyboard/shift_r
+  #       replan_teleop_trigger: control_astrabot/replan_teleop_trigger
+  #     outputs:
+  #       - action_left_exec
+  #       - action_right_exec
+  #       - replan_trigger
+  #       - recording
+  #     envs:
+  #       INTERPOLATION_NUM: 150
+  #       SWITCH_SMOOTHING: 0

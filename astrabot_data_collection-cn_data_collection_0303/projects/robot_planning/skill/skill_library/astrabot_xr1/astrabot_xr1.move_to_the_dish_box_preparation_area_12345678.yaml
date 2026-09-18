@@ -1,0 +1,16 @@
+arguments:
+    objects_grounding:
+        none: none
+grounded: true
+initial_condition: none
+instruction: move to the dish box preparation area
+metadata:
+    author: connor
+    original_skill_id: astrabot_xr1.move_to_the_dish_box_preparation_area
+    tags:
+    - manipulation
+    - kitchen
+robot_type: astrabot_xr1
+skill_description: move to the dish box preparation area
+skill_id: astrabot_xr1.move_to_the_dish_box_preparation_area_12345678
+terminal_conditions_set: none

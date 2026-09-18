@@ -1,0 +1,19 @@
+arguments:
+    objects_grounding:
+        food: the food in the box
+        gripper: red two finger gripper
+        box: stainless steel dish box with handles on both ends
+grounded: true
+initial_condition: (there is <food> in the <box>) AND (<box> is in the gripper) 
+instruction: pour the <food> from the <box> into the <bowl> using the <gripper>
+metadata:
+    author: connor
+    original_skill_id: astrabot_xr1.pour_food_into_bowl
+    tags:
+    - pour
+    - manipulation
+    - kitchen
+robot_type: astrabot_xr1
+skill_description: pour the food into the bowl
+skill_id: astrabot_xr1.pour_food_into_bowl_12345678
+terminal_conditions_set: (there is no <food> in the <box>) AND (there is <food> in the <bowl>) AND (<box> is in the gripper)

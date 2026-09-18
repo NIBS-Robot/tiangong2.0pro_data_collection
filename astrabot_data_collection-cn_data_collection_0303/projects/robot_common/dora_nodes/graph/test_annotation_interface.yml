@@ -1,0 +1,108 @@
+nodes:
+  # # ================Sensor publishers===============
+  # - id: head_camera
+  #   custom:
+  #     source: ../../dora_node/sensors/single_zed_node.py
+  #     inputs:
+  #       tick: dora/timer/millis/33 # This determines the frequency of the sensor data sent! 30hz
+  #       tick: dora/timer/millis/33 # This determines the frequency of the sensor data sent! 30hz
+  #       stop: keyboard/esc
+  #     outputs:
+  #       #- left_image
+  #       - right_image
+  #       #- depth
+  #     envs:
+  #       SERIAL_NUMBER: 37527129  #ZED 2i
+  #       #SERIAL_NUMBER: 14342998  #ZED M
+  #       IMAGE_WIDTH: 640
+  #       IMAGE_HEIGHT: 480
+  #       ZED_RESOLUTION: HD720
+  #       FPS: 30 # Hardware update rate.
+  #       VISUALIZE: 0
+  #       ENABLE_DEPTH: 0
+  #       VISUALIZE_DEPTH: 0
+  #       DEPTH_FILTER: 0
+  # ================Sensor publishers===============
+  - id: head_camera
+    custom:
+      source: ../sensors/single_zed_node.py
+      inputs:
+        tick: dora/timer/millis/67 # This determines the frequency of the sensor data sent! 30hz
+        stop: keyboard/esc
+      outputs:
+        - left_image
+        - right_image
+        # - depth
+      envs:
+        SERIAL_NUMBER: 37527129  #ZED 2i
+        #SERIAL_NUMBER: 14342998  #ZED M
+        IMAGE_WIDTH: 640
+        IMAGE_HEIGHT: 480
+        ZED_RESOLUTION: HD720
+        FPS: 30 # Hardware update rate.
+        VISUALIZE: 0
+        ENABLE_DEPTH: 0
+        VISUALIZE_DEPTH: 0
+        DEPTH_FILTER: 0
+        
+  # - id: head_camera
+  #   custom:
+  #     source: ../sensors/webcam_node.py
+  #     inputs:
+  #       tick: dora/timer/millis/33 # This determines the frequency of the sensor data sent! 30hz
+  #       stop: keyboard/esc
+  #     outputs:
+  #       - image
+  #     envs:
+  #       # NODE_ID: xarm_dual_observation_images_right_wrist
+  #       IMAGE_WIDTH: 640
+  #       IMAGE_HEIGHT: 480
+  #       FPS: 30
+  #       CAMERA_ID: 2
+  #       VISUALIZE: 1
+
+  # ================Keyboard Node===============
+  - id: keyboard
+    custom:
+      source: ../keyboard/keyboard_r_node.py
+      inputs:
+        tick: dora/timer/millis/5
+      outputs:
+        - space
+        - delete
+        - backspace
+        - ctrl_r
+        - shift_r
+        - shift_l
+        - ctrl_l
+        - esc
+        - alt_r
+        - alt_l
+        - enter
+
+  - id: play_chess_interface
+    custom:
+      source: ../../../robot_planning/chess/interface/chess_dora_node.py
+      inputs:
+        image: mask_node/image_vis
+        tick: dora/timer/millis/50
+        stop: keyboard/esc
+      outputs:
+        - uv_data
+        - reset_image
+
+  - id: mask_node
+    custom:
+      source: ../sensors/add_mask.py
+      inputs:
+        image: head_camera/right_image
+        uv_data: play_chess_interface/uv_data
+        stop: keyboard/esc
+        reset: keyboard/shift_r
+        reset_image: play_chess_interface/reset_image
+        delete_point: keyboard/delete
+      outputs:
+        - mask
+        - image_vis
+      envs:
+        PIXEL_SIZE: 9  # Size of the mask square

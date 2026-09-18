@@ -1,0 +1,45 @@
+data_packet:
+  "Action_R",
+  "Action_L",
+  "Action_Head",
+  "Button_A",
+  "Button_B",
+  "Button_X",
+  "Button_Y",
+  "Button_RJS",
+  "Button_LJS",
+  "Button_Touch_A",
+  "Button_Touch_B",
+  "Button_Touch_X",
+  "Button_Touch_Y",
+  "Button_Touch_RJS",
+  "Button_Touch_LJS",
+  "Button_Touch_IndexTrigger_R",
+  "Button_Touch_IndexTrigger_L",
+  "Axis_IndexTrigger_R",
+  "Axis_IndexTrigger_L",
+  "Axis_HandTrigger_R",
+  "Axis_HandTrigger_L",
+  "Axis_IndexTrigger_R",
+  "Axis_IndexTrigger_L",
+  "Axis_HandTrigger_R",
+  "Axis_HandTrigger_L",
+  "Axis_RJS",
+  "Axis_LJS",
+  "isSafe_R",
+  "isSafe_L",
+  "isActive_Head",  # send from VR, when safe and data["isActive_Head"] is true
+  "Pose_to_CalibrationBase_R",
+  "Pose_to_CalibrationBase_L",
+  "Pose_to_CalibrationBase_Head",
+  "Function_Calibrate",
+  "Function_CurrentMode",
+  "Function_EpisodeMarking"
+dora_data_output:
+  "Button_A"
+  "Button_B"
+  "Button_X"
+  "Button_Y"
+  "Button_RJS"
+  "Button_LJS"
+

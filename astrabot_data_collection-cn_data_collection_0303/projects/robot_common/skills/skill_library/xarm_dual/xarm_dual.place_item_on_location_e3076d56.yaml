@@ -1,0 +1,19 @@
+arguments:
+    objects_grounding:
+        in_the_front: in the front of the robot where all camera can have a clear
+            view
+        robot_gripper: the gripper of the robot
+        table_mat: the table mat in the robot gripper
+grounded: true
+initial_condition: (<table_mat> is in the <robot_gripper>)
+instruction: Place <table_mat> <in_the_front>
+metadata:
+    author: Zhexin Shen
+    original_skill_id: xarm_dual.place_item_on_location
+    tags:
+    - place
+    - manipulation
+robot_type: xarm_dual
+skill_description: Place the item on the location
+skill_id: xarm_dual.place_item_on_location_e3076d56
+terminal_conditions_set: (<table_mat> is on <in_the_front>)

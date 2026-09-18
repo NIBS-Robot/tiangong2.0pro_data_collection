@@ -1,0 +1,269 @@
+# @Author: Zhexin Shen jefferyshen1015@gmail.com
+# @Date: 2025-01-13 12:25:43
+# @LastEditors: Zhexin Shen jefferyshen1015@gmail.com
+# @LastEditTime: 2025-01-13 12:25:43
+# @FilePath: /policy_learning_pipline/robot_learning/data_collection_dora/graph/teleop_data_collection.yml
+# @Description: 
+
+# NOTE: Start dora up inside of the graph folder due to the relative path we set here.
+nodes:
+  - id: right_server
+    custom:
+      source: ../node/teleop/server_right_node.py
+      inputs:
+        tick: dora/timer/millis/5
+        stop: keyboard/esc
+      outputs:
+        - message
+      envs:
+        SERVER_CONFIG_RIGHT: ../node/teleop/config/server_config_right.yaml
+
+  - id: left_server
+    custom:
+      source: ../node/teleop/server_left_node.py
+      inputs:
+        tick: dora/timer/millis/5
+        stop: keyboard/esc
+      outputs:
+        - message
+      envs:
+        SERVER_CONFIG_LEFT: ../node/teleop/config/server_config_left.yaml
+
+  - id: head_server
+    custom:
+      source: ../node/teleop/server_head_node.py
+      inputs:
+        tick: dora/timer/millis/5
+        stop: keyboard/esc
+      outputs:
+        - message
+      envs:
+        SERVER_CONFIG_HEAD: ../node/teleop/config/server_config_head.yaml
+
+  # ================Teleop Parser Node===============
+  - id: teleop
+    custom:
+      source: ../node/teleop/teleop_node.py
+      inputs:
+        right_message: right_server/message
+        left_message: left_server/message
+        head_message: head_server/message
+        tick: dora/timer/millis/5
+        stop: keyboard/esc
+      outputs:
+      # Function specific outputs
+        - teleop_follow_right # right grab
+        - teleop_follow_left # left grab
+        - teleop_record # right A, press to filp the state
+        - teleop_gohome # right B, press to go home
+        - teleop_emergency_stop # left X
+      # Actions: pose + quat + gripper =  3 + 4 + 1
+        - Action_R 
+        - Action_L
+        - Action_Head
+      # Buttons: Boolean
+        - Button_A
+        - Button_B
+        - Button_X
+        - Button_Y
+        - Button_RJS
+        - Button_LJS
+
+      # Axes: Float
+        - Axis_Trigger_R
+        - Axis_Trigger_L
+        - Axis_Gripper_R
+        - Axis_Gripper_L
+        - Axis_RJS
+        - Axis_LJS
+      envs:
+        TELEOP_CONFIG: ../node/teleop/config/teleop_config.yaml
+
+
+    # ================WebRTC Server===============
+  - id: webrtc_server_1
+    custom:
+      source: ../node/teleop/streaming/webrtc.py
+      inputs:
+        image: d455/image
+        stop: keyboard/esc
+      envs:
+        IMAGE_WIDTH: 640
+        IMAGE_HEIGHT: 480
+        HOST: 0.0.0.0
+        PORT: 50100
+
+  - id: webrtc_server_2
+    custom:
+      source: ../node/teleop/streaming/webrtc.py
+      inputs:
+        image: left_wrist_camera/image
+        stop: keyboard/esc
+      envs:
+        IMAGE_WIDTH: 640
+        IMAGE_HEIGHT: 480
+        HOST: 0.0.0.0
+        PORT: 50101
+
+  # - id: webrtc_server_3
+  #   custom:
+  #     source: ../node/teleop/streaming/webrtc.py
+  #     inputs:
+  #       image: right_wrist_camera/image
+  #       stop: keyboard/esc
+  #     envs:
+  #       IMAGE_WIDTH: 640
+  #       IMAGE_HEIGHT: 480
+  #       HOST: 0.0.0.0
+  #       PORT: 50102
+  # ==========Visualize Node==========
+  # - id: tf_visualizer
+  #   custom:
+  #     source: ../node/visualize/tf_visualize_node_dual_arm_node.py
+  #     inputs:
+  #       tf_right: teleop/Action_R
+  #       tf_left: teleop/Action_L
+  
+  # - id: camera_visualizer
+  #   custom:
+  #     source: ../node/visualize/camera_visualize_node.py
+  #     inputs:
+  #       image_left: left_wrist_camera/image
+  #       image_right: right_wrist_camera/image
+  #       image_d455: d455/image
+  # ==========Control Node==========
+  - id: control_left
+    custom:
+      source: ../node/control/realman_left_control_node.py
+      inputs:
+        teleop_tf_left: teleop/Action_L
+        reset_left: teleop/Button_Y
+        stop: keyboard/esc
+      outputs:
+        - joint_angle
+        - ee_pose
+        - action
+      envs:
+        LEFT_ARM_IP: 192.168.10.19 # TODO: specify the ip address.
+  # - id: control_right
+  #   custom:
+  #     source: ../node/control/realman_right_control_node.py 
+  #     inputs:
+  #       teleop_tf_right: teleop/Action_R
+  #       reset_right: teleop/Button_B
+  #       stop: keyboard/esc
+  #     outputs:
+  #       - joint_angle
+  #       - ee_pose
+  #       - action
+  #     envs:
+  #       RIGHT_ARM_IP: 192.168.10.18 # TODO: specify the ip address.
+
+  # ================Keyboard Node===============
+  - id: keyboard
+    custom:
+      source: ../../dora_node/keyboard/keyboard_node.py
+      inputs:
+        tick: dora/timer/millis/5
+      outputs:
+        - space
+        - backspace
+        - ctrl_l
+        - esc
+        - shift_l
+
+  # ================Sensor publishers===============
+  - id: d455
+    custom:
+      source: ../../dora_node/sensors/single_realsense_node.py
+      inputs:
+        tick: dora/timer/millis/67 # This determines the frequency of the sensor data sent! 
+        stop: keyboard/esc
+      outputs:
+        - image
+      envs:
+        SERIAL_NUMBER: 242422305060 # serial number
+        IMAGE_WIDTH: 640
+        IMAGE_HEIGHT: 480
+        FPS: 30 # Hardware update rate.
+        VISUALIZE: 1
+
+  - id: left_wrist_camera
+    custom:
+      source: ../../dora_node/sensors/single_realsense_node.py
+      inputs:
+        tick: dora/timer/millis/67 # This determines the frequency of the sensor data sent! 30hz
+        stop: keyboard/esc
+      outputs:
+        - image
+      envs:
+        SERIAL_NUMBER: 218622274762 # serial number
+        IMAGE_WIDTH: 640
+        IMAGE_HEIGHT: 480
+        FPS: 30 # Hardware update rate.
+        VISUALIZE: 1
+
+  # - id: right_wrist_camera
+  #   custom:
+  #     source: ../../dora_node/sensors/single_realsense_node.py
+  #     inputs:
+  #       tick: dora/timer/millis/67 # This determines the frequency of the sensor data sent! 30hz
+  #       stop: keyboard/esc
+  #     outputs:
+  #       - image
+  #     envs:
+  #       SERIAL_NUMBER: 218622270938  # serial number
+  #       IMAGE_WIDTH: 640
+  #       IMAGE_HEIGHT: 480
+  #       FPS: 30 # Hardware update rate.
+  #       VISUALIZE: 1
+
+  # # ================Data recorder===============
+  - id: obs_buffer
+    custom:
+      source: ../../dora_node/data_buffer/obs_buffer_node.py
+      inputs:
+        tick: dora/timer/millis/67 # Determines the frequency of the sensor data sent when recording - do not add this in deployment.
+        observation_images_d455: d455/image
+        observation_images_left_wrist: left_wrist_camera/image
+        #observation_images_right_wrist: right_wrist_camera/image
+        # # These states are got during action execution.
+        observation_states_joint_angle_left: control_left/joint_angle
+        #observation_states_joint_angle_right: control_right/joint_angle
+        observation_states_ee_pose_left: control_left/ee_pose
+        #observation_states_ee_pose_right: control_right/ee_pose
+        # Action from teleop.
+        action_left: control_left/action
+        #action_right: control_right/action
+        # replan_trigger: policy/replan_trigger # used in deployment.
+        record_toggle: teleop/Button_A
+        reset: teleop/Button_B
+        stop: keyboard/esc
+      outputs:
+        - obs_dict
+      envs:
+        DATASET_CONFIG: ../config/realman_features_left.yaml
+        # OBS_STEP: 1 # Must be specified for deployment.
+        # SAMPLE_FPS: 0 # Must be specified for deployment.
+        # DATA_RETRIVAL_LATENCY: 0.001 # Must be specified for deployment.
+
+  - id: recorder
+    custom:
+      source: ../node/recorders/recorder_node.py
+      inputs:
+        tick: dora/timer/millis/67 # gather data at 30Hz. Must be aligned with the dataset frequency in the config.
+        obs_dict: obs_buffer/obs_dict
+        # Keyboard control. TODO: use teleop instead.
+        record_toggle: teleop/Button_A
+        # Save status control.
+        status_abort: keyboard/backspace
+        status_smooth: keyboard/space
+        status_fail: keyboard/shift_l
+        status_corrected: keyboard/ctrl_l
+        # Terminate the program.
+        terminate: keyboard/esc
+        # reset: teleop/Button_B
+      envs:
+        DATASET_CONFIG: ../config/realman_features_left.yaml
+        # # resume from the previous dataset
+        # RESUME_PATH: /home/hsy/workspace/code/policy_learning_pipline/robot_learning/data_collection_dora/graph/data/test_merge/

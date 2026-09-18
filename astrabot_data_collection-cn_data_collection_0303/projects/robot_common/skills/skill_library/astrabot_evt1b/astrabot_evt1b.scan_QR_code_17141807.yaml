@@ -1,0 +1,21 @@
+arguments:
+    objects_grounding:
+        milk_tea_cup: the milk tea cup
+        milk_tea_machine: the milk tea machine
+        milk_tea_table: the milk tea table
+        shaker_cup: the shaker cup
+grounded: true
+initial_condition: (<milk_tea_cup> is on <milk_tea_table>) AND (<shaker_cup> under
+    <milk_tea_machine>'s nozzle) AND (<milk_tea_machine> is on <milk_tea_table>)
+instruction: take <milk_tea_cup> to <milk_tea_machine> and scan the QR code
+metadata:
+    author: Connor Jiang
+    original_skill_id: astrabot_evt1b.scan_QR_code
+    tags:
+    - place
+    - manipulation
+    - kitchen
+robot_type: astrabot_evt1b
+skill_description: Take the cup2 to the machine and scan the QR code
+skill_id: astrabot_evt1b.scan_QR_code_17141807
+terminal_conditions_set: (The screen of the <milk_tea_machine> displays a white box)

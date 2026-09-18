@@ -1,0 +1,58 @@
+#  Author: Si-Yuan Huang siyuan.huang@quantgroup.com
+#  Date: 2025-01-13 11:13:54
+#  LastEditors: Si-Yuan Huang siyuan.huang@quantgroup.com
+#  LastEditTime: 2025-01-16 11:29:21
+#  FilePath: /policy_learning_pipline/robot_learning/data_collection_dora/config/xarm_wsg_features.yaml
+#  Description: 
+# ===================== Dataset Metadata ====================
+repo_id: xarm_wsg/coffee # TODO: remove this. For LeRobot.
+root: ./data/dataset_{}/ # Specify the root path of the dataset.
+task: "Make a coffee: place the cup, open the coffee machine, place the capsule and close the lid." # Specify the task names here.
+fps: 30 # Specify the frequency of the dataset.
+use_videos: true # Whether to use videos - set to true.
+robot_type: xarm_wsg # Specify the robot type.
+# ===================== Dataset Features ====================
+# Specifies the features to be added to the dataset - which differs from buffer features.
+features:
+  observation_images_d455:
+    dtype: video
+    shape: [480, 640, 3]
+    names: [height, width, channel]
+    hz: 30
+  observation_images_gopro:
+    dtype: video 
+    shape: [480, 640, 3]
+    names: [height, width, channel]
+    hz: 30
+  observation_states_ee_pose:
+    dtype: float32
+    shape: [9] # In position - rotation6d, adding up to 9.
+    raw_shape: [6] # In position - rotation6d, adding up to 6.
+    rep: rotation_6d
+    from_rep: euler
+    names: ['x', 'y', 'z', 'a11', 'a12', 'a13', 'a21', 'a22', 'a23']
+    hz: 50
+  observation_states_joint_angle:
+    dtype: float32
+    shape: [7]
+    names: null
+    hz: 50
+  observation_states_gripper_position:
+    dtype: float32
+    shape: [1] 
+    names: null
+    hz: 50
+  # ===================== Actions ====================
+  action:
+    dtype: float32
+    shape: [10] # In position - rotation6d - gripper, adding up to 10.
+    raw_shape: [7] # In position - rotation6d, adding up to 7.
+    rep: rotation_6d
+    from_rep: euler
+    names: ['x', 'y', 'z', 'a11', 'a12', 'a13', 'a21', 'a22', 'a23', 'gripper']
+    hz: 75
+  # ===================== Timestamp ====================
+  timestamp: # Required for dataset; not used for buffer features.
+    dtype: float32
+    shape: [1]
+    names: null

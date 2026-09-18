@@ -1,0 +1,20 @@
+arguments:
+    objects_grounding:
+        glasses: the black framed glasses
+        pink_glasses_box: the pink glasses box on the right side of the table
+        table: the table in the center of the head camera frame
+grounded: true
+initial_condition: (<glasses> is on <table>) AND (<pink_glasses_box> is on <table>)
+instruction: Put <glasses> into <pink_glasses_box>
+metadata:
+    author: Connor Jiang
+    original_skill_id: xarm_dual.package_glasses_into_box
+    tags:
+    - place
+    - manipulation
+    - kitchen
+robot_type: xarm_dual
+skill_description: Place glasses into glasses box
+skill_id: xarm_dual.package_glasses_into_box_0fb520b9
+terminal_conditions_set: (<glasses> is in <pink_glasses_box>) AND (<pink_glasses_box>
+    is on <table>)

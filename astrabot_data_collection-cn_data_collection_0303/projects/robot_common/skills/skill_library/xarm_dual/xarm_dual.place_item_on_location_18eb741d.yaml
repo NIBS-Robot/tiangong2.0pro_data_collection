@@ -1,0 +1,20 @@
+arguments:
+    objects_grounding:
+        knife: the knife in the robot gripper
+        robot_gripper: the gripper of the robot
+        the left-side of the white rectangle of the Table Mat: the left-side of the
+            white rectangle of the Table Mat
+grounded: true
+initial_condition: (<knife> is in the <robot_gripper>)
+instruction: Place <knife> <the left-side of the white rectangle of the Table Mat>
+metadata:
+    author: Zhexin Shen
+    original_skill_id: xarm_dual.place_item_on_location
+    tags:
+    - place
+    - manipulation
+robot_type: xarm_dual
+skill_description: Place the item on the location
+skill_id: xarm_dual.place_item_on_location_18eb741d
+terminal_conditions_set: (<knife> is on <the left-side of the white rectangle of the
+    Table Mat>)

@@ -1,0 +1,23 @@
+# @Author: Zhexin Shen jefferyshen1015@gmail.com
+# @Date: 2025-02-18 15:06:00
+# @LastEditors: Zhexin Shen jefferyshen1015@gmail.com
+# @LastEditTime: 2025-04-10 11:00:00
+# @FilePath: /policy_learning_pipline/robot_learning/dora_node/graph/test_keyboard.yaml
+# @Description: 
+
+# NOTE: Start dora up inside of the graph folder due to the relative path we set here.
+nodes:
+# ================Keyboard Node===============
+  - id: keyboard
+    custom:
+      source: ../../dora_node/keyboard/keyboard_node.py
+      inputs:
+        tick: dora/timer/millis/5
+      outputs:
+        - space
+        - delete
+        - backspace
+        - ctrl_r
+        - shift_r
+        - esc
+        - alt_r

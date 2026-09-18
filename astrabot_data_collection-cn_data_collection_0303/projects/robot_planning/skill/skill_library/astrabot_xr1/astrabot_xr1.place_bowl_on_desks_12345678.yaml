@@ -1,0 +1,20 @@
+arguments:
+    objects_grounding:
+        bowl: the bowl in the gripper
+        gripper: red two finger gripper
+        desk: the desk in the kitchen
+grounded: true
+initial_condition: (there is <bowl> in the <gripper>)
+instruction: place the <bowl> on the <desk>
+    <gripper>
+metadata:
+    author: connor
+    original_skill_id: astrabot_xr1.place_bowl_on_desk
+    tags:
+    - place
+    - manipulation
+    - kitchen
+robot_type: astrabot_xr1
+skill_description: place the bowl on the desk
+skill_id: astrabot_xr1.place_bowl_on_desks_12345678
+terminal_conditions_set: (there is no <bowl> in the <gripper>) AND (there is <bowl> on the <desk>)

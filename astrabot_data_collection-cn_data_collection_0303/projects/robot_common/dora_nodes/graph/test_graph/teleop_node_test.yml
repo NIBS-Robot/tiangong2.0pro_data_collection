@@ -1,0 +1,85 @@
+nodes:
+  - id: teleop
+    custom:
+      source: ../../../data_collection_dora/node/teleop/teleop_udp_node.py
+      inputs:
+        tick: dora/timer/millis/5
+        stop: teleop/Fun_exit
+        # send_text: recorder/instruction
+      outputs:
+        # Actions: pose + quat + gripper =  3 + 4 + 1
+        - Action_R 
+        - Action_L
+        - Action_Head
+        # Buttons: Boolean
+        - Button_A
+        - Button_B
+        - Button_X
+        - Button_Y
+        - Button_RJS
+        - Button_LJS
+        # Touch Buttons: Boolean
+        - Button_Touch_A
+        - Button_Touch_B
+        - Button_Touch_X
+        - Button_Touch_Y
+        - Button_Touch_RJS
+        - Button_Touch_LJS
+        - Button_Touch_IndexTrigger_R
+        - Button_Touch_IndexTrigger_L
+        # Axes: Float
+        - Axis_IndexTrigger_R
+        - Axis_IndexTrigger_L
+        - Axis_HandTrigger_R
+        - Axis_HandTrigger_L
+        - Axis_RJS
+        - Axis_LJS
+        # Safety and Status
+        - isSafe_R
+        - isSafe_L
+        # Pose to Calibration Base
+        - Pose_to_CalibrationBase_R
+        - Pose_to_CalibrationBase_L
+        - Pose_to_CalibrationBase_Head
+        # Function States
+        - Function_Calibrate
+        - Function_CurrentMode
+
+        - Fun_status_abort
+        - Fun_status_smooth
+        - Fun_status_corrected
+        - Fun_status_fail
+        - Fun_exit
+      envs:
+        SERVER_CONFIG: ../../../data_collection_dora/node/teleop/config/server_config_new.yaml
+        GRIPPER_MODE: 1
+
+  # - id: webrtc_data_channel
+  #   custom:
+  #     source: ../../node/teleop/streaming/webrtc.py
+  #     inputs:
+  #       image: fakedata_pub/fake_img
+  #       depth: fakedata_pub/fake_depth
+  #       mask: fakedata_pub/fake_mask
+  #       # audio: fakedata_pub/fake_audio_file
+  #       # json: fakedata_pub/fake_json
+  #       # datachannel: fakedata_pub/fake_datachannel
+  #       stop: keyboard/esc
+  #     envs:
+  #       IMAGE_WIDTH: 640
+  #       IMAGE_HEIGHT: 480
+  #       HOST: 0.0.0.0
+  #       PORT: 50100
+  #       CHANNELS: depth, video
+    # ================Keyboard Node===============
+  # - id: keyboard
+  #   custom:
+  #     source: ../../../dora_node/keyboard/keyboard_node.py
+  #     inputs:
+  #       tick: dora/timer/millis/100
+  #     outputs:
+  #       - space
+  #       - backspace
+  #       - ctrl_l
+  #       - esc
+  #       - shift_l
