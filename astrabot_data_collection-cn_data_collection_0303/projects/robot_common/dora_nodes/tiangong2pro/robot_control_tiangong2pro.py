@@ -1,0 +1,562 @@
+"""
+Tiangong 2 Pro (天工2.0 Pro) teleop robot controller.
+
+Ported from dora_nodes/astrabot/robot_control_odom.py with the robot-specific
+surface replaced:
+
+- arm joint names: shoulder_pitch/roll/yaw_{l,r}_joint, elbow_pitch/yaw_{l,r}_joint,
+  wrist_pitch/roll_{l,r}_joint,
+- head: 3 joints (head_yaw / head_pitch / head_roll), observation only,
+- base frame: "pelvis" (the URDF has no base_link),
+- no chassis: no /odom or /ecu/cmd_vel subscription, no chassis state/action,
+- gripper: observation comes from the VR trigger (same as the Astrabot node);
+  commanding the gripper is opt-in via GRIPPER_CMD_TOPIC_LEFT / GRIPPER_CMD_TOPIC_RIGHT
+  so the same code runs on the simulation stack (which has no gripper) and on the
+  real robot (set the topics when known).
+
+The /reference/pose JSON contract is unchanged (xyzw quaternion), which is what the
+tiangong2pro MPC stack (astrabot_arbitration -> /reference/cmd -> MPC/MRT) consumes.
+"""
+import os
+import time
+import json
+import numpy as np
+import threading
+import rclpy
+from rclpy.node import Node
+from std_msgs.msg import Float64, String
+from sensor_msgs.msg import JointState
+from geometry_msgs.msg import Pose, Point, Quaternion
+from tf2_ros import Buffer, TransformListener
+from typing import Literal
+from collections import deque
+from scipy.spatial.transform import Rotation as R
+
+from robot_common.utils.astrabot.transform_util import Transform, Rotation
+from robot_common.utils.astrabot.utils import track_frequency
+from robot_common.dora_nodes.astrabot.filter import SlidingWindowPoseFilter
+
+
+class Tiangong2ProRobotController(Node):
+    # Joint names
+    LEFT_JOINTS_NAME = ["shoulder_pitch_l_joint", "shoulder_roll_l_joint", "shoulder_yaw_l_joint",
+                        "elbow_pitch_l_joint", "elbow_yaw_l_joint", "wrist_pitch_l_joint",
+                        "wrist_roll_l_joint"]
+    RIGHT_JOINTS_NAME = ["shoulder_pitch_r_joint", "shoulder_roll_r_joint", "shoulder_yaw_r_joint",
+                         "elbow_pitch_r_joint", "elbow_yaw_r_joint", "wrist_pitch_r_joint",
+                         "wrist_roll_r_joint"]
+    HEAD_JOINTS_NAME = ["head_yaw_joint", "head_pitch_joint", "head_roll_joint"]
+
+    # Frame names
+    BASE_LINK = "pelvis"
+    LEFT_TCP_LINK = "left_tcp_link"
+    RIGHT_TCP_LINK = "right_tcp_link"
+
+    # Gripper constants
+    GRIPPER_OPEN_THRESHOLD = 0.9
+    GRIPPER_CLOSE_THRESHOLD = 0.1
+    GRIPPER_ACTION_INDEX = 7
+
+    # Filter constants
+    DEFAULT_WINDOW_SIZE = 20
+    DEFAULT_MAX_DT_THRESHOLD = 0.5
+
+    DEBUG = False
+
+    def __init__(self, robot_type: str = "tiangong2pro", enable_filter: bool = False):
+        super().__init__("tiangong2pro_robot_node")
+        self.robot_type = robot_type
+        self.enable_vr_filter = enable_filter
+        self._init_ros_components()
+        self.tf_buffer = Buffer()
+        self.tf_listener = TransformListener(self.tf_buffer, self)
+
+    @staticmethod
+    def _read_pose_env(pos_var: str, ori_var: str):
+        """Read an optional reset pose ([x,y,z] JSON + [qx,qy,qz,qw] JSON) from env.
+
+        Returns None when either variable is unset, which makes the controller use
+        the current end-effector pose as the reset target instead.
+        """
+        pos_raw, ori_raw = os.getenv(pos_var), os.getenv(ori_var)
+        if not pos_raw or not ori_raw:
+            return None
+        try:
+            pos, ori = json.loads(pos_raw), json.loads(ori_raw)
+        except json.JSONDecodeError as e:
+            raise ValueError(f"Invalid reset pose in {pos_var}/{ori_var}: {e}") from e
+        assert len(pos) == 3 and len(ori) == 4, f"{pos_var} must be 3 values, {ori_var} 4."
+        return [float(v) for v in pos], [float(v) for v in ori]
+
+    def _init_ros_components(self):
+        # publishers
+        self.pub_dict = {
+            'action': self.create_publisher(String, "/reference/pose", 10),
+            'vr_left_ee': self.create_publisher(Pose, "/tiangong2pro/left_ee_vr/pose", 10),
+            'vr_right_ee': self.create_publisher(Pose, "/tiangong2pro/right_ee_vr/pose", 10),
+            'fiter_left_ee': self.create_publisher(Pose, "/tiangong2pro/left_ee_fiter/pose", 10),
+            'fiter_right_ee': self.create_publisher(Pose, "/tiangong2pro/right_ee_fiter/pose", 10),
+        }
+
+        # Gripper command publishers are opt-in: the simulation stack has no gripper,
+        # the real robot topics are configured via env.
+        for side, var in (('left', "GRIPPER_CMD_TOPIC_LEFT"), ('right', "GRIPPER_CMD_TOPIC_RIGHT")):
+            topic = os.getenv(var, "").strip()
+            if topic:
+                self.pub_dict[f'{side}_gripper'] = self.create_publisher(Float64, topic, 10)
+                print(f"[tiangong2pro_robot_controller]: {side} gripper command topic: {topic}")
+            else:
+                self.pub_dict[f'{side}_gripper'] = None
+
+        # Reset poses: env-configured, otherwise the current EE pose is used.
+        self.reset_poses = {
+            'left': self._read_pose_env("TG2P_LEFT_RESET_POSITION", "TG2P_LEFT_RESET_ORIENTATION"),
+            'right': self._read_pose_env("TG2P_RIGHT_RESET_POSITION", "TG2P_RIGHT_RESET_ORIENTATION"),
+        }
+
+        self.create_subscription(JointState, "/joint_states", self._joint_states_callback, 10)
+
+    def setup(self):
+        print("[tiangong2pro_robot_controller]: Setting up ....")
+        self.tf_timeout = 5.0
+
+        # Initialize Joint Positions
+        self.joint_positions = {
+            'left': [0.0] * len(self.LEFT_JOINTS_NAME),
+            'right': [0.0] * len(self.RIGHT_JOINTS_NAME),
+            'head': [0.0] * len(self.HEAD_JOINTS_NAME),
+        }
+        # Initialize Gripper State
+        self.gripper_state = {
+            'left': {'cmd': 0.0, 'state': 0.0},
+            'right': {'cmd': 0.0, 'state': 0.0}
+        }
+
+        # Initialize Transform
+        self.tf_init = Transform(
+            rotation=Rotation.from_euler(seq="ZYX", angles=[0., 0., 0.], degrees=True),
+            translation=np.zeros(3)
+        )
+        # Initialize ee States
+        self.ee_states = {
+            'left': {
+                'origin': self.tf_init,
+                'vr_ee_pose': self.tf_init,
+                'vr_ee_pose_filter': self.tf_init,
+                'current_ee_pose': self.tf_init
+            },
+            'right': {
+                'origin': self.tf_init,
+                'vr_ee_pose': self.tf_init,
+                'vr_ee_pose_filter': self.tf_init,
+                'current_ee_pose': self.tf_init
+            }
+        }
+
+        #hold gripper
+        self.gripper_control_state = {
+            'left': {'hold': False, 'trigger': False},
+            'right': {'hold': False, 'trigger': False}
+        }
+
+        # Initialize pose filters (left and right arms are independent)
+        self.sw_pose_filters = {
+            'left': SlidingWindowPoseFilter(
+                window_size=self.DEFAULT_WINDOW_SIZE,
+                max_dt_threshold=self.DEFAULT_MAX_DT_THRESHOLD,
+                use_markley=True
+            ),
+            'right': SlidingWindowPoseFilter(
+                window_size=self.DEFAULT_WINDOW_SIZE,
+                max_dt_threshold=self.DEFAULT_MAX_DT_THRESHOLD,
+                use_markley=True
+            )
+        }
+
+        self.is_radian = True
+        self.start_spin_thread()
+
+        if not self._wait_for_tf():
+            raise Exception("[tiangong2pro_robot_controller]: failed to connect TF")
+
+        print("[tiangong2pro_robot_controller]: Setup completed ....")
+
+    def start_spin_thread(self):
+        self.spin_thread = threading.Thread(target=rclpy.spin, args=(self,))
+        self.spin_thread.daemon = True
+        self.spin_thread.start()
+
+    def stop_spin_thread(self, timeout: float = 2.0) -> None:
+        """Join the spin threads after rclpy.shutdown().
+
+        A daemon thread that is still joinable when the interpreter exits makes
+        the C++ layer abort with "terminate called without an active exception"
+        (the process dies on SIGABRT, which makes `dora run` report failure even
+        though the dataflow itself finished cleanly). Call this *after*
+        rclpy.shutdown(), which is what makes these threads return.
+        """
+        for name in ("spin_thread", "tf_listener"):
+            holder = getattr(self, name, None)
+            thread = getattr(holder, "thread", None) if name == "tf_listener" else holder
+            if thread is None:
+                continue
+            try:
+                thread.join(timeout=timeout)
+            except Exception as e:
+                print(f"[tiangong2pro_robot_controller]: could not join {name}: {e}")
+
+    def _wait_for_tf(self, timeout: float = 10.0) -> bool:
+        print("[tiangong2pro_robot_controller]: Waiting for TF connection ...")
+        start_time = time.time()
+        while time.time() - start_time < timeout:
+            try:
+                left_ok = self.tf_buffer.can_transform(self.BASE_LINK, self.LEFT_TCP_LINK, rclpy.time.Time())
+                right_ok = self.tf_buffer.can_transform(self.BASE_LINK, self.RIGHT_TCP_LINK, rclpy.time.Time())
+
+                if left_ok and right_ok:
+                    print("[tiangong2pro_robot_controller]: TF connected successfully ...")
+                    return True
+
+                time.sleep(1.0)
+            except Exception as e:
+                print(f"[tiangong2pro_robot_controller]: TF check error: {e} ...")
+                time.sleep(1.0)
+
+        print("[tiangong2pro_robot_controller]: TF connection timeout ...")
+        return False
+
+    def abs_quat_to_rot6d(
+        self,
+        relative_teleop_data: np.ndarray,
+        side: Literal['left', 'right'],
+        return_raw: bool = True,
+        return_filtered: bool = True,
+    ) -> dict:
+        """
+        Relative value to absolute value
+        Convert quaternion to rotation6d
+        Optional filtering process
+
+        Args:
+            relative_teleop_data: Input teleop data [x, y, z, qx, qy, qz, qw, ...]
+            side: 'left' or 'right' arm
+            return_raw: Whether to return raw VR data
+            return_filtered: Whether to return filtered VR data
+
+        Returns:
+            dict: Contains requested data types:
+                'raw_vr_data': np.ndarray (if return_raw=True)
+                'filtered_vr_data': np.ndarray (if return_filtered=True)
+
+        Raises:
+            ValueError: If both return_raw and return_filtered are False
+        """
+        if not return_raw and not return_filtered:
+            raise ValueError("At least one of return_raw or return_filtered must be True")
+
+        tf_teleop = Transform(
+            rotation=Rotation.from_quat(relative_teleop_data[3:7]),
+            translation=relative_teleop_data[:3]
+        )
+
+        abs_vr_pose = self.ee_states[side]['origin'] * tf_teleop
+        self.ee_states[side]['vr_ee_pose'] = abs_vr_pose
+
+        if self.DEBUG:
+            track_frequency(f"robot_control_abs_quat_to_rot6d", print_interval=5.0)
+
+        result = {}
+
+        # Get raw VR data if requested
+        if return_raw:
+            abs_vr_pose_6d = abs_vr_pose.to_rep(to_rep="rotation_6d")
+            raw_vr_data = np.concatenate([abs_vr_pose_6d, [self.gripper_state[side]['cmd']]])
+            result['raw_vr_data'] = raw_vr_data
+
+        # Get filtered VR data if requested
+        if return_filtered:
+            if self.enable_vr_filter:
+                # Apply filtering for smooth motion
+                current_time = self.get_clock().now().nanoseconds / 1e9
+                abs_vr_pose_filter, abs_vr_quat_filter = self.sw_pose_filters[side].update(
+                    abs_vr_pose.translation.data, abs_vr_pose.rotation.as_quat(), current_time)
+
+                self.ee_states[side]['vr_ee_pose_filter'] = Transform(
+                    rotation=Rotation.from_quat(abs_vr_quat_filter),
+                    translation=abs_vr_pose_filter
+                )
+                abs_vr_pose_6d_filter = self.ee_states[side]['vr_ee_pose_filter'].to_rep(to_rep="rotation_6d")
+                filtered_vr_data = np.concatenate([abs_vr_pose_6d_filter, [self.gripper_state[side]['cmd']]])
+            else:
+                print(f"[tiangong2pro_robot_controller]: Warning: VR data filter function disable ...")
+                # No filtering: use raw data for real-time response
+                if 'raw_vr_data' not in result:
+                    abs_vr_pose_6d = abs_vr_pose.to_rep(to_rep="rotation_6d")
+                    filtered_vr_data = np.concatenate([abs_vr_pose_6d, [self.gripper_state[side]['cmd']]])
+                else:
+                    filtered_vr_data = result['raw_vr_data'].copy()
+
+                # Update ee_states for consistency
+                self.ee_states[side]['vr_ee_pose_filter'] = abs_vr_pose
+
+            result['filter_vr_data'] = filtered_vr_data
+
+        return result
+
+    def quat_to_rot6d(self, tf: np.ndarray, side: Literal['left', 'right']) -> np.ndarray:
+        tf_teleop = Transform(
+            rotation=Rotation.from_quat(tf[3:7]),
+            translation=tf[:3]
+        )
+        target_ee = tf_teleop.to_rep(to_rep="rotation_6d")
+
+        return np.concatenate([target_ee, [self.gripper_state[side]['cmd']]])
+
+    def step_gripper(self, action: np.ndarray, side: Literal['left', 'right']) -> None:
+        gripper_position = float(action[self.GRIPPER_ACTION_INDEX])
+
+        control_state = self.gripper_control_state[side]
+        if not control_state['hold']:
+            if gripper_position > self.GRIPPER_OPEN_THRESHOLD:
+                control_state['trigger'] = True
+            elif control_state['trigger'] and gripper_position < self.GRIPPER_CLOSE_THRESHOLD:
+                control_state['hold'] = True
+                control_state['trigger'] = False
+        else:
+            if gripper_position > self.GRIPPER_OPEN_THRESHOLD:
+                control_state['trigger'] = True
+            elif control_state['trigger'] and gripper_position < self.GRIPPER_CLOSE_THRESHOLD:
+                control_state['hold'] = False
+                control_state['trigger'] = False
+
+        if control_state['hold']:
+            gripper_position = 1.0
+
+        self.gripper_state[side]['cmd'] = 1.0 if gripper_position > 0.4 else 0.0
+        self.gripper_state[side]['state'] = 1.0 if gripper_position > 0.4 else 0.0
+
+        publisher = self.pub_dict.get(f'{side}_gripper')
+        if publisher is not None:
+            msg = Float64()
+            msg.data = gripper_position
+            publisher.publish(msg)
+
+    def step_teleop(self):
+        if self.DEBUG:
+            track_frequency(f"robot_control_step_teleop", print_interval=5.0)
+
+        if self.enable_vr_filter:
+            left_pos = self.ee_states['left']['vr_ee_pose_filter'].translation.data
+            left_quat = self.ee_states['left']['vr_ee_pose_filter'].rotation.as_quat()
+            right_pos = self.ee_states['right']['vr_ee_pose_filter'].translation.data
+            right_quat = self.ee_states['right']['vr_ee_pose_filter'].rotation.as_quat()
+            self.publish_fiter_ee_pose(np.concatenate([left_pos, left_quat]), "left")
+            self.publish_fiter_ee_pose(np.concatenate([right_pos, right_quat]), "right")
+        else:
+            left_pos = self.ee_states['left']['vr_ee_pose'].translation.data
+            left_quat = self.ee_states['left']['vr_ee_pose'].rotation.as_quat()
+            right_pos = self.ee_states['right']['vr_ee_pose'].translation.data
+            right_quat = self.ee_states['right']['vr_ee_pose'].rotation.as_quat()
+            self.publish_vr_ee_pose(np.concatenate([left_pos, left_quat]), "left")
+            self.publish_vr_ee_pose(np.concatenate([right_pos, right_quat]), "right")
+
+        msg_data = {
+            "left_arm": {
+                "position": [float(left_pos[0]), float(left_pos[1]), float(left_pos[2])],
+                "orientation": [float(left_quat[0]), float(left_quat[1]), float(left_quat[2]), float(left_quat[3])]
+            },
+            "right_arm": {
+                "position": [float(right_pos[0]), float(right_pos[1]), float(right_pos[2])],
+                "orientation": [float(right_quat[0]), float(right_quat[1]), float(right_quat[2]), float(right_quat[3])]
+            }
+        }
+        message = String()
+        message.data = json.dumps(msg_data)
+        self.pub_dict['action'].publish(message)
+
+    def step_policy(self, left_action, right_action):
+        msg_data = {
+            "left_arm": {
+                "position": [float(left_action[0]),
+                             float(left_action[1]),
+                             float(left_action[2])],
+                "orientation": [float(left_action[3]),
+                                float(left_action[4]),
+                                float(left_action[5]),
+                                float(left_action[6])]
+            },
+            "right_arm": {
+                "position": [float(right_action[0]),
+                             float(right_action[1]),
+                             float(right_action[2])],
+                "orientation": [float(right_action[3]),
+                                float(right_action[4]),
+                                float(right_action[5]),
+                                float(right_action[6])]
+            }
+        }
+        message = String()
+        message.data = json.dumps(msg_data)
+        self.pub_dict['action'].publish(message)
+
+    def get_state(self):
+        try:
+            l_ee_pose, r_ee_pose = self.get_arm_ee_pose()
+
+            for side, ee_pose in zip(['left', 'right'], [l_ee_pose, r_ee_pose]):
+                self.ee_states[side]['current_ee_pose'] = Transform(
+                    rotation=Rotation.from_quat(ee_pose[3:]),
+                    translation=ee_pose[:3]
+                )
+            ee_pose_l = self.ee_states['left']['current_ee_pose'].to_rep(to_rep="rotation_6d")
+            ee_pose_r = self.ee_states['right']['current_ee_pose'].to_rep(to_rep="rotation_6d")
+
+            state = {
+                "ee_pose_l": ee_pose_l,
+                "joint_angle_l": self.joint_positions['left'],
+                "gripper_l": self.gripper_state['left']['state'],
+                "ee_pose_r": ee_pose_r,
+                "joint_angle_r": self.joint_positions['right'],
+                "gripper_r": self.gripper_state['right']['state'],
+                "joint_angle_head": self.joint_positions['head'],
+                }
+
+            return state
+
+        except Exception as e:
+            print(f"[tiangong2pro_robot_controller]: Error in getState: {e} ...")
+            raise
+
+    def get_arm_ee_pose(self):
+        try:
+            transforms = {}
+            for side, link in [('left', self.LEFT_TCP_LINK), ('right', self.RIGHT_TCP_LINK)]:
+                tcp = self.tf_buffer.lookup_transform(self.BASE_LINK, link, rclpy.time.Time())
+                pos = [tcp.transform.translation.x, tcp.transform.translation.y, tcp.transform.translation.z]
+                ori = [tcp.transform.rotation.x, tcp.transform.rotation.y,
+                      tcp.transform.rotation.z, tcp.transform.rotation.w]
+                transforms[side] = np.array(pos + ori)
+
+            return transforms['left'], transforms['right']
+        except Exception:
+            print(f"[tiangong2pro_robot_controller]: Failed to get the end-effector pose ...")
+            raise
+
+    def publish_vr_ee_pose(self, ee_pose: np.ndarray, side: Literal['left', 'right']):
+        try:
+            if ee_pose is None or len(ee_pose) < 7:
+                print(f"[tiangong2pro_robot_controller]: Invalid {side} ee_pose: {ee_pose} ...")
+                return
+
+            pose_msg = Pose(
+                position=Point(x=float(ee_pose[0]), y=float(ee_pose[1]), z=float(ee_pose[2])),
+                orientation=Quaternion(x=float(ee_pose[3]), y=float(ee_pose[4]),
+                                     z=float(ee_pose[5]), w=float(ee_pose[6]))
+            )
+            self.pub_dict[f'vr_{side}_ee'].publish(pose_msg)
+        except Exception as e:
+            print(f"[tiangong2pro_robot_controller]: Error publishing {side} ee_pose: {e} ...")
+
+    def publish_fiter_ee_pose(self, ee_pose: np.ndarray, side: Literal['left', 'right']):
+        try:
+            if ee_pose is None or len(ee_pose) < 7:
+                print(f"[tiangong2pro_robot_controller]: Invalid {side} ee_pose: {ee_pose} ...")
+                return
+
+            pose_msg = Pose(
+                position=Point(x=float(ee_pose[0]), y=float(ee_pose[1]), z=float(ee_pose[2])),
+                orientation=Quaternion(x=float(ee_pose[3]), y=float(ee_pose[4]),
+                                     z=float(ee_pose[5]), w=float(ee_pose[6]))
+            )
+            self.pub_dict[f'fiter_{side}_ee'].publish(pose_msg)
+        except Exception as e:
+            print(f"[tiangong2pro_robot_controller]: Error publishing {side} ee_pose: {e} ...")
+
+    def set_new_origin(self, side: Literal['left', 'right']) -> None:
+        self.ee_states[side]['origin'] = self.ee_states[side]['current_ee_pose']
+
+    def reset_pose_filters(self):
+        """Reset pose filters state"""
+        self.sw_pose_filters['left'].reset_state()
+        self.sw_pose_filters['right'].reset_state()
+        print("[tiangong2pro_robot_controller]: Pose filters reset")
+
+    def _joint_states_callback(self, msg):
+        joint_configs = [
+            ('left', self.LEFT_JOINTS_NAME),
+            ('right', self.RIGHT_JOINTS_NAME),
+            ('head', self.HEAD_JOINTS_NAME),
+        ]
+
+        for side, joint_names in joint_configs:
+            for idx, name in enumerate(joint_names):
+                if name in msg.name:
+                    self.joint_positions[side][idx] = msg.position[msg.name.index(name)]
+
+    def _reset_target(self, side: Literal['left', 'right']):
+        """Reset target pose: env-configured, else the current end-effector pose.
+
+        Falling back to the current EE pose keeps the reset safe on robots whose
+        home pose has not been calibrated yet (the MPC is simply told to hold).
+        """
+        configured = self.reset_poses[side]
+        if configured is not None:
+            return configured
+        try:
+            ee_pose = self.get_arm_ee_pose()[0 if side == 'left' else 1]
+            return ([float(v) for v in ee_pose[:3]], [float(v) for v in ee_pose[3:]])
+        except Exception as e:
+            print(f"[tiangong2pro_robot_controller]: No reset pose for {side} ({e}), "
+                  f"re-using current VR target ...")
+            tf = self.ee_states[side]['current_ee_pose']
+            return ([float(v) for v in tf.translation.data],
+                    [float(v) for v in tf.rotation.as_quat()])
+
+    def reset(self) -> None:
+        msg_data = {}
+        for side in ('left', 'right'):
+            position, orientation = self._reset_target(side)
+            msg_data[f"{side}_arm"] = {"position": position, "orientation": orientation}
+
+        msg = String()
+        msg.data = json.dumps(msg_data)
+        self.pub_dict['action'].publish(msg)
+
+        # Reset pose filters
+        self.reset_pose_filters()
+
+    def renew_ee_pose(self):
+        if self.enable_vr_filter:
+            self.ee_states['left']['vr_ee_pose_filter'] = self.ee_states['left']['origin']
+            self.ee_states['right']['vr_ee_pose_filter'] = self.ee_states['right']['origin']
+        else:
+            self.ee_states['left']['vr_ee_pose'] = self.ee_states['left']['origin']
+            self.ee_states['right']['vr_ee_pose'] = self.ee_states['right']['origin']
+
+    def release(self):
+        print("[tiangong2pro_robot_controller]: release ....")
+        # Note: spin_thread is daemon thread, will be cleaned up automatically when main exits
+        self.destroy_node()
+
+
+def main():
+    rclpy.init()
+    try:
+        robot_type = os.getenv("ROBOT_TYPE", "tiangong2pro")
+        node = Tiangong2ProRobotController(robot_type=robot_type)
+        node.setup()  # This already starts a spin thread
+
+        time.sleep(1.0)
+        node.get_state()
+        time.sleep(1.0)
+
+    except Exception as e:
+        print(f"Error in main: {e}")
+    finally:
+        if 'node' in locals():
+            node.release()
+        rclpy.shutdown()
+
+
+if __name__ == "__main__":
+    main()
