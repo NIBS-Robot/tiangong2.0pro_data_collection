@@ -43,6 +43,27 @@ float32 leg_b_curr_min # 腿B电流最小值
 float32 waist_curr_min # 腰部电流最小值
 float32 head_curr_min  # 头部电流最小值
 
+float32 arm_a_volt #臂A电压
+float32 arm_b_volt #臂B电压
+float32 leg_a_volt #腿A电压
+float32 leg_b_volt #腿B电压
+float32 waist_volt #腰部电压
+float32 bus_volt   #母线电压
+
+float32 arm_a_volt_max #臂A电压最大值
+float32 arm_b_volt_max #臂B电压最大值
+float32 leg_a_volt_max #腿A电压最大值
+float32 leg_b_volt_max #腿B电压最大值
+float32 waist_volt_max #腰部电压最大值
+float32 bus_volt_max #母线电压最大值
+
+float32 arm_a_volt_min #臂A电压最小值
+float32 arm_b_volt_min #臂B电压最小值
+float32 leg_a_volt_min #腿A电压最小值
+float32 leg_b_volt_min #腿B电压最小值
+float32 waist_volt_min #腰部电压最小值
+float32 bus_volt_min #母线电压最小值
+
 # version information
 string software_version # 软件版本
 string hardware_version # 硬件版本

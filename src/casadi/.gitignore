@@ -50,6 +50,10 @@ swig/*/target*
 callgrind.out.*
 cachegrind.out.*
 codegen_*
+# codegen_usage.cpp is hand-written example source that WITH_EXAMPLES needs to
+# build the "codegen_usage" target -- not a codegen byproduct. This negation must
+# stay below the "codegen_*" wildcard: gitignore takes the last matching pattern.
+!docs/examples/cplusplus/codegen_usage.cpp
 
 *BACKUP*
 *BASE*

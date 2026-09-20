@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="tiangong2pro">
+
+  <!-- ================================================================
+       真机专用 xacro (天工2.0 Pro 上身)
+       与 tiangong2pro_gazebo.urdf.xacro 一一对应, 差别只有两点:
+         1. ros2_control 用真机硬件接口, 不是 gz_ros2_control;
+         2. 没有 <gazebo> 插件块, 也没有任何 <gazebo> 材质块。
+       机器人描述本体 (tiangong2.0_pro_urdf.urdf) 完全相同 —— 这正是
+       仿真->真机能"丝滑"迁移的前提。
+       ================================================================ -->
+
+  <!-- 导入原始 URDF 描述 -->
+  <xacro:include filename="$(find tiangong2pro_urdf)/urdf/tiangong2.0_pro_urdf.urdf"/>
+
+  <link name="world"/>
+  <joint name="fixed_base_to_world" type="fixed">
+    <parent link="world"/>
+    <child link="pelvis"/>
+    <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
+  </joint>
+
+  <!-- 导入真机 ros2_control 配置 -->
+  <xacro:include filename="$(find tiangong2pro_urdf)/ros2_control/tiangong2pro_real_control.xacro"/>
+
+  <!-- 实例化真机 ros2_control -->
+  <xacro:tiangong2pro_real_ros2_control name="Tiangong2ProBody"/>
+
+</robot>

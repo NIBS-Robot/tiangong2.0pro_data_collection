@@ -1,0 +1,12 @@
+<library path="tiangong2pro_hardware">
+  <class
+    name="tiangong2pro_hardware/Tiangong2ProBodyHW"
+    type="tiangong2pro_hardware::Tiangong2ProBodyHW"
+    base_class_type="hardware_interface::SystemInterface">
+    <description>
+      天工2.0 Pro 上身真机硬件接口 (位置模式)。
+      订阅 /arm/status 拿关节状态, 发布 /arm/cmd_pos 下发位置指令,
+      订阅 /power/board/key_status 做软急停。
+    </description>
+  </class>
+</library>

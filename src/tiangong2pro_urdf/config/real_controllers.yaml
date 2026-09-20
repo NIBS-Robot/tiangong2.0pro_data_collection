@@ -1,0 +1,36 @@
+# 天工2.0 Pro 真机控制器配置
+#
+# 与 gazebo_controllers.yaml 逐字节同构 —— 这正是仿真->真机"丝滑"迁移的关键:
+# 控制器名 / 关节顺序 / 接口名完全一致, MPC 侧 (task.info 里硬编码的
+# /tiangong2pro_arm_forward_position_controller/commands) 一个字都不用改。
+#
+# 差异只有一个: 真机没有 Gazebo 插件来启动 controller_manager,
+# 由 real_robot.launch.py 直接起 controller_manager/ros2_control_node。
+controller_manager:
+  ros__parameters:
+    update_rate: 200  # Hz
+
+    joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
+
+    tiangong2pro_arm_forward_position_controller:
+      type: forward_command_controller/ForwardCommandController
+
+tiangong2pro_arm_forward_position_controller:
+  ros__parameters:
+    joints:
+      - shoulder_pitch_l_joint
+      - shoulder_roll_l_joint
+      - shoulder_yaw_l_joint
+      - elbow_pitch_l_joint
+      - elbow_yaw_l_joint
+      - wrist_pitch_l_joint
+      - wrist_roll_l_joint
+      - shoulder_pitch_r_joint
+      - shoulder_roll_r_joint
+      - shoulder_yaw_r_joint
+      - elbow_pitch_r_joint
+      - elbow_yaw_r_joint
+      - wrist_pitch_r_joint
+      - wrist_roll_r_joint
+    interface_name: position

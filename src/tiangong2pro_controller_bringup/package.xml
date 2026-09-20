@@ -53,6 +53,13 @@
   <depend>diagnostic_msgs</depend>
 
   <exec_depend>rosidl_default_runtime</exec_depend>
+  <!-- 真机链路: real_robot.launch.py 需要 controller_manager 起 ros2_control_node,
+       并由 tiangong2pro_hardware 提供 ros2_control 硬件接口插件 -->
+  <exec_depend>controller_manager</exec_depend>
+  <exec_depend>joint_state_broadcaster</exec_depend>
+  <exec_depend>forward_command_controller</exec_depend>
+  <exec_depend>tiangong2pro_hardware</exec_depend>
+  <exec_depend>tiangong2pro_urdf</exec_depend>
   <member_of_group>rosidl_interface_packages</member_of_group>
 
   <export>                               

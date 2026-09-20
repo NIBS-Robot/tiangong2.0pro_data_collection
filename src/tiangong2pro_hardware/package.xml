@@ -1,0 +1,31 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>tiangong2pro_hardware</name>
+  <version>0.1.0</version>
+  <description>
+    天工2.0 Pro 上身真机 ros2_control 硬件接口。
+    把天工官方 SDK (bodyctrl_msgs: /arm/status, /arm/cmd_pos, /power/board/key_status)
+    包成 hardware_interface::SystemInterface，使 MPC/MRT 链路从仿真直接切到真机。
+  </description>
+
+  <maintainer email="dev@todo.todo">dev</maintainer>
+  <license>Proprietary</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <depend>hardware_interface</depend>
+  <depend>pluginlib</depend>
+  <depend>rclcpp</depend>
+  <depend>rclcpp_lifecycle</depend>
+  <depend>bodyctrl_msgs</depend>
+  <depend>std_msgs</depend>
+  <depend>std_srvs</depend>
+
+  <exec_depend>controller_manager</exec_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+    <hardware_interface plugin="${prefix}/tiangong2pro_hardware.xml"/>
+  </export>
+</package>
