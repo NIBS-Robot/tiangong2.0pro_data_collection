@@ -35,9 +35,8 @@ nodes:
         # RUST_LOG: debug
         FPS: 15
         TOKIO_WORKER_THREADS: 5
-        # 本机局域网地址（LiveKit 就跑在这台机器上）。原值 192.168.123.102 是
-        # 另一台机器的地址。这是 DHCP 下发的地址，换网络后要跟着改。
-        LIVEKIT_SERVER_IP: 192.168.157.220
+        # 本机局域网地址（LiveKit 就跑在这台机器上）。这是 DHCP 下发的地址，换网络后要跟着改。
+        LIVEKIT_SERVER_IP: 192.168.241.248
         # 信令端口，与 start_livekit.sh 的 --port 保持一致（默认 7880 已被改为 7882）。
         LIVEKIT_SERVER_PORT: 7882
         # robot_daemon 自己的 token 服务端口，不是 LiveKit 的端口，不要跟着改。
@@ -103,7 +102,7 @@ nodes:
         OUTPUT_RAW_VR: 1
         OUTPUT_FILTERED_VR: 1
         # The node reads ENABLE_VR_FILTER (not ENABLE_VR_FILTERING).
-        ENABLE_VR_FILTER: 1
+        ENABLE_VR_FILTER: 0
         # On the real robot, point these at the gripper command topics, e.g.
         # GRIPPER_CMD_TOPIC_LEFT: /left_gripper_controller/commands
         # GRIPPER_CMD_TOPIC_RIGHT: /right_gripper_controller/commands
@@ -166,7 +165,7 @@ nodes:
     custom:
       source: ../node/recorders/dataset_recorder_node.py
       inputs:
-        #tick: dora/timer/millis/67 # gather data at 30Hz. Must be aligned with the dataset frequency in the config.
+        #tick: dora/timer/millis/67 # gather data at ~15Hz (1000/67). Must be aligned with the dataset frequency in the config.
         obs_dict: data_buffer/obs_dict
         # Keyboard control. TODO: use teleop instead.
         record_toggle: teleop/Button_A

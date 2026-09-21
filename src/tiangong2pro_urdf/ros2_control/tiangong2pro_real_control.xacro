@@ -47,7 +47,8 @@
         <!-- ===================== 话题 ===================== -->
         <!-- 关节状态: bodyctrl_msgs/MotorStatusMsg -->
         <param name="arm_status_topic">/arm/status</param>
-        <!-- 位置指令: bodyctrl_msgs/CmdSetMotorPosition -->
+        <!-- 位置指令: bodyctrl_msgs/CmdSetMotorPosition。
+             下发给真机的唯一通道 —— 位置模式的实测特性见下方"下发通道"一节。 -->
         <param name="arm_cmd_topic">/arm/cmd_pos</param>
         <!-- 软急停: bodyctrl_msgs/PowerBoardKeyStatus -->
         <param name="estop_topic">/power/board/key_status</param>
@@ -58,6 +59,20 @@
              用 `ros2 service list | grep clear_estop` 查) -->
         <param name="clear_estop_service">~/clear_estop</param>
 
+        <!-- ===================== 下发通道 ===================== -->
+        <!-- 只有一条: 位置模式 /arm/cmd_pos (上面那个 arm_cmd_topic)。
+             绝对目标, 静态精确落位 (稳态误差 0.00000 rad), 平滑跟随斜坡
+             (恒定滞后 ~0.37°), 而且**停发指令臂就保持不动** —— 断流、失能、
+             崩溃都天然安全。每个关节有 1~2° 的静摩擦起动阈值, 左右不对称,
+             是机械特性。
+
+             曾经有过第二条 vel 速度通道 (/arm/cmd_vel + vel_servo_gain 组成
+             P 伺服), 立论前提是"真机臂不跟位置指令"。2026-09-20 重测证伪:
+             位置模式一直是好的, 当时的结论源自探针的测量 bug (先回原位再测
+             位移, 绝对模式必然读出 0)。速度通道已于同日删除, 因为停发速度
+             指令 ≠ 停住 (臂会保持最后的速度继续走), 一条只在优雅退出时才安全
+             的通道不值得留。配置里若还留着 arm_cmd_mode 参数, 插件会拒绝启动。 -->
+
         <!-- ===================== 限幅 ===================== -->
         <!-- 下发给驱动器的 spd 字段单位。PDF 说是 rad/s, 但本仓库
              bodyctrl_msgs/msg/SetMotorPosition.msg 的注释写的是 rpm。
@@ -66,7 +81,7 @@
         <param name="spd_unit">rad_s</param>
         <!-- 下发 spd 字段的上限 [rad/s]。远低于 PDF 最大转速, 是上机第一个
              该调的旋钮: 先用 0.3 跑通, 再逐步放开。 -->
-        <param name="default_spd_limit">0.3</param>
+        <param name="default_spd_limit">6.0</param>
         <!-- 指令发布频率 [Hz]。write() 跑在 200 Hz 的 controller_manager
              循环里, 这里抽帧到 100 Hz。 -->
         <param name="command_publish_rate">100.0</param>

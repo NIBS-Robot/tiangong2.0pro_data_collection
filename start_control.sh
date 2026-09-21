@@ -8,5 +8,5 @@ if ! flock -n 9; then
 fi
 
 source /opt/ros/jazzy/setup.bash
-source /opt/ros/astrabot/setup.bash
-exec ros2 launch astrabot_hwcontrol astrabot_xr1_evt2_arm_forward_ros2_control.launch.py
+source ./install/setup.bash
+exec ros2 launch tiangong2pro_controller_bringup real_robot.launch.py

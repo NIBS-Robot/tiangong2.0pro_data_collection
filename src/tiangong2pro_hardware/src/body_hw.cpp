@@ -120,6 +120,20 @@ bool Tiangong2ProBodyHW::readCommonParams(
       get_logger(), "spd_unit 只能是 'rad_s' 或 'rpm', 收到 '%s'。", spd_unit_.c_str());
     return false;
   }
+  // 速度通道 (/arm/cmd_vel) 已删除, 见 body_hw.hpp 里那段说明。
+  // 这里对残留配置**报错**而不是静默忽略: 还在 URDF 里写着 arm_cmd_mode 的人,
+  // 心里以为存在第二条通道可选; 静默按位置模式跑会把那个错误认知一直藏下去,
+  // 直到某天"为什么切不过去"变成一个没人能回答的问题。
+  const std::string mode = paramOr(p, "arm_cmd_mode", "pos");
+  if (mode != "pos") {
+    RCLCPP_ERROR(
+      get_logger(),
+      "arm_cmd_mode='%s' 不受支持: 速度通道 (/arm/cmd_vel) 已被删除, 现在只有"
+      "位置模式 (/arm/cmd_pos)。请从 URDF 里删掉 arm_cmd_mode / vel_cmd_topic / "
+      "vel_servo_gain 这几个参数。",
+      mode.c_str());
+    return false;
+  }
   if (command_publish_rate_ <= 0.0) {
     RCLCPP_ERROR(get_logger(), "command_publish_rate 必须 > 0, 收到 %g。", command_publish_rate_);
     return false;
@@ -371,7 +385,8 @@ hardware_interface::CallbackReturn Tiangong2ProBodyHW::on_activate(
   //   "不知道机械臂在哪就绝不发指令" 这条保证改由 write() 承担, 而且更严格:
   //   write() 在 status_seen_ 为 false 时一条指令都不发 (不是发 0, 是不发),
   //   拿到实测位置后才以实测值 armed。这条保证在整个运行期都成立, 不只在激活瞬间。
-  //   若 SDK 压根没跑, read() 会在激活后 status_timeout_ms_ 内报 ERROR。
+  //   若 SDK 压根没跑, read() 会在激活后 status_startup_timeout_ms_ (默认 5 s,
+  //   不是运行中断流用的 status_timeout_ms_) 内报 ERROR。
   if (!status_seen_.load(std::memory_order_acquire)) {
     RCLCPP_WARN(
       get_logger(),
@@ -400,9 +415,13 @@ hardware_interface::CallbackReturn Tiangong2ProBodyHW::on_activate(
 hardware_interface::CallbackReturn Tiangong2ProBodyHW::on_deactivate(
   const rclcpp_lifecycle::State & /*previous_state*/)
 {
+  // t_activated_ns_ 先清零, 让 write() 的软启动斜坡从零重来 (若之后又激活)。
   active_.store(false, std::memory_order_release);
   armed_.store(false, std::memory_order_relaxed);
   t_activated_ns_.store(0, std::memory_order_relaxed);
+
+  // 位置模式在这里不需要补发任何东西: 它是绝对目标, 停发指令臂就停在最后位置,
+  // 连被 kill -9 强杀也一样安全。(这也正是删掉速度通道的理由 —— 见 body_hw.hpp。)
   RCLCPP_WARN(
     get_logger(), "已失活: 停止向 %s 发送指令, 真机将保持最后一条指令的位置。",
     arm_cmd_topic_.c_str());
@@ -615,9 +634,13 @@ hardware_interface::return_type Tiangong2ProBodyHW::write(
   }
 
   // ---- 门 3 + 4: 取指令并限幅 ----
-  // estop / watchdog / 未 armed 三种情况下都不更新 last_sent_, 于是指令冻结在
-  // 上一个安全值; 但我们仍然继续以原速率重发它 —— 真机侧若对指令有超时保护,
-  // 停发会让机械臂失控, 持续重发同一个位置才是真正的"冻结"。
+  // hold (estop / watchdog / 未 armed) 时不推进 last_sent_, 指令冻结在最后一个安全值。
+  // 注意两种"冻结"的下游行为不同:
+  //   * 未 armed: 下面的抽帧发布段直接 return, 一条指令都不发 —— 没有"重发"这回事;
+  //   * estop / watchdog: 仍以 command_publish_rate_ 重发这个冻结值。
+  // 重发的目的**不是**防"真机侧超时保护" —— 位置模式是绝对目标, 停发就是保持不动
+  // (见 body_hw.hpp 顶部), 不存在速度通道那种"停发即失控"的失效模式。重发只是为了
+  // 让真机侧始终握有最新的绝对目标: estop 解除、驱动器重连之后无需额外的恢复指令。
   const bool hold = estop || watchdog || !armed_.load(std::memory_order_relaxed);
 
   if (armed_.load(std::memory_order_relaxed)) {

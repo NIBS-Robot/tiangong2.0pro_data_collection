@@ -40,7 +40,8 @@
 namespace tiangong2pro_hardware
 {
 
-/// 双臂关节数 (左 7 + 右 7)。数组按此上界静态分配, 避免 RT 路径上的堆操作。
+/// 关节数上界 (当前机型双臂 14 = 左 7 + 右 7, 常量本身留 2 个余量)。
+/// 数组按此上界静态分配, 避免 RT 路径上的堆操作。
 constexpr std::size_t kMaxJoints = 16;
 
 /**
@@ -124,6 +125,21 @@ private:
   std::string clear_estop_service_{"~/clear_estop"};
   std::string spd_unit_{"rad_s"};        ///< "rad_s" | "rpm"
   double default_spd_limit_{1.0};        ///< 下发 spd 字段的上限 [rad/s]
+
+  // 下发通道只有一条: /arm/cmd_pos (位置模式), 也就是 arm_cmd_topic_。
+  //
+  // 曾经还有第二条 "vel" 速度通道 (/arm/cmd_vel + vel_servo_gain 组成一个 P 伺服),
+  // 它的立论前提是"真机臂不跟随位置指令"。2026-09-20 重测证伪了那个前提: 位置模式
+  // 一直是好的, 当时的结论源自探针的测量 bug (先回原位再测位移, 绝对模式必然读出 0)。
+  // 位置模式的实测特性:
+  //   * 静态精确落位 (稳态误差 0.00000 rad), 平滑跟随斜坡, 恒定滞后 ~0.37°;
+  //   * 停发指令即保持不动 (位置模式是绝对目标) —— 断流/失能天然安全;
+  //   * 每个关节有 1~2° 的静摩擦起动阈值, 左右不对称 (机械特性, 非协议问题)。
+  //
+  // 删而不留, 是因为速度通道独有一个位置模式没有的失效模式: **停发速度指令 ≠ 停住,
+  // 臂会保持最后的速度继续走**。它必须靠 on_deactivate() 补发 spd=0 兜底, 而 kill -9
+  // 连这一步都没有 —— 一条只在"记得优雅退出"时才安全的通道, 不值得留着。
+
   double command_publish_rate_{100.0};   ///< Hz, 对 200 Hz 的 write() 抽帧
   double command_watchdog_ms_{200.0};    ///< 0 = 关闭看门狗
   double status_timeout_ms_{500.0};      ///< 运行中 /arm/status 断流判据 (激活之后)

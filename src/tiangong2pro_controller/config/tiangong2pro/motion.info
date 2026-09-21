@@ -1,4 +1,4 @@
-; Motion command set for tiangong2pro_xr1_evt2 (arm-only, no trunk).
+; Motion command set for tiangong2pro (arm-only, no trunk).
 list
 {
   [0] 10

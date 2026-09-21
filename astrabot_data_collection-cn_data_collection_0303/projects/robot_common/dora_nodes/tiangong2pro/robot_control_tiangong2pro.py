@@ -26,8 +26,8 @@ import rclpy
 from rclpy.node import Node
 from std_msgs.msg import Float64, String
 from sensor_msgs.msg import JointState
-from geometry_msgs.msg import Pose, Point, Quaternion
-from tf2_ros import Buffer, TransformListener
+from geometry_msgs.msg import Pose, Point, Quaternion, TransformStamped
+from tf2_ros import Buffer, TransformListener, TransformBroadcaster
 from typing import Literal
 from collections import deque
 from scipy.spatial.transform import Rotation as R
@@ -51,6 +51,15 @@ class Tiangong2ProRobotController(Node):
     BASE_LINK = "pelvis"
     LEFT_TCP_LINK = "left_tcp_link"
     RIGHT_TCP_LINK = "right_tcp_link"
+
+    # TF child frames for the VR targets, parented to BASE_LINK. They let RViz
+    # show the commanded target next to the measured left/right_tcp_link, which
+    # is what the frame-mismatch probe in docs/vr_teleop_architecture.md needs.
+    VR_TARGET_FRAME = {'left': "left_vr_target", 'right': "right_vr_target"}
+    VR_TARGET_FILTER_FRAME = {'left': "left_vr_target_filtered",
+                              'right': "right_vr_target_filtered"}
+    # step_teleop runs on the 5 ms pub tick; no point streaming TF at 200 Hz.
+    TF_PUBLISH_INTERVAL = 0.02
 
     # Gripper constants
     GRIPPER_OPEN_THRESHOLD = 0.9
@@ -113,6 +122,9 @@ class Tiangong2ProRobotController(Node):
             'left': self._read_pose_env("TG2P_LEFT_RESET_POSITION", "TG2P_LEFT_RESET_ORIENTATION"),
             'right': self._read_pose_env("TG2P_RIGHT_RESET_POSITION", "TG2P_RIGHT_RESET_ORIENTATION"),
         }
+
+        self.tf_broadcaster = TransformBroadcaster(self)
+        self._last_vr_tf_time = 0.0
 
         self.create_subscription(JointState, "/joint_states", self._joint_states_callback, 10)
 
@@ -258,8 +270,16 @@ class Tiangong2ProRobotController(Node):
             rotation=Rotation.from_quat(relative_teleop_data[3:7]),
             translation=relative_teleop_data[:3]
         )
+        self.fixed_teleop_to_ee = Transform(
+            rotation=Rotation.from_euler(seq="ZYX", angles=[0., -90., 0.], degrees=True),
+            translation=np.zeros(3)
+        )
 
-        abs_vr_pose = self.ee_states[side]['origin'] * tf_teleop
+        abs_vr_pose = self.ee_states[side]['origin'] * self.fixed_teleop_to_ee.inverse() * tf_teleop * self.fixed_teleop_to_ee
+
+        # Keep the raw target around: step_teleop reads it back (it is what
+        # /reference/pose carries when the filter is off) and it is the pose
+        # broadcast as BASE_LINK -> *_vr_target in TF.
         self.ee_states[side]['vr_ee_pose'] = abs_vr_pose
 
         if self.DEBUG:
@@ -359,6 +379,8 @@ class Tiangong2ProRobotController(Node):
             right_quat = self.ee_states['right']['vr_ee_pose'].rotation.as_quat()
             self.publish_vr_ee_pose(np.concatenate([left_pos, left_quat]), "left")
             self.publish_vr_ee_pose(np.concatenate([right_pos, right_quat]), "right")
+
+        self.publish_vr_tf_both()
 
         msg_data = {
             "left_arm": {
@@ -472,6 +494,53 @@ class Tiangong2ProRobotController(Node):
         except Exception as e:
             print(f"[tiangong2pro_robot_controller]: Error publishing {side} ee_pose: {e} ...")
 
+    def publish_vr_tf_both(self) -> None:
+        """Broadcast every VR target frame, rate-limited to TF_PUBLISH_INTERVAL.
+
+        The throttle is applied here rather than inside publish_vr_tf so that one
+        tick either sends the whole set (up to 4 frames) or none of it.
+        """
+        now = time.perf_counter()
+        if now - self._last_vr_tf_time < self.TF_PUBLISH_INTERVAL:
+            return
+        self._last_vr_tf_time = now
+
+        for side in ('left', 'right'):
+            self.publish_vr_tf(side)
+        if self.enable_vr_filter:
+            for side in ('left', 'right'):
+                self.publish_vr_tf(side, filtered=True)
+
+    def publish_vr_tf(self, side: Literal['left', 'right'], filtered: bool = False) -> None:
+        """Broadcast a VR target pose into TF as BASE_LINK -> *_vr_target.
+
+        filtered=False broadcasts abs_vr_pose, the unfiltered target computed in
+        abs_quat_to_rot6d; filtered=True broadcasts the sliding-window smoothed
+        pose, which is the one actually handed to /reference/pose. Both are
+        expressed in the pelvis frame, so RViz can overlay them on the measured
+        left/right_tcp_link to spot a teleop frame mismatch.
+        """
+        try:
+            tf = self.ee_states[side]['vr_ee_pose_filter' if filtered else 'vr_ee_pose']
+            quat = tf.rotation.as_quat()  # xyzw
+            pos = tf.translation
+
+            transform = TransformStamped()
+            transform.header.stamp = self.get_clock().now().to_msg()
+            transform.header.frame_id = self.BASE_LINK
+            transform.child_frame_id = (self.VR_TARGET_FILTER_FRAME if filtered
+                                        else self.VR_TARGET_FRAME)[side]
+            transform.transform.translation.x = float(pos[0])
+            transform.transform.translation.y = float(pos[1])
+            transform.transform.translation.z = float(pos[2])
+            transform.transform.rotation.x = float(quat[0])
+            transform.transform.rotation.y = float(quat[1])
+            transform.transform.rotation.z = float(quat[2])
+            transform.transform.rotation.w = float(quat[3])
+            self.tf_broadcaster.sendTransform(transform)
+        except Exception as e:
+            print(f"[tiangong2pro_robot_controller]: Error publishing {side} VR TF: {e} ...")
+
     def set_new_origin(self, side: Literal['left', 'right']) -> None:
         self.ee_states[side]['origin'] = self.ee_states[side]['current_ee_pose']
 
@@ -526,12 +595,11 @@ class Tiangong2ProRobotController(Node):
         self.reset_pose_filters()
 
     def renew_ee_pose(self):
-        if self.enable_vr_filter:
-            self.ee_states['left']['vr_ee_pose_filter'] = self.ee_states['left']['origin']
-            self.ee_states['right']['vr_ee_pose_filter'] = self.ee_states['right']['origin']
-        else:
-            self.ee_states['left']['vr_ee_pose'] = self.ee_states['left']['origin']
-            self.ee_states['right']['vr_ee_pose'] = self.ee_states['right']['origin']
+        # Both the raw and the filtered target go back to the origin, so the two
+        # TF frames (*_vr_target and *_vr_target_filtered) stay in agreement.
+        for side in ('left', 'right'):
+            self.ee_states[side]['vr_ee_pose'] = self.ee_states[side]['origin']
+            self.ee_states[side]['vr_ee_pose_filter'] = self.ee_states[side]['origin']
 
     def release(self):
         print("[tiangong2pro_robot_controller]: release ....")

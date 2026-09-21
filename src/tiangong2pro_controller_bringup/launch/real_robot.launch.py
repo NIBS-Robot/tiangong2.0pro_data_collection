@@ -18,9 +18,14 @@ Gazebo 不在了就没人做的事:
 迁移的关键。MPC 侧 task.info 里硬编码的 controller_name 一个字都不用改。
 
 前置条件: 真机 SDK (body_control) 必须先跑起来。
-        硬件接口的 on_activate 会检查 /arm/status, 收不到就拒绝激活并让
-        本节点直接报错退出 —— 这是故意的, 免得在不知道机械臂当前位置的
-        情况下发出第一条指令。
+        硬件接口的 on_activate **不会**因为收不到 /arm/status 就拒绝激活
+        (CM 启动时 configure→activate 只隔 ~20 µs, 那样会让真机链路永远起不来);
+        它只打一条 WARN。"不知道机械臂在哪就绝不发指令"这条保证由 write() 承担 ——
+        在拿到实测位置之前一条指令都不发 (不是发 0, 是不发)。
+        若 SDK 压根没跑, read() 会在激活后 status_startup_timeout_ms_ (默认 5 s)
+        仍收不到 /arm/status 时报 ERROR, 让 controller_manager 停下。
+        更稳妥的做法是照搬 start_tiangong2pro_real.sh 阶段 0 的预检查,
+        不要指望 on_activate 拦截。
 
 用法:
     ros2 launch tiangong2pro_controller_bringup real_robot.launch.py
@@ -28,6 +33,7 @@ Gazebo 不在了就没人做的事:
 """
 
 import os
+import re
 import subprocess
 
 from ament_index_python.packages import get_package_share_directory
@@ -62,6 +68,26 @@ def generate_launch_description():
     # ================================================================
     # 展开 xacro -> robot_description
     # ================================================================
+
+    # body_yaw_joint 在真机上不由我们控制 (腰部归厂商 body_control 管, 硬件接口
+    # 只注册了 14 个臂关节), 所以 /joint_states 里没有它 -> robot_state_publisher
+    # 不会发布 pelvis -> waist_yaw_link 这段变换 -> pelvis 以下的整条 TF 链断开,
+    # 两条臂的 TCP 全都取不到。仿真里没这问题, 因为仿真的硬件接口把腰也注册了。
+    #
+    # 这里把它改成 fixed: 固定关节走 /tf_static, 不看 /joint_states, 于是这条
+    # 变换无条件发出来, TF 链重新连通。改成固定暗含"腰在零位"—— 这跟 MPC 模型
+    # 的假设本来就一致 (task.info 里 body_yaw 被固定在 0), 所以是真机上前提条件
+    # 的一部分: 上电后必须先把腰摆到零位。URDF 里没有别的办法做这件事:
+    # 源描述 tiangong2.0_pro_urdf.urdf 是共享的, 直接改会连带破坏 Gazebo
+    # (仿真的 gazebo_control.xacro 把 body_yaw 注册成了受控关节)。
+    _BODY_YAW_FIXED = (
+        '<joint name="body_yaw_joint" type="fixed">\n'
+        '    <origin xyz="0 0 0" rpy="0 0 0"/>\n'
+        '    <parent link="pelvis"/>\n'
+        '    <child link="waist_yaw_link"/>\n'
+        '  </joint>'
+    )
+
     def get_urdf_content(context):
         xacro_path = LaunchConfiguration("xacro_file").perform(context)
         result = subprocess.run(
@@ -69,6 +95,21 @@ def generate_launch_description():
         )
         urdf = result.stdout
         urdf = urdf.replace("package://tiangong2pro_urdf/", f"file://{pkg_share}/")
+
+        urdf, n = re.subn(
+            r'<joint name="body_yaw_joint" type="revolute">.*?</joint>',
+            _BODY_YAW_FIXED,
+            urdf,
+            count=1,
+            flags=re.S,
+        )
+        # 静默失败最糟: URDF 照常生成, 但 TF 链还是断的, 现象和没改一模一样。
+        # 抓不到就直接抛, 让 launch 当场报错。
+        if n != 1:
+            raise RuntimeError(
+                "在 URDF 里找不到 body_yaw_joint (revolute), TF 断链的修复没生效。"
+                "检查 xacro 是否换成了别的机器人描述。"
+            )
         return urdf
 
     def make_control_node(context):
