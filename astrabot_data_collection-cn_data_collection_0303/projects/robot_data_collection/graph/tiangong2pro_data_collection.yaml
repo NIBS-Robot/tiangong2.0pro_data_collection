@@ -104,8 +104,8 @@ nodes:
         # The node reads ENABLE_VR_FILTER (not ENABLE_VR_FILTERING).
         ENABLE_VR_FILTER: 0
         # On the real robot, point these at the gripper command topics, e.g.
-        # GRIPPER_CMD_TOPIC_LEFT: /left_gripper_controller/commands
-        # GRIPPER_CMD_TOPIC_RIGHT: /right_gripper_controller/commands
+        GRIPPER_CMD_TOPIC_LEFT: /left_gripper_controller/commands
+        GRIPPER_CMD_TOPIC_RIGHT: /right_gripper_controller/commands
         # Optional reset poses (JSON, xyzw quaternion); otherwise the current
         # end-effector pose is used as home.
         # TG2P_LEFT_RESET_POSITION: "[0.35, 0.25, 0.6]"
