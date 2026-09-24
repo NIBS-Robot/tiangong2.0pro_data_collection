@@ -53,7 +53,7 @@ if (NOT EXISTS ${HPIPM_LOCAL_SOURCE_DIR})
     message(FATAL_ERROR
         "hpipm source not found at ${HPIPM_LOCAL_SOURCE_DIR}\n"
         "Please clone it manually:\n"
-        "git clone git@gitlab.astrabot.com:xlab/third_party/hpipm.git ${HPIPM_LOCAL_SOURCE_DIR}"
+        "git clone https://github.com/giaf/hpipm.git ${HPIPM_LOCAL_SOURCE_DIR}"
     )
 endif()
 

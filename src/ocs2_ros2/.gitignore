@@ -26,5 +26,5 @@ ocs2_ddp/test/ddp_test_generated/
 *.synctex.gz
 .vscode/
 runs/
-ocs2_sqp/hpipm_catkin/hpipm/
-ocs2_sqp/blasfeo_catkin/blasfeo/
+# ocs2_sqp/hpipm_catkin/hpipm/
+# ocs2_sqp/blasfeo_catkin/blasfeo/

@@ -36,7 +36,7 @@ if (NOT EXISTS ${BLASFEO_LOCAL_SOURCE_DIR})
     message(FATAL_ERROR
         "blasfeo source not found at ${BLASFEO_LOCAL_SOURCE_DIR}\n"
         "Please clone it manually:\n"
-        "git clone git@gitlab.astrabot.com:xlab/third_party/blasfeo.git ${BLASFEO_LOCAL_SOURCE_DIR}"
+        "git clone https://github.com/giaf/blasfeo ${BLASFEO_LOCAL_SOURCE_DIR}"
     )
 endif()
 

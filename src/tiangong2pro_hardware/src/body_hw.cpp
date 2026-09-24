@@ -518,89 +518,12 @@ hardware_interface::return_type Tiangong2ProBodyHW::write(
     return hardware_interface::return_type::ERROR;
   }
 
-<<<<<<< HEAD
   // 软急停闩锁: 冻结下发。位置模式是绝对目标, 不发布 = 臂停在原处, 因此这里
   // 直接 return, 不需要补发任何"保持"指令。
   if (estop_latched_.load(std::memory_order_relaxed)) {
     RCLCPP_ERROR_THROTTLE(
       get_logger(), *get_clock(), 2000,
       "急停闩锁中: 已停止下发指令 (调用 '%s' 复位)。", clear_estop_service_.c_str());
-=======
-  const double t = time.seconds();
-  const double dt = period.seconds();
-
-  // ---- 门 1: 软急停闩锁 ----
-  const bool estop = estop_latched_.load(std::memory_order_relaxed);
-
-  // ---- 门 2: 指令看门狗 (堵住"MPC 挂了但控制器还在按旧值发指令"这条路) ----
-  bool watchdog = false;
-  if (command_watchdog_ms_ > 0.0) {
-    const auto hb = last_hb_ns_.load(std::memory_order_acquire);
-    // hb == 0 表示上游从没发过指令 (MPC 还没起), 这与"发过又断了"要区分开:
-    // 两者的安全动作都是保持当前位置, 但后者才是真故障、值得报 ERROR。
-    const bool never_started = (hb == 0);
-    watchdog = never_started ||
-      (static_cast<double>(nowNs() - hb) / 1e6 > command_watchdog_ms_);
-    if (watchdog && !watchdog_tripped_.exchange(true, std::memory_order_acq_rel)) {
-      if (never_started) {
-        RCLCPP_WARN(
-          get_logger(), "'%s' 尚无数据 (上游 MPC/MRT 未启动): 保持当前位置。",
-          cmd_listen_topic_.c_str());
-      } else {
-        RCLCPP_ERROR(
-          get_logger(), "'%s' 超过 %.0f ms 无数据: 冻结指令, 等待上游恢复。",
-          cmd_listen_topic_.c_str(), command_watchdog_ms_);
-      }
-    } else if (!watchdog && watchdog_tripped_.exchange(false, std::memory_order_acq_rel)) {
-      RCLCPP_WARN(get_logger(), "'%s' 恢复, 解除冻结。", cmd_listen_topic_.c_str());
-    }
-  }
-
-  // ---- 门 3 + 4: 取指令并限幅 ----
-  // hold (estop / watchdog / 未 armed) 时不推进 last_sent_, 指令冻结在最后一个安全值。
-  // 注意两种"冻结"的下游行为不同:
-  //   * 未 armed: 下面的抽帧发布段直接 return, 一条指令都不发 —— 没有"重发"这回事;
-  //   * estop / watchdog: 仍以 command_publish_rate_ 重发这个冻结值。
-  // 重发只是为了让真机侧始终握有最新的绝对目标: estop 解除、驱动器重连之后无需额外的恢复指令。
-  const bool hold = estop || watchdog || !armed_.load(std::memory_order_relaxed);
-
-  if (armed_.load(std::memory_order_relaxed)) {
-    const double scale = rampScale(t);
-    for (std::size_t i = 0; i < joints_.size(); ++i) {
-      double target = 0.0;
-      if (!get_command(pos_cmd_handle_[i], target, false)) {
-        continue;
-      }
-      if (!std::isfinite(target)) {
-        continue;
-      }
-      const auto & cfg = joints_[i];
-      target = std::clamp(target, cfg.pos_min, cfg.pos_max);
-      if (!hold) {
-        if (dt > 0.0) {
-          // 限速取 min(关节物理上限, default_spd_limit):
-          // 让 default_spd_limit 同时管住"上位机允许的步长"和"下发给驱动器的
-          // spd 字段", 操作员只需要调一个旋钮。
-          const double v_max = std::min(cfg.max_vel, default_spd_limit_);
-          // dt 加个上界: 万一 controller_manager 循环卡了 1 s, 不能因此允许
-          // 一个 1 秒份量的大跳变。
-          const double step_dt = std::min(dt, 0.1);
-          const double max_step = v_max * scale * step_dt;
-          target = std::clamp(target, last_sent_[i] - max_step, last_sent_[i] + max_step);
-        } else {
-          target = last_sent_[i];   // dt 异常时不推进, 保持
-        }
-      } else {
-        target = last_sent_[i];
-      }
-      last_sent_[i] = target;
-    }
-  }
-
-  // ---- 抽帧发布 ----
-  const double min_period = 1.0 / command_publish_rate_;
-  if (last_pub_t_ >= 0.0 && (t - last_pub_t_) < min_period) {
->>>>>>> 8b8a8dd (修改了过时的注释,修改了错误的CMake配置)
     return hardware_interface::return_type::OK;
   }
 
