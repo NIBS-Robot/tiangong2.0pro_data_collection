@@ -17,11 +17,20 @@ Gazebo 不在了就没人做的事:
 控制器名 / 关节顺序 / 接口名与仿真逐字节一致 —— 这是仿真->真机能"丝滑"
 迁移的关键。MPC 侧 task.info 里硬编码的 controller_name 一个字都不用改。
 
+★ 硬件接口是**纯转发层**: write() 每周期把 command interface 上的位置原样发到
+  /arm/cmd_pos, 不限幅、不限速、不做软启动、不看指令看门狗 —— 那些由上游
+  (MPC / 仲裁) 与下游 (厂商驱动器) 各自负责。它只保留两条与"转发"正交的东西:
+  软急停闩锁 (~/clear_estop 复位) 与 /arm/status 断流判错。
+
+★ 由此产生一条硬性启动顺序要求: 上游 (MPC/MRT) 必须先就绪并把参考置为当前位姿,
+  再激活本硬件接口。本层不做 arming (首条指令不取实测位置), 激活后第一个 write()
+  就会按 command interface 上的初值下发 —— 上游没起来时那个初值是控制器初值,
+  机械臂会朝它跳。
+
 前置条件: 真机 SDK (body_control) 必须先跑起来。
         硬件接口的 on_activate **不会**因为收不到 /arm/status 就拒绝激活
         (CM 启动时 configure→activate 只隔 ~20 µs, 那样会让真机链路永远起不来);
-        它只打一条 WARN。"不知道机械臂在哪就绝不发指令"这条保证由 write() 承担 ——
-        在拿到实测位置之前一条指令都不发 (不是发 0, 是不发)。
+        它只打一条 WARN。
         若 SDK 压根没跑, read() 会在激活后 status_startup_timeout_ms_ (默认 5 s)
         仍收不到 /arm/status 时报 ERROR, 让 controller_manager 停下。
         更稳妥的做法是照搬 start_tiangong2pro_real.sh 阶段 0 的预检查,
@@ -122,7 +131,7 @@ def generate_launch_description():
                 name="controller_manager",
                 output="both",
                 parameters=[robot_description, params_file],
-                # 硬件接口的日志 (关节表 / 参数 / 安全门) 走 stderr, 都留着
+                # 硬件接口的日志 (关节表 / 参数 / 急停 / 断流) 走 stderr, 都留着
                 emulate_tty=True,
             )
         ]

@@ -9,9 +9,16 @@
 //   /arm/cmd_pos  <--  本插件  <--  ForwardCommandController  <--  MRT (200 Hz)
 //   /arm/status   -->  本插件  -->  joint_state_broadcaster  -->  /joint_states
 //
+// 本插件是**纯转发层**: write() 每周期把 command interface 上的位置原样写进
+// /arm/cmd_pos, 不限幅、不限速、不做软启动、不看门狗。运动层面的安全由上游
+// (MPC / 仲裁) 与下游 (厂商驱动器) 各自负责, 本层只保留两条与"转发"正交的
+// 东西, 它们管的是"收不到东西时怎么办"而不是"指令合不合格":
+//   * 软急停闩锁 —— /power/board/key_status 报急停后停止下发, 复位靠 Trigger 服务;
+//   * /arm/status 断流判错 —— 读方向拿不到实测状态就让 controller_manager 停下来。
+//
 // 线程模型: 状态方向用 seqlock (回调线程写, read() 读);
 //           指令方向无共享状态, write() 自己发 (它本就跑在 controller_manager
-//           的 200 Hz 更新循环里), 不需要额外线程。
+//           的更新循环里), 不需要额外线程。
 
 #ifndef TIANGONG2PRO_HARDWARE__BODY_HW_HPP_
 #define TIANGONG2PRO_HARDWARE__BODY_HW_HPP_
@@ -21,6 +28,7 @@
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 #include <hardware_interface/handle.hpp>
@@ -34,7 +42,6 @@
 #include <bodyctrl_msgs/msg/cmd_set_motor_position.hpp>
 #include <bodyctrl_msgs/msg/motor_status_msg.hpp>
 #include <bodyctrl_msgs/msg/power_board_key_status.hpp>
-#include <std_msgs/msg/float64_multi_array.hpp>
 #include <std_srvs/srv/trigger.hpp>
 
 namespace tiangong2pro_hardware
@@ -47,18 +54,15 @@ constexpr std::size_t kMaxJoints = 16;
 /**
  * @brief 单个关节的配置, 全部来自 URDF 的逐关节 <param>。
  *
- * motor_id / pos_min / pos_max / max_vel / max_cur 挂在
- * <command_interface name="position"> 下 —— 这样参数天然与关节绑定, 不会错位,
- * 且上机发现电机 ID 不对时只改 xacro、不用重编。
+ * 三个量都挂在 <command_interface name="position"> 下 —— 这样参数天然与关节
+ * 绑定, 不会错位, 且上机发现电机 ID 不对时只改 xacro、不用重编。
  */
 struct JointConfig
 {
   std::string name;
   std::uint16_t motor_id{0};   ///< 天工电机 ID (左臂 11..17, 右臂 21..27)
-  double pos_min{-1e9};        ///< 位置下限 [rad]
-  double pos_max{1e9};         ///< 位置上限 [rad]
-  double max_vel{0.5};         ///< 速度上限 [rad/s]
-  double max_cur{5.0};         ///< 电流上限 [A]
+  double spd{0.5};             ///< 原样写进下发消息的 spd 字段 (驱动器侧限速)
+  double cur{5.0};             ///< 原样写进下发消息的 cur 字段 [A]
 };
 
 class Tiangong2ProBodyHW : public hardware_interface::SystemInterface
@@ -94,7 +98,6 @@ private:
   // ---- ROS 回调 ----
   void statusCallback(const bodyctrl_msgs::msg::MotorStatusMsg::SharedPtr msg);
   void estopCallback(const bodyctrl_msgs::msg::PowerBoardKeyStatus::SharedPtr msg);
-  void heartbeatCallback(const std_msgs::msg::Float64MultiArray::SharedPtr msg);
   void clearEstopCallback(
     const std_srvs::srv::Trigger::Request::SharedPtr req,
     std_srvs::srv::Trigger::Response::SharedPtr res);
@@ -110,9 +113,6 @@ private:
     const std::unordered_map<std::string, std::string> & p, const std::string & key,
     std::uint16_t fallback);
 
-  /// 软启动斜坡: 激活后 arming_ramp_s 秒内把限速从 0 线性拉到 1。
-  double rampScale(double t_sec) const;
-
   /// seqlock 读出一致快照。pos 至少容纳 joints_.size() 个元素。
   void snapshotPositions(double * pos);
 
@@ -120,33 +120,21 @@ private:
   std::vector<JointConfig> joints_;
   std::string arm_status_topic_{"/arm/status"};
   std::string arm_cmd_topic_{"/arm/cmd_pos"};
-  std::string cmd_listen_topic_;
   std::string estop_topic_{"/power/board/key_status"};
   std::string clear_estop_service_{"~/clear_estop"};
-  std::string spd_unit_{"rad_s"};        ///< "rad_s" | "rpm"
-  double default_spd_limit_{1.0};        ///< 下发 spd 字段的上限 [rad/s]
 
   // 下发通道只有一条: /arm/cmd_pos (位置模式), 也就是 arm_cmd_topic_。
   //
   // 曾经还有第二条 "vel" 速度通道 (/arm/cmd_vel + vel_servo_gain 组成一个 P 伺服),
-  // 它的立论前提是"真机臂不跟随位置指令"。2026-09-20 重测证伪了那个前提: 位置模式
-  // 一直是好的, 当时的结论源自探针的测量 bug (先回原位再测位移, 绝对模式必然读出 0)。
-  // 位置模式的实测特性:
-  //   * 静态精确落位 (稳态误差 0.00000 rad), 平滑跟随斜坡, 恒定滞后 ~0.37°;
-  //   * 停发指令即保持不动 (位置模式是绝对目标) —— 断流/失能天然安全;
-  //   * 每个关节有 1~2° 的静摩擦起动阈值, 左右不对称 (机械特性, 非协议问题)。
-  //
-  // 删而不留, 是因为速度通道独有一个位置模式没有的失效模式: **停发速度指令 ≠ 停住,
-  // 臂会保持最后的速度继续走**。它必须靠 on_deactivate() 补发 spd=0 兜底, 而 kill -9
-  // 连这一步都没有 —— 一条只在"记得优雅退出"时才安全的通道, 不值得留着。
+  // 立论前提是"真机臂不跟随位置指令"。2026-09-20 重测证伪了那个前提: 位置模式一直
+  // 是好的, 当时的结论源自探针的测量 bug。速度通道独有的失效模式是**停发速度指令
+  // ≠ 停住**, 不值得留 —— 位置模式是绝对目标, 停发指令臂就保持在原地, 断流、失能、
+  // 崩溃都天然安全, 这也是本插件可以只做纯转发的前提。
 
-  double command_publish_rate_{100.0};   ///< Hz, 对 200 Hz 的 write() 抽帧
-  double command_watchdog_ms_{200.0};    ///< 0 = 关闭看门狗
-  double status_timeout_ms_{500.0};      ///< 运行中 /arm/status 断流判据 (激活之后)
+  double status_timeout_ms_{500.0};   ///< 运行中 /arm/status 断流判据 (激活之后)
   /// 启动期"一帧都没收到"的宽限期。要比 status_timeout_ms_ 宽松得多:
   /// 运行中断流是紧急故障, 而启动期还夹着 DDS 发现, 几百毫秒根本不够。
   double status_startup_timeout_ms_{5000.0};
-  double arming_ramp_s_{2.0};
 
   // ---- ROS 实体 ----
   rclcpp::Executor::WeakPtr executor_;   ///< on_init 存下, on_configure 用来挂 node
@@ -154,7 +142,6 @@ private:
   rclcpp::Publisher<bodyctrl_msgs::msg::CmdSetMotorPosition>::SharedPtr cmd_pub_;
   rclcpp::Subscription<bodyctrl_msgs::msg::MotorStatusMsg>::SharedPtr status_sub_;
   rclcpp::Subscription<bodyctrl_msgs::msg::PowerBoardKeyStatus>::SharedPtr estop_sub_;
-  rclcpp::Subscription<std_msgs::msg::Float64MultiArray>::SharedPtr heartbeat_sub_;
   rclcpp::Service<std_srvs::srv::Trigger>::SharedPtr clear_estop_srv_;
   bodyctrl_msgs::msg::CmdSetMotorPosition cmd_msg_;   ///< 预分配, RT 路径复用
 
@@ -171,19 +158,11 @@ private:
   std::atomic<std::int64_t> status_stamp_ns_{0};
   std::atomic<bool> status_seen_{false};
 
-  // ---- 安全门 ----
+  // ---- 急停与激活状态 ----
   std::atomic<bool> estop_latched_{false};   ///< 闩锁, 只能手动 ~/clear_estop 复位
   std::atomic<bool> estop_active_{false};    ///< 当前 is_estop || is_remote_estop
-  std::atomic<std::int64_t> last_hb_ns_{0};
-  std::atomic<bool> watchdog_tripped_{false};
   std::atomic<bool> active_{false};
-  std::atomic<bool> armed_{false};
   std::atomic<std::int64_t> t_activated_ns_{0};   ///< 0 = 未激活
-
-  // ---- 指令方向: 只被 write() 触碰, 无需同步 ----
-  std::array<double, kMaxJoints> last_sent_{};
-  double t_armed_{-1.0};        ///< 完成 arming 的时刻 [s]
-  double last_pub_t_{-1.0};     ///< 上次发布时刻 [s]
 };
 
 }  // namespace tiangong2pro_hardware

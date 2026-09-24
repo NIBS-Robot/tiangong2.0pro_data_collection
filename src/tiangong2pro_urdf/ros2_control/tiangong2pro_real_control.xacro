@@ -17,19 +17,24 @@
 
   <!-- ================================================================
        逐关节展开宏。
-       motor_id / pos_min / pos_max / max_vel / max_cur 挂在 position
-       command interface 下, 硬件接口从
+       motor_id / spd / cur 挂在 position command interface 下, 硬件接口从
        info_.joints[i].command_interfaces[j].parameters 读取 ——
        参数与关节天然绑定, 不会与 dofNames 顺序错位。
+
+       这三个量就是每周期原样写进 /arm/cmd_pos 的值 (硬件接口是纯转发层):
+         motor_id  天工电机 ID, 决定指令发给哪个电机
+         spd       该关节的驱动器侧限速 [rad/s]
+         cur       该关节的驱动器侧限流 [A]
+
+       注意这里**没有** pos_min/pos_max: 关节位置限位不在本层生效,
+       由上游 MPC (task.info 的约束) 与厂商驱动器各自负责。
        ================================================================ -->
-  <xacro:macro name="tg2_joint" params="name id lo hi vel cur">
+  <xacro:macro name="tg2_joint" params="name id spd cur">
     <joint name="${name}">
       <command_interface name="position">
         <param name="motor_id">${id}</param>
-        <param name="pos_min">${lo}</param>
-        <param name="pos_max">${hi}</param>
-        <param name="max_vel">${vel}</param>
-        <param name="max_cur">${cur}</param>
+        <param name="spd">${spd}</param>
+        <param name="cur">${cur}</param>
       </command_interface>
       <state_interface name="position">
         <param name="initial_value">0.0</param>
@@ -48,45 +53,22 @@
         <!-- 关节状态: bodyctrl_msgs/MotorStatusMsg -->
         <param name="arm_status_topic">/arm/status</param>
         <!-- 位置指令: bodyctrl_msgs/CmdSetMotorPosition。
-             下发给真机的唯一通道 —— 位置模式的实测特性见下方"下发通道"一节。 -->
+             下发给真机的唯一通道 —— 位置模式是绝对目标, 停发指令臂就保持不动,
+             断流、失能、崩溃都天然安全, 所以硬件接口可以只做纯转发。 -->
         <param name="arm_cmd_topic">/arm/cmd_pos</param>
-        <!-- 软急停: bodyctrl_msgs/PowerBoardKeyStatus -->
+        <!-- 软急停: bodyctrl_msgs/PowerBoardKeyStatus。
+             硬件接口收到急停后会闩锁并停止下发指令, 复位靠下面的服务。 -->
         <param name="estop_topic">/power/board/key_status</param>
-        <!-- 指令看门狗的心跳源: 直接监听 MPC 发给控制器的原始话题。
-             上游一停, 硬件接口在 command_watchdog_ms 内冻结指令。 -->
-        <param name="cmd_listen_topic">/tiangong2pro_arm_forward_position_controller/commands</param>
         <!-- 手动复位急停闩锁的服务 (相对名, 实际名字取决于本组件 node 名;
              用 `ros2 service list | grep clear_estop` 查) -->
         <param name="clear_estop_service">~/clear_estop</param>
 
-        <!-- ===================== 下发通道 ===================== -->
-        <!-- 只有一条: 位置模式 /arm/cmd_pos (上面那个 arm_cmd_topic)。
-             绝对目标, 静态精确落位 (稳态误差 0.00000 rad), 平滑跟随斜坡
-             (恒定滞后 ~0.37°), 而且**停发指令臂就保持不动** —— 断流、失能、
-             崩溃都天然安全。每个关节有 1~2° 的静摩擦起动阈值, 左右不对称,
-             是机械特性。
-
-             曾经有过第二条 vel 速度通道 (/arm/cmd_vel + vel_servo_gain 组成
-             P 伺服), 立论前提是"真机臂不跟位置指令"。2026-09-20 重测证伪:
-             位置模式一直是好的, 当时的结论源自探针的测量 bug (先回原位再测
-             位移, 绝对模式必然读出 0)。速度通道已于同日删除, 因为停发速度
-             指令 ≠ 停住 (臂会保持最后的速度继续走), 一条只在优雅退出时才安全
-             的通道不值得留。配置里若还留着 arm_cmd_mode 参数, 插件会拒绝启动。 -->
-
         <!-- ===================== 限幅 ===================== -->
-        <!-- 下发给驱动器的 spd 字段单位。PDF 说是 rad/s, 但本仓库
-             bodyctrl_msgs/msg/SetMotorPosition.msg 的注释写的是 rpm。
-             上机用 Stage 2 的 1° 小动验证: 若机械臂动得过慢/过快再切。
-             可选: rad_s | rpm -->
-        <param name="spd_unit">rad_s</param>
-        <!-- 下发 spd 字段的上限 [rad/s]。远低于 PDF 最大转速, 是上机第一个
-             该调的旋钮: 先用 0.3 跑通, 再逐步放开。 -->
-        <param name="default_spd_limit">20.0</param>
-        <!-- 指令发布频率 [Hz]。write() 跑在 200 Hz 的 controller_manager
-             循环里, 这里抽帧到 100 Hz。 -->
-        <param name="command_publish_rate">100.0</param>
-        <!-- 超过这么久没收到 cmd_listen_topic 就冻结指令 [ms]。0 = 关闭。 -->
-        <param name="command_watchdog_ms">200.0</param>
+        <!-- ★ 这一节只剩"读不到状态怎么办"两条, 没有指令限幅。
+             write() 不做位置钳位、不做限速、不做软启动、不看指令看门狗 ——
+             那些属于上游 (MPC / 仲裁) 与下游 (厂商驱动器) 的职责。
+             每个关节的驱动器侧限速/限流见上方关节表的 spd / cur 两列。 -->
+
         <!-- /arm/status 运行中断流判据 [ms]。已在正常收数据的前提下, 超过这么久
              没再来一帧就视为故障并停止更新循环 (SDK 挂了 / 网线掉了)。
              注意这只管"收过之后又断", 不管启动期 —— 见下一项。 -->
@@ -95,8 +77,6 @@
              真机 SDK 之间往往还没完成 DDS 发现, 拿 500 ms 去卡会误杀, 所以这里
              单独给一个宽松的值。超时仍未收到说明 SDK 没跑/话题名不对/类型不匹配。 -->
         <param name="status_startup_timeout_ms">5000.0</param>
-        <!-- 软启动斜坡 [s]: 激活后限速从 0 线性拉到满值, 避免第一下就全力跑。 -->
-        <param name="arming_ramp_s">2.0</param>
       </hardware>
 
       <!-- ================================================================
@@ -104,29 +84,30 @@
 
            本表是唯一数据源, 数值来自《天工2.0 Pro上身 ROS2 SDK-250901.pdf》
            第 3-5 页电机表:
-             位置限位 = PDF 关节范围(°)
-             速度上限 = PDF 最大转速(rpm) * 2π/60      [rad/s]
-             电流上限 = PDF 额定力矩(Nm) / 力矩常数(Nm/A)   [A]  ← 取额定而非峰值
+             spd = PDF 最大转速(rpm) * 2π/60      [rad/s]
+             cur = PDF 额定力矩(Nm) / 力矩常数(Nm/A)   [A]  ← 取额定而非峰值
 
-           注意: URDF <limit> 里的 effort/velocity 与 PDF 并不一致 (例如
-           shoulder_roll URDF effort=95 vs PDF 峰值 60)。本表以 PDF 为准。
-           上机发现电机 ID / 限位不对, 只改这张表, 不用重编。
+           spd 的单位: PDF 说是 rad/s, 但本仓库 bodyctrl_msgs/msg/
+           SetMotorPosition.msg 的注释写的是 rpm。上机用一个小的单关节点动
+           验证真假: 若机械臂动得过慢/过快, 就把这一列整体按 60/2π 换算。
+
+           上机发现电机 ID / 限速 / 限流不对, 只改这张表, 不用重编。
            ================================================================ -->
-      <!--                        关节名                    ID    位置下限     位置上限    速度上限   电流上限 -->
-      <xacro:tg2_joint name="shoulder_pitch_l_joint" id="11" lo="-2.967060" hi=" 2.967060" vel=" 9.2153" cur="10.91"/>
-      <xacro:tg2_joint name="shoulder_roll_l_joint"  id="12" lo="-0.261799" hi=" 2.617994" vel="12.5664" cur=" 5.93"/>
-      <xacro:tg2_joint name="shoulder_yaw_l_joint"   id="13" lo="-2.967060" hi=" 2.967060" vel=" 7.6445" cur=" 4.12"/>
-      <xacro:tg2_joint name="elbow_pitch_l_joint"    id="14" lo="-2.617994" hi=" 0.261799" vel=" 7.6445" cur=" 4.12"/>
-      <xacro:tg2_joint name="elbow_yaw_l_joint"      id="15" lo="-2.967060" hi=" 2.967060" vel="15.2891" cur=" 2.92"/>
-      <xacro:tg2_joint name="wrist_pitch_l_joint"    id="16" lo="-0.785398" hi=" 1.047198" vel=" 7.5398" cur=" 1.39"/>
-      <xacro:tg2_joint name="wrist_roll_l_joint"     id="17" lo="-1.658063" hi=" 1.308997" vel=" 7.5398" cur=" 1.39"/>
-      <xacro:tg2_joint name="shoulder_pitch_r_joint" id="21" lo="-2.967060" hi=" 2.967060" vel=" 9.2153" cur="10.91"/>
-      <xacro:tg2_joint name="shoulder_roll_r_joint"  id="22" lo="-2.617994" hi=" 0.261799" vel="12.5664" cur=" 5.93"/>
-      <xacro:tg2_joint name="shoulder_yaw_r_joint"   id="23" lo="-2.967060" hi=" 2.967060" vel=" 7.6445" cur=" 4.12"/>
-      <xacro:tg2_joint name="elbow_pitch_r_joint"    id="24" lo="-2.617994" hi=" 0.261799" vel=" 7.6445" cur=" 4.12"/>
-      <xacro:tg2_joint name="elbow_yaw_r_joint"      id="25" lo="-2.967060" hi=" 2.967060" vel="15.2891" cur=" 2.92"/>
-      <xacro:tg2_joint name="wrist_pitch_r_joint"    id="26" lo="-0.785398" hi=" 1.047198" vel=" 7.5398" cur=" 1.39"/>
-      <xacro:tg2_joint name="wrist_roll_r_joint"     id="27" lo="-1.308997" hi=" 1.658063" vel=" 7.5398" cur=" 1.39"/>
+      <!--                        关节名                    ID        spd        cur -->
+      <xacro:tg2_joint name="shoulder_pitch_l_joint" id="11" spd=" 9.2153" cur="10.91"/>
+      <xacro:tg2_joint name="shoulder_roll_l_joint"  id="12" spd="12.5664" cur=" 5.93"/>
+      <xacro:tg2_joint name="shoulder_yaw_l_joint"   id="13" spd=" 7.6445" cur=" 4.12"/>
+      <xacro:tg2_joint name="elbow_pitch_l_joint"    id="14" spd=" 7.6445" cur=" 4.12"/>
+      <xacro:tg2_joint name="elbow_yaw_l_joint"      id="15" spd="15.2891" cur=" 2.92"/>
+      <xacro:tg2_joint name="wrist_pitch_l_joint"    id="16" spd=" 7.5398" cur=" 1.39"/>
+      <xacro:tg2_joint name="wrist_roll_l_joint"     id="17" spd=" 7.5398" cur=" 1.39"/>
+      <xacro:tg2_joint name="shoulder_pitch_r_joint" id="21" spd=" 9.2153" cur="10.91"/>
+      <xacro:tg2_joint name="shoulder_roll_r_joint"  id="22" spd="12.5664" cur=" 5.93"/>
+      <xacro:tg2_joint name="shoulder_yaw_r_joint"   id="23" spd=" 7.6445" cur=" 4.12"/>
+      <xacro:tg2_joint name="elbow_pitch_r_joint"    id="24" spd=" 7.6445" cur=" 4.12"/>
+      <xacro:tg2_joint name="elbow_yaw_r_joint"      id="25" spd="15.2891" cur=" 2.92"/>
+      <xacro:tg2_joint name="wrist_pitch_r_joint"    id="26" spd=" 7.5398" cur=" 1.39"/>
+      <xacro:tg2_joint name="wrist_roll_r_joint"     id="27" spd=" 7.5398" cur=" 1.39"/>
 
     </ros2_control>
 

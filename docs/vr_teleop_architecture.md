@@ -82,12 +82,13 @@ Tiangong2ProRobotController   robot_control_tiangong2pro.py
 forward_command_controller/ForwardCommandController   (real_controllers.yaml, 200 Hz, 14 关节)
   ▼  command interface "position"
 Tiangong2ProBodyHW   src/tiangong2pro_hardware/src/body_hw.cpp
-  │  write() 四道门:
-  │    ① 软急停闩锁 (estop_latched_)
-  │    ② 指令看门狗 (command_watchdog_ms_, 默认 200 ms)
-  │    ③ armed —— 首条指令取**实测位置**而非请求值
-  │    ④ 限速 spd = min(max_vel, default_spd_limit) + arming_ramp_s 斜坡
-  │  100 Hz 抽帧
+  │  write() 是**纯转发**: 读 command interface → 填消息 → publish,
+  │  每个 write() 周期都发 (约 200 Hz)。不限幅、不限速、不做软启动、
+  │  不看指令看门狗 —— 那些由本层之上的 MPC/仲裁与本层之下的驱动器负责。
+  │  仅剩一条与"转发"正交的门: 软急停闩锁 (estop_latched_ 时停止下发,
+  │  ~/clear_estop 复位)。
+  │  ★ 因此没有 arming —— 激活后第一个 write() 就按控制器初值下发,
+  │    上游必须先就绪并把参考置为当前位姿。
   ▼
 /arm/cmd_pos   bodyctrl_msgs/CmdSetMotorPosition   (左臂 motor_id 11-17,右臂 21-27)
   ▼
