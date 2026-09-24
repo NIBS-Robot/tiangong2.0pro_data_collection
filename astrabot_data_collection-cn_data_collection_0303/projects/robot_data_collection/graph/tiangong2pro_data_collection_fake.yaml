@@ -4,6 +4,8 @@
 # Differences from the real graph — nothing else is changed:
 #   - no `robot_daemon` node (no LiveKit connection, no cargo build),
 #   - `teleop` is replaced by the scripted `fake_teleop` node.
+# The `head_camera` node is not started either (there is no camera when running
+# headless), so the head image is listed as an optional observation below.
 #
 # The fake node records NUM_EPISODES episodes, labels each one, then sends
 # Fun_Button_Y so the graph shuts down cleanly. Use it to smoke-test the control
@@ -115,6 +117,9 @@ nodes:
         MODE: data_collection
         ROBOT_TYPE: tiangong2pro
         DATA_RETRIVAL_LATENCY: "0.001"
+        # No head_camera node in this graph: without this the image buffer would
+        # never fill and no frame would reach the recorder.
+        OPTIONAL_OBSERVATIONS: observation_images_head
 
   - id: planning
     custom:
@@ -159,7 +164,7 @@ nodes:
         VIDEO_ENCODE_METHOD: imageio
         IMAGE_WRITER_THREADS: 8
         SEND_INSTRUCTION: 1
-        USE_VIDEOS: 0
+        USE_VIDEOS: 1
         USE_DEPTH: 0
         TASK_ID: tiangong2pro:teleop_test
         FPS: 15

@@ -1,9 +1,9 @@
 """
 Tiangong 2 Pro (天工2.0 Pro) data transform configs.
 
-Same conventions as the Astrabot arm config, minus cameras and chassis:
+Same conventions as the Astrabot arm config, minus chassis and any image transform:
 - the control node already emits rotation_6d for ee poses, so no sensor preprocessor,
-- no image features, so no image crop postprocessor,
+- the head camera is stored as recorded, so no image crop postprocessor,
 - model preprocessor concatenates the arm/head states and the two arm actions.
 """
 

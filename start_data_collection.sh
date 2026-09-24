@@ -1,4 +1,4 @@
-cd /home/ws/astrabot_data_collection-cn_data_collection_0303
+cd astrabot_data_collection-cn_data_collection_0303
 source .venv/bin/activate
 source /opt/ros/jazzy/setup.bash
 #export ROS_DOMAIN_ID=4

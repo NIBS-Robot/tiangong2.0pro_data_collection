@@ -1,7 +1,8 @@
 # Tiangong 2 Pro (天工2.0 Pro) VR teleoperation data collection graph.
 #
 # Compared to astrabot_data_collection_xr1_thor_test.yaml:
-# - no camera nodes (state-only dataset),
+# - the only camera is the head camera, taken from the robot's ROS2 topic
+#   /camera/color/image_raw instead of a ZED grabbed over the camera SDK,
 # - no chassis (the MPC model is a fixed-base DefaultManipulator, so there is no
 #   chassis_state / chassis_pose / action_chassis),
 # - the recorder writes a fresh dataset (no RESUME_PATH) and carries no lakeFS
@@ -21,6 +22,24 @@
 # Without a headset use tiangong2pro_data_collection_fake.yaml instead.
 
 nodes:
+ # # ================Sensor publishers===============
+  - id: head_camera
+    custom:
+      source: ../../robot_common/dora_nodes/sensors/ros2_image_node.py
+      inputs:
+        tick: dora/timer/millis/67 # This determines the frequency of the sensor data sent! 15hz
+        stop: teleop/Fun_Button_Y
+      outputs:
+        - image
+      envs:
+        # Published by the robot's ROS2 stack, so no camera SDK / serial number here.
+        ROS2_TOPIC: /camera/color/image_raw
+        # Must match the observation_images_head shape in the robot config, and
+        # the data buffer tick / recorder FPS below (67ms -> 15Hz).
+        IMAGE_WIDTH: 640
+        IMAGE_HEIGHT: 480
+        VISUALIZE: 0
+
   - id: robot_daemon
     custom:
       build: cargo build -p robot-daemon -r
@@ -36,7 +55,7 @@ nodes:
         FPS: 15
         TOKIO_WORKER_THREADS: 5
         # 本机局域网地址（LiveKit 就跑在这台机器上）。这是 DHCP 下发的地址，换网络后要跟着改。
-        LIVEKIT_SERVER_IP: 192.168.241.248
+        LIVEKIT_SERVER_IP: 192.168.241.87
         # 信令端口，与 start_livekit.sh 的 --port 保持一致（默认 7880 已被改为 7882）。
         LIVEKIT_SERVER_PORT: 7882
         # robot_daemon 自己的 token 服务端口，不是 LiveKit 的端口，不要跟着改。
@@ -119,6 +138,7 @@ nodes:
       source: ../../robot_common/dora_nodes/data_buffer/data_buffer_node.py
       inputs:
         tick: dora/timer/millis/67 # Determines the frequency of the sensor data sent when recording - do not add this in deployment.
+        observation_images_head: head_camera/image
         #  These states are got during action execution.
         observation_states_joint_angle_left: control_tiangong2pro/joint_angle_l
         observation_states_joint_angle_right: control_tiangong2pro/joint_angle_r
@@ -196,7 +216,7 @@ nodes:
         VIDEO_ENCODE_METHOD: imageio
         IMAGE_WRITER_THREADS: 8
         SEND_INSTRUCTION: 1
-        USE_VIDEOS: 0
+        USE_VIDEOS: 1
         USE_DEPTH: 0
         TASK_ID: tiangong2pro:teleop_test
         FPS: 15

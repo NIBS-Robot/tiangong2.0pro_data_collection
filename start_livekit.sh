@@ -1,5 +1,5 @@
-# cd ~/workspace/connor_ws/robot_packages
-cd /home/ws/astrabot_data_collection-cn_data_collection_0303
+# cd /home/ws/astrabot_data_collection-cn_data_collection_0303
+cd astrabot_data_collection-cn_data_collection_0303
 # 信令端口 7880 -> 7882（原 7880 被本机其他进程占用）。
 #
 # --port 只改 HTTP/WebSocket 信令口，其余一律保持 stock 行为：RTC TCP 仍是
