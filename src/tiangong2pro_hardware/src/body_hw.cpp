@@ -663,7 +663,7 @@ hardware_interface::return_type Tiangong2ProBodyHW::write(
           const double v_max = std::min(cfg.max_vel, default_spd_limit_);
           // dt 加个上界: 万一 controller_manager 循环卡了 1 s, 不能因此允许
           // 一个 1 秒份量的大跳变。
-          const double step_dt = std::min(dt, 0.05);
+          const double step_dt = std::min(dt, 0.1);
           const double max_step = v_max * scale * step_dt;
           target = std::clamp(target, last_sent_[i] - max_step, last_sent_[i] + max_step);
         } else {

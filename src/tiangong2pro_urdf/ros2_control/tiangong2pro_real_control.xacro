@@ -81,7 +81,7 @@
         <param name="spd_unit">rad_s</param>
         <!-- 下发 spd 字段的上限 [rad/s]。远低于 PDF 最大转速, 是上机第一个
              该调的旋钮: 先用 0.3 跑通, 再逐步放开。 -->
-        <param name="default_spd_limit">6.0</param>
+        <param name="default_spd_limit">20.0</param>
         <!-- 指令发布频率 [Hz]。write() 跑在 200 Hz 的 controller_manager
              循环里, 这里抽帧到 100 Hz。 -->
         <param name="command_publish_rate">100.0</param>
