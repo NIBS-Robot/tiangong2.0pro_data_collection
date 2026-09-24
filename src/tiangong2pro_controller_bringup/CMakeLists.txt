@@ -86,6 +86,15 @@ find_package(PkgConfig REQUIRED)
 pkg_check_modules(pinocchio REQUIRED pinocchio)
 pkg_check_modules(coal REQUIRED coal)
 
+# pkg_check_modules() only yields -l names, and dependencies such as
+# tiangong2pro_controller export plain, directory-less names (e.g. "coal") in
+# their INTERFACE_LINK_LIBRARIES. Put the matching -L directories on the link
+# line so those names resolve.
+link_directories(
+  ${pinocchio_LIBRARY_DIRS}
+  ${coal_LIBRARY_DIRS}
+)
+
 find_package(Eigen3 3.3 REQUIRED NO_MODULE)
 
 ###########
