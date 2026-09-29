@@ -84,26 +84,27 @@ class ControlStrategy {
   const std::vector<ChainDefinition> chainDefinitions_ = {
     {
       .name = "left_tcp_link",
-      .jointNames = {"left_arm_1_joint", "left_arm_2_joint", "left_arm_3_joint", 
-                    "left_arm_4_joint", "left_arm_5_joint", "left_arm_6_joint", "left_arm_7_joint"},
+      .jointNames = {"shoulder_pitch_l_joint", "shoulder_roll_l_joint", "shoulder_yaw_l_joint", 
+                    "elbow_pitch_l_joint", "elbow_yaw_l_joint", "wrist_pitch_l_joint", "wrist_roll_l_joint"},
       .index = 1
     },
     {
       .name = "right_tcp_link",
-      .jointNames = {"right_arm_1_joint", "right_arm_2_joint", "right_arm_3_joint", 
-                    "right_arm_4_joint", "right_arm_5_joint", "right_arm_6_joint", "right_arm_7_joint"},
+      .jointNames = {"shoulder_pitch_r_joint", "shoulder_roll_r_joint", "shoulder_yaw_r_joint", 
+                    "elbow_pitch_r_joint", "elbow_yaw_r_joint", "wrist_pitch_r_joint", "wrist_roll_r_joint"},
       .index = 0
-    },
-    {
-      .name = "trunk_4_link",
-      .jointNames = {"trunk_1_joint", "trunk_2_joint", "trunk_3_joint"},
-      .index = 2
-    },
-    {
-      .name = "base_link",
-      .jointNames = {"root_joint"},
-      .index = 3
     }
+    // ,
+    // {
+    //   .name = "trunk_4_link",
+    //   .jointNames = {"trunk_1_joint", "trunk_2_joint", "trunk_3_joint"},
+    //   .index = 2
+    // },
+    // {
+    //   .name = "base_link",
+    //   .jointNames = {"root_joint"},
+    //   .index = 3
+    // }
   };
 
   std::vector<ChainConfig> getChainJointConfigurations(const PinocchioInterface& interface);

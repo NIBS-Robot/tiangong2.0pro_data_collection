@@ -63,6 +63,11 @@ if __name__ == "__main__":
     font = cv2.FONT_HERSHEY_SIMPLEX
 
     try:
+        # 640×480 YUYV 是未压缩格式,每路约 640×480×2B×30fps ≈ 18.4 MB/s,两路 ≈ 37 MB/s。
+        # USB 2.0 的等时(isochronous)传输会按协商好的格式/分辨率/帧率预留带宽,两路加起来超过这个 Hub 能分配的上限,
+        # 第二个相机的 STREAMON 被内核拒绝(ENOSPC),表现就是 read() 永远返回 False,节点却不会报错退出。
+        # MJPG 是压缩流(带宽约降到 1/10),所以就装得下了。
+        video_capture.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
         video_capture.set(cv2.CAP_PROP_FRAME_WIDTH, CAMERA_WIDTH)
         video_capture.set(cv2.CAP_PROP_FRAME_HEIGHT, CAMERA_HEIGHT)
         video_capture.set(cv2.CAP_PROP_FPS, FPS)

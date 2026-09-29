@@ -1,0 +1,35 @@
+# 天工2.0 Pro 双手腕相机的 udev 别名规则
+#
+# 目标:
+#   /dev/right_camera -> 右手腕相机 (当前 /dev/video0)
+#   /dev/left_camera  -> 左手腕相机 (当前 /dev/video2)
+#
+# 绑定方式: USB 厂商/产品 ID + 序列号 (换 USB 口/hub 仍然有效):
+#   右: idVendor=0002 idProduct=0002 serial=JR0002
+#   左: idVendor=0001 idProduct=0001 serial=JR0001
+#
+# 注意:
+# * 这两颗相机上报的 "序列号" 实际就是型号字符串 (JR0002/JR0001), 不是全球唯一
+#   序列号; 现在能区分左右是因为两颗型号不同。若以后换成两颗同型号相机,
+#   两条规则会同时命中同一台设备 -> 别名冲突, 此时改用文件末尾的 USB 端口方案。
+# * ENV{ID_V4L_CAPABILITIES}==":capture:" 用于跳过同一台相机的 metadata 节点
+#   (/dev/video1, /dev/video3), 否则别名可能指到 metadata 节点上。
+#
+# 安装:
+#   sudo install -m 0644 udev/99-camera-aliases.rules /etc/udev/rules.d/
+#   sudo udevadm control --reload-rules
+#   sudo udevadm trigger --action=add --subsystem-match=video4linux
+#
+# 安装后验证:
+#   ls -l /dev/right_camera /dev/left_camera
+
+# 右手腕相机: JR0002 (vid 0002, pid 0002, serial JR0002; 当前 /dev/video0)
+SUBSYSTEM=="video4linux", ENV{ID_V4L_CAPABILITIES}==":capture:", ATTRS{idVendor}=="0002", ATTRS{idProduct}=="0002", ATTRS{serial}=="JR0002", SYMLINK+="right_camera"
+
+# 左手腕相机: JR0001 (vid 0001, pid 0001, serial JR0001; 当前 /dev/video2)
+SUBSYSTEM=="video4linux", ENV{ID_V4L_CAPABILITIES}==":capture:", ATTRS{idVendor}=="0001", ATTRS{idProduct}=="0001", ATTRS{serial}=="JR0001", SYMLINK+="left_camera"
+
+# 备选方案: 绑定 USB 物理端口 (3-6.1 = 右, 3-6.3 = 左; 2026-09-27 实测),
+# 适合两颗同型号相机(serial 相同)的情况。与上面的规则二选一, 不要同时启用:
+# SUBSYSTEM=="video4linux", KERNELS=="3-6.1:1.0", ENV{ID_V4L_CAPABILITIES}==":capture:", SYMLINK+="right_camera"
+# SUBSYSTEM=="video4linux", KERNELS=="3-6.3:1.0", ENV{ID_V4L_CAPABILITIES}==":capture:", SYMLINK+="left_camera"

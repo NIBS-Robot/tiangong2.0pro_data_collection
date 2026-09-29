@@ -35,8 +35,14 @@ class Tiangong2ProArmConfig(RobotConfig):
     _obs_features: dict[str, PolicyFeatureMeta] = field(
         default_factory=lambda: {
             # Head camera, from the robot's ROS2 topic (see head_camera in the graph).
+            f"{OBS_IMAGE_PREFIX}_left_wrist": PolicyFeatureMeta(
+                  dtype=FeatureType.VISUAL, shape=(480, 640, 3), fps=30
+            ),
+            f"{OBS_IMAGE_PREFIX}_right_wrist": PolicyFeatureMeta(
+                dtype=FeatureType.VISUAL, shape=(480, 640, 3), fps=30
+            ),
             f"{OBS_IMAGE_PREFIX}_head": PolicyFeatureMeta(
-                dtype=FeatureType.VISUAL, shape=(480, 640, 3), fps=15
+                dtype=FeatureType.VISUAL, shape=(480, 640, 3), fps=30
             ),
             f"{OBS_STATE_JOINT}_left": PolicyFeatureMeta(
                 dtype=FeatureType.STATE, shape=(7,), fps=50

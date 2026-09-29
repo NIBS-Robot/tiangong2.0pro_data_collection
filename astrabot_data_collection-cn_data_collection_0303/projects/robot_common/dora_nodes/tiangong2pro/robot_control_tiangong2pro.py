@@ -541,8 +541,15 @@ class Tiangong2ProRobotController(Node):
         except Exception as e:
             print(f"[tiangong2pro_robot_controller]: Error publishing {side} VR TF: {e} ...")
 
+    # def set_new_origin(self, side: Literal['left', 'right']) -> None:
+    #     self.ee_states[side]['origin'] = self.ee_states[side]['current_ee_pose']
+
     def set_new_origin(self, side: Literal['left', 'right']) -> None:
+        # Keep the idle side's target at its measured pose too: step_teleop()
+        # publishes both arms as soon as either hand trigger is held.
         self.ee_states[side]['origin'] = self.ee_states[side]['current_ee_pose']
+        self.ee_states[side]['vr_ee_pose'] = self.ee_states[side]['current_ee_pose']
+        self.ee_states[side]['vr_ee_pose_filter'] = self.ee_states[side]['current_ee_pose']
 
     def reset_pose_filters(self):
         """Reset pose filters state"""
