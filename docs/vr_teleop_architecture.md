@@ -146,10 +146,15 @@ Tiangong2ProBodyHW   src/tiangong2pro_hardware/src/body_hw.cpp
 | 按键 | 作用 |
 |---|---|
 | `Button_A` | 切换录制 |
-| `Button_B` | 复位到初始技能 / 重置 origin |
+| `Button_B` | 长按 >1 s(松手触发)双臂复位:初始关节角以 14 维绝对关节指令(左臂 7 + 右臂 7)发到 `/tiangong2pro_arm_forward_position_controller/commands`,并把本地状态锚点(左右臂关节角 / origin / VR 目标)重写为初始位姿 |
 | `Button_X` | 推进到下一个技能 |
 | `Button_Y` / `Fun_Button_Y` | 终止程序 |
 | 右摇杆 ↑ / ↓ / ← / → | 给 episode 打标签:smooth / fail / corrected / abort |
+
+> ⚠️ B 键复位走的是 forward position controller 的话题,只在没有别的指令源时才有意义:
+> MPC/MRT 的 `sendFollowControl()` 以 100 Hz 往同一话题发,会把这一帧覆盖 —— 复位要在
+> MPC/MRT 没在推参考时用。初始关节角与初始 TCP 位姿硬编码在
+> `robot_control_tiangong2pro.py`(数值来自根目录 `init_pos` 记录)。
 
 无头显时用同目录的 `tiangong2pro_data_collection_fake.yaml`(替换 `robot_daemon` 为
 `fake_teleop_node.py`)。

@@ -159,12 +159,6 @@ nodes:
         # On the real robot, point these at the gripper command topics, e.g.
         GRIPPER_CMD_TOPIC_LEFT: /left_gripper_controller/commands
         GRIPPER_CMD_TOPIC_RIGHT: /right_gripper_controller/commands
-        # Optional reset poses (JSON, xyzw quaternion); otherwise the current
-        # end-effector pose is used as home.
-        # TG2P_LEFT_RESET_POSITION: "[0.35, 0.25, 0.6]"
-        # TG2P_LEFT_RESET_ORIENTATION: "[0, 0, 0, 1]"
-        # TG2P_RIGHT_RESET_POSITION: "[0.35, -0.25, 0.6]"
-        # TG2P_RIGHT_RESET_ORIENTATION: "[0, 0, 0, 1]"
 
 # # ================Data recorder===============
   - id: data_buffer
@@ -249,6 +243,7 @@ nodes:
         SKILL_CONFIG: ../config/tiangong2pro/tiangong2pro_test.yaml
         SKILL_LIBRARY_PATH: ../../robot_planning/skill/skill_library/tiangong2pro
         # No RESUME_PATH: each run starts a new dataset under graph/data/.
+        RESUME_PATH: "/root/tiangong2.0pro_data_collection/astrabot_data_collection-cn_data_collection_0303/projects/robot_data_collection/graph/data/dataset_2026-10-08_13-55-37"
         VIDEO_ENCODE_METHOD: imageio
         IMAGE_WRITER_THREADS: 8
         SEND_INSTRUCTION: 1

@@ -1,7 +1,7 @@
 arguments: {}
 grounded: false
 initial_condition: (the robot is standing in front of the workspace)
-instruction: teleoperate the dual arms to manipulate the objects on the table
+instruction: Sort all test tubes by color, move all red test tubes from the dark-blue rack to the orange rack first, then move all purple test tubes to the light-blue rack. Continue until all test tubes are sorted.
 metadata:
     author: claude
     tags:

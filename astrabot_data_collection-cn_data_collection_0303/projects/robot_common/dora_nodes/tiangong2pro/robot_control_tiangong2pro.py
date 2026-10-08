@@ -24,7 +24,7 @@ import numpy as np
 import threading
 import rclpy
 from rclpy.node import Node
-from std_msgs.msg import Float64, String
+from std_msgs.msg import Float64, Float64MultiArray, String
 from sensor_msgs.msg import JointState
 from geometry_msgs.msg import Pose, Point, Quaternion, TransformStamped
 from tf2_ros import Buffer, TransformListener, TransformBroadcaster
@@ -46,6 +46,23 @@ class Tiangong2ProRobotController(Node):
                          "elbow_pitch_r_joint", "elbow_yaw_r_joint", "wrist_pitch_r_joint",
                          "wrist_roll_r_joint"]
     HEAD_JOINTS_NAME = ["head_yaw_joint", "head_pitch_joint", "head_roll_joint"]
+
+    # Initial dual-arm pose, taken from the repo-root `init_pos` record: the
+    # per-joint readback of motors 11-17 / 21-27 plus the two TCP poses that
+    # `tf2_echo pelvis {left,right}_tcp_link` printed at that moment.
+    # Joint order matches LEFT/RIGHT_JOINTS_NAME, i.e. the order the forward
+    # position controller expects in its 14-dim command.
+    INITIAL_JOINTS = {  # rad
+        'left': [1.2743, 0.5710, 0.6135, -2.0426, 0.5849, -0.4138, -0.6306],
+        'right': [0.8031, -0.7696, 0.1040, -2.0409, -0.3665, -0.1834, 0.0980],
+    }
+    INITIAL_TCP_POSE = {  # (position, orientation xyzw), pelvis frame
+        'left': ([0.055, 0.424, 0.155], [-0.085, -0.581, -0.294, 0.754]),
+        'right': ([0.135, -0.314, 0.068], [0.112, -0.564, 0.276, 0.770]),
+    }
+    # Joint command topic of the forward position controller (the name is fixed
+    # by task.info's follow_topic_name).
+    ARM_CMD_TOPIC = "/tiangong2pro_arm_forward_position_controller/commands"
 
     # Frame names
     BASE_LINK = "pelvis"
@@ -80,27 +97,11 @@ class Tiangong2ProRobotController(Node):
         self.tf_buffer = Buffer()
         self.tf_listener = TransformListener(self.tf_buffer, self)
 
-    @staticmethod
-    def _read_pose_env(pos_var: str, ori_var: str):
-        """Read an optional reset pose ([x,y,z] JSON + [qx,qy,qz,qw] JSON) from env.
-
-        Returns None when either variable is unset, which makes the controller use
-        the current end-effector pose as the reset target instead.
-        """
-        pos_raw, ori_raw = os.getenv(pos_var), os.getenv(ori_var)
-        if not pos_raw or not ori_raw:
-            return None
-        try:
-            pos, ori = json.loads(pos_raw), json.loads(ori_raw)
-        except json.JSONDecodeError as e:
-            raise ValueError(f"Invalid reset pose in {pos_var}/{ori_var}: {e}") from e
-        assert len(pos) == 3 and len(ori) == 4, f"{pos_var} must be 3 values, {ori_var} 4."
-        return [float(v) for v in pos], [float(v) for v in ori]
-
     def _init_ros_components(self):
         # publishers
         self.pub_dict = {
             'action': self.create_publisher(String, "/reference/pose", 10),
+            'arm_cmd': self.create_publisher(Float64MultiArray, self.ARM_CMD_TOPIC, 10),
             'vr_left_ee': self.create_publisher(Pose, "/tiangong2pro/left_ee_vr/pose", 10),
             'vr_right_ee': self.create_publisher(Pose, "/tiangong2pro/right_ee_vr/pose", 10),
             'fiter_left_ee': self.create_publisher(Pose, "/tiangong2pro/left_ee_fiter/pose", 10),
@@ -116,12 +117,6 @@ class Tiangong2ProRobotController(Node):
                 print(f"[tiangong2pro_robot_controller]: {side} gripper command topic: {topic}")
             else:
                 self.pub_dict[f'{side}_gripper'] = None
-
-        # Reset poses: env-configured, otherwise the current EE pose is used.
-        self.reset_poses = {
-            'left': self._read_pose_env("TG2P_LEFT_RESET_POSITION", "TG2P_LEFT_RESET_ORIENTATION"),
-            'right': self._read_pose_env("TG2P_RIGHT_RESET_POSITION", "TG2P_RIGHT_RESET_ORIENTATION"),
-        }
 
         self.tf_broadcaster = TransformBroadcaster(self)
         self._last_vr_tf_time = 0.0
@@ -569,34 +564,34 @@ class Tiangong2ProRobotController(Node):
                 if name in msg.name:
                     self.joint_positions[side][idx] = msg.position[msg.name.index(name)]
 
-    def _reset_target(self, side: Literal['left', 'right']):
-        """Reset target pose: env-configured, else the current end-effector pose.
-
-        Falling back to the current EE pose keeps the reset safe on robots whose
-        home pose has not been calibrated yet (the MPC is simply told to hold).
-        """
-        configured = self.reset_poses[side]
-        if configured is not None:
-            return configured
-        try:
-            ee_pose = self.get_arm_ee_pose()[0 if side == 'left' else 1]
-            return ([float(v) for v in ee_pose[:3]], [float(v) for v in ee_pose[3:]])
-        except Exception as e:
-            print(f"[tiangong2pro_robot_controller]: No reset pose for {side} ({e}), "
-                  f"re-using current VR target ...")
-            tf = self.ee_states[side]['current_ee_pose']
-            return ([float(v) for v in tf.translation.data],
-                    [float(v) for v in tf.rotation.as_quat()])
-
     def reset(self) -> None:
-        msg_data = {}
-        for side in ('left', 'right'):
-            position, orientation = self._reset_target(side)
-            msg_data[f"{side}_arm"] = {"position": position, "orientation": orientation}
+        """Return both arms to the initial joint pose (long-press B).
 
-        msg = String()
-        msg.data = json.dumps(msg_data)
-        self.pub_dict['action'].publish(msg)
+        The initial joint angles are published as a 14-dim [left | right]
+        absolute joint command on the forward position controller topic, which
+        tiangong2pro_hardware forwards to the vendor driver, and the saved
+        robot state is then rewritten to the initial pose.
+        """
+        cmd = Float64MultiArray()
+        cmd.data = [float(v) for side in ('left', 'right')
+                    for v in self.INITIAL_JOINTS[side]]
+        self.pub_dict['arm_cmd'].publish(cmd)
+        print(f"[tiangong2pro_robot_controller]: initial joint command sent to "
+              f"{self.ARM_CMD_TOPIC} ({len(cmd.data)} joints) ...")
+
+        # The reset bypasses the teleop path, so update the saved robot state
+        # here: joint angles plus the EE anchors (origin / current / VR targets).
+        for side in ('left', 'right'):
+            self.joint_positions[side] = [float(v) for v in self.INITIAL_JOINTS[side]]
+            position, orientation = self.INITIAL_TCP_POSE[side]
+            init_pose = Transform(
+                rotation=Rotation.from_quat(orientation),
+                translation=np.array(position, dtype=float)
+            )
+            self.ee_states[side]['origin'] = init_pose
+            self.ee_states[side]['current_ee_pose'] = init_pose
+            self.ee_states[side]['vr_ee_pose'] = init_pose
+            self.ee_states[side]['vr_ee_pose_filter'] = init_pose
 
         # Reset pose filters
         self.reset_pose_filters()
