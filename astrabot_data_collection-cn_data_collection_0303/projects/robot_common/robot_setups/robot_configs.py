@@ -43,9 +43,8 @@ class RobotConfig(draccus.ChoiceRegistry, SensorFeaturesConfig):
     control_class: str | None = None
     # The action keys of the robot (joint-based by default).
     _actions: Dict[str, PolicyFeatureMeta] = field(default_factory=dict)
-    # Pose-based action features for dual-writer mode.
-    # When set, the recorder can simultaneously write a second dataset
-    # with actions in pose space (xyz + rotation_6d + gripper).
+    # Pose-based action features used by the recorder.
+    # Actions are stored in pose space (xyz + rotation_6d + gripper).
     _pose_actions: Dict[str, PolicyFeatureMeta] = field(default_factory=dict)
     # The mapping of the action to the pose to calculate the relative action.
     # When calling relative action conversion during training and inference,

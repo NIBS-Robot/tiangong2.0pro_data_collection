@@ -173,7 +173,6 @@ nodes:
         USE_DEPTH: 0
         TASK_ID: tiangong2pro:teleop_test
         FPS: 15
-        DUAL_WRITE: 1
         LIVE_UPLOAD: 0
         PYTHONUNBUFFERED: "1"
 

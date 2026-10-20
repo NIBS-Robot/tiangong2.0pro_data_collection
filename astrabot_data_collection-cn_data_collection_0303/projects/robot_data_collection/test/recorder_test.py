@@ -50,7 +50,9 @@ class TestLeRobotDatasetRecorder(unittest.TestCase):
     def setUp(self):
         """Set up test environment before each test."""
         # Create temporary directories for testing
+        self.old_cwd = os.getcwd()
         self.test_dir = tempfile.mkdtemp(prefix="recorder_test_")
+        os.chdir(self.test_dir)
         self.dataset_root = os.path.join(self.test_dir, "test_dataset")
         self.skill_library_path = os.path.join(self.test_dir, "skill_library.yaml")
         self.skill_config_path = os.path.join(self.test_dir, "skill_config.yaml")
@@ -70,6 +72,7 @@ class TestLeRobotDatasetRecorder(unittest.TestCase):
 
     def tearDown(self):
         """Clean up after each test."""
+        os.chdir(self.old_cwd)
         # Clean up test directories
         if os.path.exists(self.test_dir):
             shutil.rmtree(self.test_dir)
@@ -235,6 +238,47 @@ class TestLeRobotDatasetRecorder(unittest.TestCase):
 
         finally:
             recorder.cleanup()
+
+    def test_recorder_writes_only_pose_dataset(self):
+        """Recorder should create one dataset with 10D pose actions."""
+        log("\n=== Testing Pose-Action Recording ===")
+        recorder = None
+
+        try:
+            recorder = LeRobotDatasetRecorder(
+                robot_type="tiangong2pro",
+                root=None,
+                skill_config_path=self.skill_config_path,
+                skill_library_path=self.skill_library_path,
+                task_id=self.task_id,
+                repo_id=self.repo_id,
+                live_upload=False,
+                video_encode_method="cv2",
+                image_writer_threads=0,
+            )
+
+            self.assertTrue(str(recorder.dataset.root).endswith("_pose"))
+            self.assertEqual(recorder.dataset.features["action_left"]["shape"], (10,))
+            self.assertEqual(recorder.dataset.features["action_right"]["shape"], (10,))
+
+            recorder.set_current_skill("pick_object", "Pose-action test")
+            recorder.toggle_recording()
+            recorder.add_frame(self._generate_random_observation(recorder))
+
+            self.assertEqual(
+                recorder.dataset.episode_buffer["action_left"][0].shape, (10,)
+            )
+            self.assertEqual(
+                recorder.dataset.episode_buffer["action_right"][0].shape, (10,)
+            )
+
+            recorder.toggle_recording()
+            recorder.save_episode(DatasetEpisodeQuality.SMOOTH)
+            self.assertEqual(recorder.episode_saved, 1)
+            self.assertFalse(recorder.pending_save_episode)
+        finally:
+            if recorder is not None:
+                recorder.cleanup()
 
     def test_different_quality_labels(self):
         """Test saving episodes with different quality labels."""

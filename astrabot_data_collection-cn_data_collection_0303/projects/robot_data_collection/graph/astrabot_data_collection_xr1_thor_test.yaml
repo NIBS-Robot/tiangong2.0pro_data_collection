@@ -261,7 +261,6 @@ nodes:
         USE_DEPTH: 0
         TASK_ID: astrabot_xr1:restaurant_robot_3_task
         FPS: 15
-        DUAL_WRITE: 1
         # LAKEFS_ACCESS_KEY_ID: AKIAJ3ZKAQPOEIUZSRBQ
         # LAKEFS_SECRET_ACCESS_KEY: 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
         # LAKEFS_ENDPOINT_URL: https://lakefs-bj.astrabot.com

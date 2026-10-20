@@ -274,7 +274,7 @@ nodes:
         SKILL_CONFIG: ../config/tiangong2pro/tiangong2pro_test.yaml
         SKILL_LIBRARY_PATH: ../../robot_planning/skill/skill_library/tiangong2pro
         # No RESUME_PATH: each run starts a new dataset under graph/data/.
-        RESUME_PATH: "/root/tiangong2.0pro_data_collection/astrabot_data_collection-cn_data_collection_0303/projects/robot_data_collection/graph/data/dataset_2026-10-08_13-55-37"
+        # RESUME_PATH: "/root/tiangong2.0pro_data_collection/astrabot_data_collection-cn_data_collection_0303/projects/robot_data_collection/graph/data/dataset_2026-10-08_13-55-37"
         VIDEO_ENCODE_METHOD: imageio
         IMAGE_WRITER_THREADS: 8
         SEND_INSTRUCTION: 1
@@ -282,7 +282,6 @@ nodes:
         USE_DEPTH: 0
         TASK_ID: tiangong2pro:teleop_test
         FPS: 15
-        DUAL_WRITE: 1
         # Set the lakeFS keys from the environment before enabling upload.
         LIVE_UPLOAD: 0
         # For debugging.
