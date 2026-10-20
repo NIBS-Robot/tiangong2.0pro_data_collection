@@ -429,12 +429,10 @@ std::unique_ptr<StateCost> MobileManipulatorInterface::getChassisConstraint(cons
 
   std::unique_ptr<StateConstraint> constraint;
   if (usePreComputation) {
-    MobileManipulatorPinocchioMapping pinocchioMapping(manipulatorModelInfo_);
     // eeKinematics.reset(new PinocchioEndEffectorKinematics(pinocchioInterface, pinocchioMapping, {name}));
     // constraint.reset(new EndEffectorConstraint(*eeKinematics, *referenceManagerPtr_, endEffectorBufferIndex));
     constraint.reset(new ChassisPoseConstraint(*referenceManagerPtr_, endEffectorBufferIndex));
   } else {
-    MobileManipulatorPinocchioMappingCppAd pinocchioMappingCppAd(manipulatorModelInfo_);
     // eeKinematics.reset(new PinocchioEndEffectorKinematicsCppAd(pinocchioInterface, pinocchioMappingCppAd, {name},
                                                     //  manipulatorModelInfo_.stateDim, manipulatorModelInfo_.inputDim,
                                                     //  name, libraryFolder, recompileLibraries, false));
@@ -470,7 +468,6 @@ std::unique_ptr<StateCost> MobileManipulatorInterface::getSelfCollisionConstrain
   loadData::loadStdVectorOfPair(taskFile, prefix + ".collisionLinkPairs", collisionLinkPairs, false);
 
   PinocchioGeometryInterface geometryInterface(pinocchioInterface, collisionLinkPairs, collisionObjectPairs);
-  const size_t numCollisionPairs = geometryInterface.getNumCollisionPairs();
 
   std::unique_ptr<StateConstraint> constraint;
   if (usePreComputation)

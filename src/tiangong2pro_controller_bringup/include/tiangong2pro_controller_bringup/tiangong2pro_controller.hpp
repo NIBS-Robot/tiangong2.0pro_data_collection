@@ -56,7 +56,6 @@ struct CollisionCheckResult {
 struct CollisionCheckConfig {
     bool enableCollisionCheck{false};    // 是否启用碰撞检测
     scalar_t minimumDistance{0.0};       // 配置的最小允许距离
-    bool loadSuccess{false};             // 配置文件加载是否成功
 };
 
 enum class ControlType : unsigned char
@@ -113,7 +112,6 @@ private:
   void sendFollowControl(const Eigen::VectorXd &arm_observation_state);
   void sendGoalToMujoco(const Eigen::VectorXd &arm_observation_state, const Eigen::VectorXd &arm_observation_input);
   void publishTrajectories();
-  void determineRobotState();
   void stateLoop();
   void pubTF(const Eigen::Vector3d &pose, const Eigen::Quaterniond &orientation, std::string base_frame, std::string child_frame);
   void pubCmd(rclcpp::Publisher<geometry_msgs::msg::PoseStamped>::SharedPtr publisher,
@@ -125,9 +123,6 @@ private:
   void handleTrajectoryCommand(
     const std::shared_ptr<astrabot_controller_interface::srv::TrajectoryCommand::Request> request,
     std::shared_ptr<astrabot_controller_interface::srv::TrajectoryCommand::Response> response);
-    TargetTrajectories CmdToTargetTrajectories(
-      const nav_msgs::msg::Path& path);
-  ocs2::vector_t PoseToVector(const geometry_msgs::msg::Pose& pose);
   private:
   rclcpp::Node::SharedPtr node_;
   std::unique_ptr<tf2_ros::Buffer> tfBuffer_;
@@ -135,14 +130,11 @@ private:
   // std::unique_ptr<tf2_ros::TransformBroadcaster> tfBroadcaster_;
   tf2_ros::TransformBroadcaster tfBroadcaster_;
   rclcpp::Subscription<sensor_msgs::msg::JointState>::SharedPtr robot_state_subscriber_;
-  rclcpp::Subscription<geometry_msgs::msg::PoseArray>::SharedPtr ref_traj_subscriber_;
   rclcpp::Subscription<std_msgs::msg::String>::SharedPtr ref_subscription_;
-  rclcpp::Subscription<ocs2_msgs::msg::MpcObservation>::SharedPtr observationSubscriber_;
   rclcpp::Publisher<sensor_msgs::msg::JointState>::SharedPtr joint_publisher_;
   rclcpp::Publisher<sensor_msgs::msg::JointState>::SharedPtr mujoco_publisher_;
   rclcpp::Publisher<geometry_msgs::msg::PoseArray>::SharedPtr dual_arm_pub_;
   rclcpp::Publisher<geometry_msgs::msg::PoseArray>::SharedPtr dual_arm_pub_cmd_;
-  rclcpp::Publisher<sensor_msgs::msg::JointState>::SharedPtr joint_cmd_publisher_;
   rclcpp::Publisher<geometry_msgs::msg::TwistStamped>::SharedPtr pub_vel_cmd_publisher_;
   rclcpp::Publisher<geometry_msgs::msg::PoseStamped>::SharedPtr pub_pose_w2b_publisher_;
   rclcpp::Publisher<std_msgs::msg::Float64MultiArray>::SharedPtr f_controller_publisher_;
@@ -155,7 +147,6 @@ private:
   std::unique_ptr<Tiangong2ProMotionMonitor> tiangong2pro_motion_monitor_;
   std::atomic<bool> stop_thread_{false};
   ManipulatorModelType model_type_;
-  double send_goal_time_ = 0.1;
 
   bool visualize_;
   bool use_compensate_ = false;
@@ -164,10 +155,7 @@ private:
   std::shared_ptr<std::thread> trajectory_action_client_work_;
   std::shared_ptr<TrajectoryActionClient> trajectory_action_client_;
   GaolPoseToTargetTrajectories gaol_pose_target_trajectories_;
-  vector_t cur_mpc_state_;
   vector_t cur_real_robot_state_;
-  vector_t real_robot_pos_;
-  vector_t real_robot_vel_;
 
   const MobileManipulatorInterface& interface_;
   PinocchioInterface pinocchio_interface_;
@@ -185,7 +173,6 @@ private:
   std::condition_variable send_traj_qg_;
 
   std::atomic<TaskState> state_{TaskState::idle};
-  std::unordered_map<std::string, std::pair<Eigen::Vector3d,Eigen::Quaterniond>> reference_trajectory_;
   std::unique_ptr<RolloutBase> rolloutPtr_;
   rclcpp::Service<astrabot_controller_interface::srv::TrajectoryCommand>::SharedPtr trajectory_service_;
   astrabot_controller_interface::srv::TrajectoryCommand trajectory_command_;

@@ -87,6 +87,10 @@ class Tiangong2ProRobotController(Node):
     DEFAULT_WINDOW_SIZE = 20
     DEFAULT_MAX_DT_THRESHOLD = 0.5
 
+    # Reset constants
+    RESET_DURATION = 3.0  # s, time to interpolate back to INITIAL_JOINTS
+    RESET_PUB_PERIOD = 0.01  # s, 100 Hz stream while interpolating
+
     DEBUG = False
 
     def __init__(self, robot_type: str = "tiangong2pro", enable_filter: bool = False):
@@ -567,15 +571,24 @@ class Tiangong2ProRobotController(Node):
     def reset(self) -> None:
         """Return both arms to the initial joint pose (long-press B).
 
-        The initial joint angles are published as a 14-dim [left | right]
+        The current joint angles are interpolated towards the initial joint
+        angles over RESET_DURATION and streamed as a 14-dim [left | right]
         absolute joint command on the forward position controller topic, which
         tiangong2pro_hardware forwards to the vendor driver, and the saved
         robot state is then rewritten to the initial pose.
         """
+        start = np.array([self.joint_positions[side] for side in ('left', 'right')], dtype=float)
+        target = np.array([self.INITIAL_JOINTS[side] for side in ('left', 'right')], dtype=float)
+
         cmd = Float64MultiArray()
-        cmd.data = [float(v) for side in ('left', 'right')
-                    for v in self.INITIAL_JOINTS[side]]
-        self.pub_dict['arm_cmd'].publish(cmd)
+        t0 = time.perf_counter()
+        while True:
+            ratio = min((time.perf_counter() - t0) / self.RESET_DURATION, 1.0)
+            cmd.data = ((1.0 - ratio) * start + ratio * target).ravel().tolist()
+            self.pub_dict['arm_cmd'].publish(cmd)
+            if ratio >= 1.0:
+                break
+            time.sleep(self.RESET_PUB_PERIOD)
         print(f"[tiangong2pro_robot_controller]: initial joint command sent to "
               f"{self.ARM_CMD_TOPIC} ({len(cmd.data)} joints) ...")
 

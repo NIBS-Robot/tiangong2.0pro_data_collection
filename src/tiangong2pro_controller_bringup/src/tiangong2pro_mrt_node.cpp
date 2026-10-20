@@ -108,8 +108,6 @@ int main(int argc, char** argv)
     const auto q = pinocchio_mapping.getPinocchioJointPosition(init_observation.state);
     pinocchio::forwardKinematics(model, data, q);
     pinocchio::updateFramePlacements(model, data);
-    std::vector<std::string> endEffectorIds_ = armKinematics->getIds();
-    auto pose = armKinematics->getPosition(init_observation.state).front();
     auto referenceOrientation = armKinematics->getOrientation(init_observation.state).front();
     Eigen::VectorXd result(7);
     result << armKinematics->getPosition(init_observation.state).front(), referenceOrientation.coeffs();

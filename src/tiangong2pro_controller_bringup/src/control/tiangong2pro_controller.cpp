@@ -82,8 +82,6 @@ void Tiangong2ProController::launchNode()
     "/qgrobot/pose_w2b", rclcpp::QoS(1000));
   pub_vel_cmd_publisher_ = node_->create_publisher<geometry_msgs::msg::TwistStamped>(
     "/ecu/cmd_vel", rclcpp::QoS(1000));
-  joint_cmd_publisher_ = node_->create_publisher<sensor_msgs::msg::JointState>(
-    "/joints_cmd_mujoco", rclcpp::QoS(1000));
   joint_publisher_ = node_->create_publisher<sensor_msgs::msg::JointState>(
     "joint_states", 1);
   mujoco_publisher_ = node_->create_publisher<sensor_msgs::msg::JointState>(
@@ -129,8 +127,6 @@ void Tiangong2ProController::setUp()
   loadData::loadPtreeValue(pt, action_name, "model_information.controller_name", false);
   RCLCPP_INFO(node_->get_logger(), "action_name: %s", action_name.c_str());
   trajectory_action_client_ = std::make_shared<TrajectoryActionClient>(action_name);
-  send_goal_time_ = pt.get<scalar_t>("model_information.send_goal_time", 0.1);
-  RCLCPP_INFO(node_->get_logger(), "send_goal_time: %f", send_goal_time_);
 
   std::string follow_topic_name = "/astrabot_body_controller/follow_joint_trajectory";
   loadData::loadPtreeValue(pt, follow_topic_name, "model_information.follow_topic_name", false);
@@ -454,40 +450,6 @@ void Tiangong2ProController::handleTrajectoryCommand(
   cmd_trajectory_seq_++;
 }
 
-TargetTrajectories Tiangong2ProController::CmdToTargetTrajectories(
-  const nav_msgs::msg::Path& path)
-{
-  SystemObservation observation;
-  {
-    std::lock_guard<std::mutex> lock(latest_observation_mutex_);
-    observation = latest_observation_;
-  }
-  scalar_array_t time_trajectory;
-  vector_array_t state_trajectory;
-  vector_array_t input_trajectory;
-  for(int i = 0; i < path.poses.size(); i++) {
-    rclcpp::Time stamp(path.poses[i].header.stamp);
-    double timestamp_sec = stamp.seconds();
-    time_trajectory.push_back(timestamp_sec + observation.time);
-    const vector_t target = PoseToVector(path.poses[i].pose);
-    state_trajectory.push_back(target);
-    input_trajectory.push_back(vector_t::Zero(observation.input.size()));
-  }  
-  return {time_trajectory, state_trajectory, input_trajectory};
-}
-
-ocs2::vector_t Tiangong2ProController::PoseToVector(const geometry_msgs::msg::Pose& pose) {
-  return (ocs2::vector_t(7) << 
-      pose.position.x, 
-      pose.position.y, 
-      pose.position.z,
-      pose.orientation.x, 
-      pose.orientation.y, 
-      pose.orientation.z, 
-      pose.orientation.w
-  ).finished();
-}
-
 void Tiangong2ProController::trigger()
 {
   {
@@ -780,24 +742,6 @@ void Tiangong2ProController::publishTrajectories()
   if(!new_reference_data_ && !new_cmd_data_) {
     return;
   }
-  auto path_creator = [this](const Eigen::Vector3d& pos, const Eigen::Quaterniond& ori) {
-    nav_msgs::msg::Path path;
-    path.header.stamp = this->node_->now();
-    path.header.frame_id = "base_link";
-    
-    geometry_msgs::msg::PoseStamped pose;
-    pose.header = path.header;
-    pose.pose.position.x = pos.x();
-    pose.pose.position.y = pos.y();
-    pose.pose.position.z = pos.z();
-    pose.pose.orientation.x = ori.x();
-    pose.pose.orientation.y = ori.y();
-    pose.pose.orientation.z = ori.z();
-    pose.pose.orientation.w = ori.w();
-    
-    path.poses.push_back(pose);
-    return path;
-};
   auto left_it = trajectory_cmd_.find("left");
   auto right_it = trajectory_cmd_.find("right");
   auto chassis_it = trajectory_cmd_.find("chassis");
@@ -1013,13 +957,11 @@ void Tiangong2ProController::GenerateGeometryInterface(
                            prefix + ".minimumDistance", true);
 
   // 加载碰撞对
-  bool loadSuccess = true;
   loadData::loadStdVectorOfPair(taskFile, prefix + ".collisionObjectPairs",
                                 collisionObjectPairs, false);
   loadData::loadStdVectorOfPair(taskFile, prefix + ".collisionLinkPairs",
                                 collisionLinkPairs, true);
 
-  collision_check_config_.loadSuccess = loadSuccess;
   pinocchio_geometry_interface_ = std::make_unique<PinocchioGeometryInterface>(
       pinocchioInterface, collisionLinkPairs, collisionObjectPairs);
 }
