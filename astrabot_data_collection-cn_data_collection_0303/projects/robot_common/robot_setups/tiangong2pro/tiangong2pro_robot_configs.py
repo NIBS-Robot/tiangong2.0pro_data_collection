@@ -68,48 +68,22 @@ class Tiangong2ProArmConfig(RobotConfig):
             ),
         }
     )
-    # Desired action input to robot.
-    # Action format: [Δj1, ..., Δj7, gripper] — relative joint angle changes.
     _actions: dict[str, PolicyFeatureMeta] = field(
         default_factory=lambda: {
             f"{ACTION_PREFIX}_{LEFT_SUFFIX}": PolicyFeatureMeta(
-                dtype=ActionType.JOINT,
-                shape=(8,),  # 7 joint deltas + 1 gripper
-                fps=200,
-            ),
-            f"{ACTION_PREFIX}_{RIGHT_SUFFIX}": PolicyFeatureMeta(
-                dtype=ActionType.JOINT,
-                shape=(8,),  # 7 joint deltas + 1 gripper
-                fps=200,
-            ),
-        }
-    )
-    # Pose-based action representation: xyz(3) + rotation_6d(6) + gripper(1) = 10 dims.
-    # Used by the recorder.
-    _pose_actions: dict[str, PolicyFeatureMeta] = field(
-        default_factory=lambda: {
-            f"{ACTION_PREFIX}_{LEFT_SUFFIX}": PolicyFeatureMeta(
                 dtype=ActionType.POSE_GRIPPER,
                 rep=PoseControlRepr.ROTATION_6D,
-                shape=(10,),  # xyz(3) + rotation_6d(6) + gripper(1)
+                shape=(10,),
                 fps=200,
             ),
             f"{ACTION_PREFIX}_{RIGHT_SUFFIX}": PolicyFeatureMeta(
                 dtype=ActionType.POSE_GRIPPER,
                 rep=PoseControlRepr.ROTATION_6D,
-                shape=(10,),  # xyz(3) + rotation_6d(6) + gripper(1)
+                shape=(10,),
                 fps=200,
             ),
         }
     )
-
-    @property
-    def pose_actions(self) -> dict[str, PolicyFeatureMeta]:
-        """Pose-based action features for recording.
-
-        Action format: xyz(3) + rotation_6d(6) + gripper(1) = 10 dims per arm.
-        """
-        return self._pose_actions
 
     # The mapping of the action to the pose to calculate the relative action.
     action_relative_to_pose: dict[str, str] = field(

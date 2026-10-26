@@ -88,14 +88,9 @@ nodes:
       envs:
         TELEOP_MODE: 1
         ROBOT_TYPE: tiangong2pro
-        OUTPUT_RAW_VR: 1
-        # OUTPUT_FILTERED_VR：滤波动路开关，勿设 0（return_raw 写死 False，两个都关会让
-        # abs_quat_to_rot6d 抛 ValueError，动作被丢弃、机械臂不动）。
+        OUTPUT_RAW_VR: 0
+        # 0 = raw VR target, 1 = filtered VR target.
         OUTPUT_FILTERED_VR: 1
-        # ENABLE_VR_FILTER：是否真正平滑目标位姿（不是 ENABLE_VR_FILTERING）；
-        # 1=SlidingWindowPoseFilter 平滑后发 /reference/pose，0=发原始 VR 目标。
-        # 详见同目录 tiangong2pro_data_collection.yaml 里的详细注释。
-        ENABLE_VR_FILTER: 1
 
 # # ================Data recorder===============
   - id: data_buffer

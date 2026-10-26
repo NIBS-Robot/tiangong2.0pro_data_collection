@@ -158,35 +158,10 @@ nodes:
       envs:
         TELEOP_MODE: 1
         ROBOT_TYPE: tiangong2pro
-        # OUTPUT_RAW_VR 在本节点里只参与 _validate_config() 的"两路输出不能同时关闭"校验，
-        # 没有其它作用（节点调用 abs_quat_to_rot6d 时 return_raw 固定写死为 False）。
         OUTPUT_RAW_VR: 1
-        # OUTPUT_FILTERED_VR -> NodeConfig.output_filter_vr，在 _handle_teleop_action 里作为
-        # return_filtered 传给 Tiangong2ProRobotController.abs_quat_to_rot6d()，是"滤波动路"的总开关。
-        #   =1：计算滤波后的 VR 目标；并额外发一路调试输出 action_{left,right}_filter
-        #       （本图的 outputs 里没声明、也没有消费者，只有调试价值）。
-        #   =0：不要设！节点里 return_raw 是写死的 False，两个都为假时 abs_quat_to_rot6d 会抛
-        #       ValueError("At least one of return_raw or return_filtered must be True")，异常被
-        #       _handle_teleop_action 的 try/except 吞掉：每帧打印 "Error handling teleop ... action"，
-        #       并且 arm_step_flags 不会被置位 —— 机械臂完全不动。
-        OUTPUT_FILTERED_VR: 1
-        # ENABLE_VR_FILTER -> NodeConfig.enable_vr_filter -> Tiangong2ProRobotController(enable_filter=...)
-        # 即控制器里的 self.enable_vr_filter，是真正决定"目标位姿是否平滑"的开关。
-        # 名字必须是 ENABLE_VR_FILTER：写成 ENABLE_VR_FILTERING（部分 astrabot 图里用的是这个词）
-        # 节点读不到，滤波会静默保持默认值 1。
-        #   =1：abs_quat_to_rot6d 用 SlidingWindowPoseFilter（20 个采样窗口、Markley 四元数平均；
-        #       相邻更新间隔 >0.5 s 时自动清空重来，窗口未填满前原样返回）平滑目标位姿，
-        #       step_teleop 把平滑后的位姿发到 /reference/pose；同时发 ROS 话题
-        #       /tiangong2pro/{left,right}_ee_fiter/pose（"fiter" 是代码里的拼写错误），
-        #       并把 pelvis->{left,right}_vr_target_filtered 两帧写进 TF（20 ms 节流）。
-        #   =0：不做任何平滑，原始 VR 目标直接进 /reference/pose（跟手更直接，抖动也原样传给 MPC），
-        #       每次调用打印一条 "VR data filter function disable ..."；此时改发
-        #       /tiangong2pro/{left,right}_ee_vr/pose，*_vr_target_filtered 两帧停止更新
-        #       —— 想用 tf2_echo 看未滤波的目标位姿就得关滤波（pelvis->{left,right}_vr_target
-        #       一直发，不受这个开关影响）。滤波器状态只在滤波开启时更新，长按 B 复位会清空。
-        # 取整效果：OUTPUT_FILTERED_VR=1 且 ENABLE_VR_FILTER=0 = 不平滑，只是"滤波动路"仍在跑、
-        # 多输出一路数值上等于原始值的调试数据。
-        ENABLE_VR_FILTER: 0
+        # 0 = raw VR target, 1 = SlidingWindowPoseFilter target.
+        # This flag also selects the target used by the recorded action_left/right.
+        OUTPUT_FILTERED_VR: 0
         # On the real robot, point these at the gripper command topics, e.g.
         GRIPPER_CMD_TOPIC_LEFT: /left_gripper_controller/commands
         GRIPPER_CMD_TOPIC_RIGHT: /right_gripper_controller/commands

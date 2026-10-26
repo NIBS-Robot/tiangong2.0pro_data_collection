@@ -81,19 +81,15 @@ features:
   action_left:
     dtype: float32
     shape:
-    - 8
-    raw_shape:
-    - 7
-    rep: joint
+    - 10
+    rep: rotation_6d
     names: null
     hz: 200
   action_right:
     dtype: float32
     shape:
-    - 8
-    raw_shape:
-    - 7
-    rep: joint
+    - 10
+    rep: rotation_6d
     names: null
     hz: 200
   timestamp:

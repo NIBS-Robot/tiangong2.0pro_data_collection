@@ -7,8 +7,8 @@ Ported from dora_nodes/astrabot/robot_control_node_odom.py. Differences:
 - gripper command topics come from env (see the controller),
 - output ids follow the tiangong2pro feature schema.
 
-The action cadence is unchanged: joint deltas are accumulated over a 67 ms
-window so each recorded action covers exactly one 15 Hz collection frame.
+The recorded action is the current target pose plus gripper command, published
+from the state tick at 15 Hz.
 """
 
 import os
@@ -31,8 +31,7 @@ class NodeConfig:
     teleop_mode: bool = True
     robot_type: str = "tiangong2pro"
     output_raw_vr: bool = True
-    output_filter_vr: bool = True
-    enable_vr_filter: bool = True
+    output_filter_vr: bool = False
 
     @classmethod
     def from_env(cls) -> 'NodeConfig':
@@ -41,8 +40,7 @@ class NodeConfig:
             teleop_mode=bool(int(os.getenv("TELEOP_MODE", 1))),
             robot_type=os.getenv("ROBOT_TYPE", "tiangong2pro"),
             output_raw_vr=bool(int(os.getenv("OUTPUT_RAW_VR", 1))),
-            output_filter_vr=bool(int(os.getenv("OUTPUT_FILTERED_VR", 1))),
-            enable_vr_filter=bool(int(os.getenv("ENABLE_VR_FILTER", 1)))
+            output_filter_vr=bool(int(os.getenv("OUTPUT_FILTERED_VR", 0))),
         )
 
 
@@ -71,11 +69,6 @@ class Tiangong2ProRobotNode:
         self.renew_ee_pose_flag = False
         self.renew_ee_pose_count = 0
 
-        # Track previous joint positions for computing joint angle deltas
-        self.prev_joint_positions = {'left': None, 'right': None}
-        # Time-based accumulation: collect joint deltas over exactly 67 ms
-        # to match the data_buffer recording cadence (15 Hz).
-        self.accumulated_joint_delta = {'left': None, 'right': None}
         self.last_action_publish_time = time.perf_counter()
         self.ACTION_PUBLISH_INTERVAL = 0.067  # 67 ms = 15 Hz
 
@@ -96,14 +89,11 @@ class Tiangong2ProRobotNode:
             print("[tiangong2pro_robot_node]: Warning: Both outputs disabled. Enabling filtered output.")
             self.config.output_filter_vr = True
 
-        if not self.config.enable_vr_filter and self.config.output_filter_vr:
-            print("[tiangong2pro_robot_node]: Info: Filtering disabled. 'Filtered' output will be raw data.")
-
     def setup(self) -> None:
         """Initialize robot controller and node"""
         try:
             self.robot = Tiangong2ProRobotController(robot_type=self.config.robot_type,
-                                                     enable_filter=self.config.enable_vr_filter)
+                                                     enable_filter=self.config.output_filter_vr)
             self.robot.setup()
             print("[tiangong2pro_robot_node]: Robot was initialized ...")
 
@@ -125,18 +115,11 @@ class Tiangong2ProRobotNode:
             if is_action_valid:
                 if self.config.teleop_mode:
                     # Compute target EE pose for robot control (used by step_teleop).
-                    # The raw pose is no longer sent as action_{side} — joint deltas
-                    # are computed and sent from _handle_state_tick instead.
                     abs_vr_data = self.robot.abs_quat_to_rot6d(
                         action, side,
-                        return_raw=False,  # raw pose not needed for output
+                        return_raw=self.config.output_raw_vr,
                         return_filtered=self.config.output_filter_vr,
                     )
-
-                    # Only send filtered VR data (if enabled) for debugging/monitoring.
-                    # The actual recorded action (joint delta) is published from _handle_state_tick.
-                    if self.config.output_filter_vr and 'filter_vr_data' in abs_vr_data:
-                        self.node.send_output(f"action_{side}_filter", pa.array(abs_vr_data['filter_vr_data']))
 
                     self.reset_count = 0
                 self.arm_step_flags[side] = True
@@ -148,13 +131,7 @@ class Tiangong2ProRobotNode:
             print(f"[tiangong2pro_robot_node]: Error handling teleop {side} action: {e} ...")
 
     def _handle_state_tick(self, event: Any = None) -> None:
-        """Handle state update and publish joint-angle-delta actions.
-
-        Joint deltas are accumulated over a precise 67 ms window using
-        perf_counter, so each published action represents the full joint
-        motion over one data-collection frame (15 Hz), not just a single
-        10 ms state-tick slice.
-        """
+        """Publish measured state and the current target action."""
         try:
             states = self.robot.get_state()
             if states is None:
@@ -167,31 +144,24 @@ class Tiangong2ProRobotNode:
                 else:
                     self.node.send_output(key, pa.array(value))
 
-            # Accumulate joint angle deltas each state tick (~10 ms).
-            for side in ['left', 'right']:
-                current_joints = np.array(self.robot.joint_positions[side], dtype=np.float32)
-                if self.prev_joint_positions[side] is not None:
-                    tick_delta = current_joints - self.prev_joint_positions[side]
-                    if self.accumulated_joint_delta[side] is None:
-                        self.accumulated_joint_delta[side] = tick_delta.copy()
-                    else:
-                        self.accumulated_joint_delta[side] += tick_delta
-                self.prev_joint_positions[side] = current_joints.copy()
-
-            # Publish accumulated deltas exactly every 67 ms.
             now = time.perf_counter()
-            if now - self.last_action_publish_time >= self.ACTION_PUBLISH_INTERVAL:
+            if (
+                self.config.teleop_mode
+                and now - self.last_action_publish_time >= self.ACTION_PUBLISH_INTERVAL
+            ):
                 self.last_action_publish_time = now
-                for side in ['left', 'right']:
-                    if self.accumulated_joint_delta[side] is not None:
-                        # Action = [Δj1, ..., Δj7, gripper_cmd]
-                        action_data = np.concatenate([
-                            self.accumulated_joint_delta[side],
-                            [self.robot.gripper_state[side]['cmd']]
-                        ]).astype(np.float32)
-                        self.node.send_output(f"action_{side}", pa.array(action_data))
-                # Reset accumulators after publish.
-                self.accumulated_joint_delta = {'left': None, 'right': None}
+                pose_key = (
+                    "vr_ee_pose_filter"
+                    if self.config.output_filter_vr
+                    else "vr_ee_pose"
+                )
+                for side in ("left", "right"):
+                    target = self.robot.ee_states[side][pose_key]
+                    action = np.concatenate([
+                        target.to_rep(to_rep="rotation_6d"),
+                        [self.robot.gripper_state[side]["cmd"]],
+                    ]).astype(np.float32)
+                    self.node.send_output(f"action_{side}", pa.array(action))
 
         except Exception as e:
             print(f"[tiangong2pro_robot_node]: Error handling state tick: {e} ...")

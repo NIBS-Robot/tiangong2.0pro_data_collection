@@ -96,7 +96,7 @@ class Tiangong2ProRobotController(Node):
     def __init__(self, robot_type: str = "tiangong2pro", enable_filter: bool = False):
         super().__init__("tiangong2pro_robot_node")
         self.robot_type = robot_type
-        self.enable_vr_filter = enable_filter
+        self.enable_filter = enable_filter
         self._init_ros_components()
         self.tf_buffer = Buffer()
         self.tf_listener = TransformListener(self.tf_buffer, self)
@@ -108,8 +108,8 @@ class Tiangong2ProRobotController(Node):
             'arm_cmd': self.create_publisher(Float64MultiArray, self.ARM_CMD_TOPIC, 10),
             'vr_left_ee': self.create_publisher(Pose, "/tiangong2pro/left_ee_vr/pose", 10),
             'vr_right_ee': self.create_publisher(Pose, "/tiangong2pro/right_ee_vr/pose", 10),
-            'fiter_left_ee': self.create_publisher(Pose, "/tiangong2pro/left_ee_fiter/pose", 10),
-            'fiter_right_ee': self.create_publisher(Pose, "/tiangong2pro/right_ee_fiter/pose", 10),
+            'fiter_left_ee': self.create_publisher(Pose, "/tiangong2pro/left_ee_filter/pose", 10),
+            'fiter_right_ee': self.create_publisher(Pose, "/tiangong2pro/right_ee_filter/pose", 10),
         }
 
         # Gripper command publishers are opt-in: the simulation stack has no gripper,
@@ -294,7 +294,7 @@ class Tiangong2ProRobotController(Node):
 
         # Get filtered VR data if requested
         if return_filtered:
-            if self.enable_vr_filter:
+            if self.enable_filter:
                 # Apply filtering for smooth motion
                 current_time = self.get_clock().now().nanoseconds / 1e9
                 abs_vr_pose_filter, abs_vr_quat_filter = self.sw_pose_filters[side].update(
@@ -364,7 +364,7 @@ class Tiangong2ProRobotController(Node):
         if self.DEBUG:
             track_frequency(f"robot_control_step_teleop", print_interval=5.0)
 
-        if self.enable_vr_filter:
+        if self.enable_filter:
             left_pos = self.ee_states['left']['vr_ee_pose_filter'].translation.data
             left_quat = self.ee_states['left']['vr_ee_pose_filter'].rotation.as_quat()
             right_pos = self.ee_states['right']['vr_ee_pose_filter'].translation.data
@@ -506,7 +506,7 @@ class Tiangong2ProRobotController(Node):
 
         for side in ('left', 'right'):
             self.publish_vr_tf(side)
-        if self.enable_vr_filter:
+        if self.enable_filter:
             for side in ('left', 'right'):
                 self.publish_vr_tf(side, filtered=True)
 

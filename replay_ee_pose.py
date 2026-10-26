@@ -38,7 +38,7 @@ from std_msgs.msg import Float64, String
 # 配置
 # ============================================================
 # DATASET_DIR = Path(__file__).parent / "dataset/dataset_pose"
-DATASET_DIR = Path("/root/tiangong2.0pro_data_collection/astrabot_data_collection-cn_data_collection_0303/projects/robot_data_collection/graph/data/dataset_2026-10-08_10-42-43_pose")
+DATASET_DIR = Path("/root/tiangong2.0pro_data_collection/astrabot_data_collection-cn_data_collection_0303/projects/robot_data_collection/graph/data/dataset_2026-10-26_15-10-24_pose")
 
 # ── 初始位姿 ──────────────────────────────────────
 # DEFAULT_LEFT_RESET_POSITION = [0.22677, 0.43133, 0.91769]       # xr1 chucan2

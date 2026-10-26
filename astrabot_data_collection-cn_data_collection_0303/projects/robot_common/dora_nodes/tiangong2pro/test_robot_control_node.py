@@ -1,0 +1,76 @@
+import sys
+import unittest
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from robot_control_tiangong2pro_node import NodeConfig, Tiangong2ProRobotNode
+
+
+class FakeTransform:
+    def __init__(self, value):
+        self.value = np.asarray(value, dtype=np.float32)
+
+    def to_rep(self, to_rep):
+        assert to_rep == "rotation_6d"
+        return self.value
+
+
+class FakeRobot:
+    def __init__(self):
+        self.raw_pose = FakeTransform(np.arange(9, dtype=np.float32))
+        self.filtered_pose = FakeTransform(np.arange(9, dtype=np.float32) + 10)
+        self.ee_states = {
+            side: {
+                "vr_ee_pose": self.raw_pose,
+                "vr_ee_pose_filter": self.filtered_pose,
+            }
+            for side in ("left", "right")
+        }
+        self.gripper_state = {
+            "left": {"cmd": 1.0},
+            "right": {"cmd": 0.0},
+        }
+
+    def get_state(self):
+        return {}
+
+
+class FakeNode:
+    def __init__(self):
+        self.outputs = {}
+
+    def send_output(self, key, value):
+        self.outputs[key] = value.to_pylist()
+
+
+class TestActionSource(unittest.TestCase):
+    def test_action_is_independent_of_raw_debug_flag(self):
+        for enable_filter in (False, True):
+            node = Tiangong2ProRobotNode.__new__(Tiangong2ProRobotNode)
+            node.config = NodeConfig(
+                teleop_mode=True,
+                output_raw_vr=False,
+                output_filter_vr=enable_filter,
+            )
+            node.robot = FakeRobot()
+            node.node = FakeNode()
+            node.last_action_publish_time = -1.0
+            node.ACTION_PUBLISH_INTERVAL = 0.067
+
+            node._handle_state_tick()
+
+            expected_pose = (
+                np.arange(9, dtype=np.float32) + (10 if enable_filter else 0)
+            )
+            for side, gripper in (("left", 1.0), ("right", 0.0)):
+                action = np.asarray(
+                    node.node.outputs[f"action_{side}"], dtype=np.float32
+                )
+                np.testing.assert_array_equal(action[:9], expected_pose)
+                self.assertEqual(action[9], gripper)
+
+
+if __name__ == "__main__":
+    unittest.main()

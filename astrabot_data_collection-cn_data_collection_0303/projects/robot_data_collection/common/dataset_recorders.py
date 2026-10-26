@@ -354,11 +354,34 @@ class LeRobotDatasetRecorder:
         )
         return frame
 
+    # def add_frame(self, obs_dict: Dict[str, np.ndarray]):
+    #     """Add a pose-action frame to the dataset."""
+    #     if not self.episode_start:
+    #         return
+    #     self.dataset.add_frame(self._prepare_frame(obs_dict))
+    #     self.episode_frame_count += 1
     def add_frame(self, obs_dict: Dict[str, np.ndarray]):
-        """Add a pose-action frame to the dataset."""
+        """Add a frame to the current episode."""
         if not self.episode_start:
             return
-        self.dataset.add_frame(self._prepare_frame(obs_dict))
+        # print("[dataset_recorder] Adding frame: ", obs_dict.keys())
+        for key in obs_dict.keys():
+            # Recover to original shape.
+            obs_dict[key] = obs_dict[key].reshape(self.raw_features[key].shape)
+            # self.log(f"[lerobotdataset_recorder] reshape {key} to {self.sensor_features[key].shape}")
+        obs_dict = self.sensor_preprocessor(obs_dict)
+        # for key, value in obs_dict.items():
+        #     self.log(f"[dataset_recorder] Saved {key}: {value.shape}")
+        obs_dict["task_id"] = str(self.task_id)
+        assert self.current_skill_id is not None
+        if self.human_interference_mode:
+            obs_dict["skill_id"] = str(self.current_skill_id) + "_recover"
+        else:
+            obs_dict["skill_id"] = str(self.current_skill_id)
+        # obs_dict["skill_instruction"] = str(self.current_skill_instruction)
+        # for key in obs_dict.keys():
+        #     print(f"[dataset_recorder] Adding frame: {key}: {obs_dict[key].shape}")
+        self.dataset.add_frame(obs_dict)
         self.episode_frame_count += 1
 
     def add_skill_breakpoint(self, quality: str = "smooth"):
