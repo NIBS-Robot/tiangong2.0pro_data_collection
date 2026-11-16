@@ -16,10 +16,12 @@
 | 网络 | `start_livekit.sh` / `start_livekit_srv.sh` | LiveKit | 头显 ↔ 主机实时数据传输 |
 | 厂商固件 | `body_control @ 192.168.41.1` | 闭源 | 14 个臂关节电机 |
 
-两套系统**编译期零依赖**,运行时只通过两个 ROS 话题耦合:
+两套系统**编译期零依赖**,运行时通过以下 ROS 话题耦合:
 
 - **`/reference/pose`** —— 下行指令,`std_msgs/String` 里装 JSON
 - **`/joint_states`** —— 上行状态
+- **`/{left,right}_gripper_controller/commands`** —— 夹爪动作
+- **`/{left,right}_gripper_controller/states`** —— 夹爪反馈观测
 
 dora monorepo 不链接 OCS2;`src/` 里没有任何节点读写 VR 数据。排查"手柄动了机器人不动"时,
 先确认卡在边界的哪一侧。
@@ -44,16 +46,18 @@ Quest3 头显 (Unity / OpenXR App,私有字符串协议)
   │  process_raw_data() :324
   │  → TeleopFrame.from_vr_data()  livekit_teleop_handler.py :25   (按 '|' ';' 切 31 个字段)
   ▼  Action_L / Action_R / Action_Head  (各 8 维 = pos3 + quat4 + gripper1) + Button_* / Fun_*
-  ├──────────────────────────► [recorder]  LeRobot parquet 落盘
   ├──────────────────────────► [planning]  Button_X 推进技能
-  ▼
+  ▼  Action_L / Action_R + Button_* / Fun_*
 [control_tiangong2pro]   …/robot_common/dora_nodes/tiangong2pro/robot_control_tiangong2pro_node.py
   │  Tiangong2ProRobotNode :49  → _handle_teleop_action() :116 → _handle_state_tick() :150
+  │  observation: 实测关节/TF 位姿 + 夹爪控制器 feedback
+  │  action_left/right: 10 维绝对 EE 目标 = xyz + rotation_6d + gripper
+  ├──────────────────────────► [data_buffer] → [recorder]  LeRobot 落盘
   ▼
 Tiangong2ProRobotController   robot_control_tiangong2pro.py
   │  abs_quat_to_rot6d() :228
   │     └─ 核心一行 :262   abs_vr_pose = ee_states[side]['origin'] * tf_teleop
-  │  SlidingWindowPoseFilter (window=20, Markley 平均)   受 ENABLE_VR_FILTER 控制
+  │  SlidingWindowPoseFilter (window=20, Markley 平均)   受 OUTPUT_FILTERED_VR 控制
   │  step_teleop() :344   组 JSON 并 publish
   ▼  ROS 2
 /reference/pose   std_msgs/String
@@ -134,12 +138,12 @@ Tiangong2ProBodyHW   src/tiangong2pro_hardware/src/body_hw.cpp
 | 变量 | 当前值 | 说明 |
 |---|---|---|
 | `TELEOP_MODE` | `1` | 遥操作模式 |
-| `ENABLE_VR_FILTER` | `1` | 注意变量名是 `ENABLE_VR_FILTER`,**不是** `ENABLE_VR_FILTERING` |
-| `OUTPUT_RAW_VR` / `OUTPUT_FILTERED_VR` | `1` / `1` | 两路调试话题都发 |
-| `GRIPPER_CMD_TOPIC_LEFT/RIGHT` | 注释掉的模板 | 真机上指向夹爪控制器话题 |
+| `OUTPUT_RAW_VR` / `OUTPUT_FILTERED_VR` | `1` / `0` | 当前录制原始 VR 目标;设 `OUTPUT_FILTERED_VR=1` 则录制滤波目标 |
+| `GRIPPER_CMD_TOPIC_LEFT/RIGHT` | `/left_gripper_controller/commands` 等 | 夹爪动作命令话题 |
+| `GRIPPER_STATE_TOPIC_LEFT/RIGHT` | `/left_gripper_controller/states` 等 | 夹爪反馈观测话题,`0=张开`、`1=闭合`,连续归一化 |
 
-**`recorder` 的关键 env:** `USE_VIDEOS: 0`(纯状态数据集)、`FPS: 15`、`DUAL_WRITE: 1`(同时写一份
-`_pose` 数据集)、`LIVE_UPLOAD: 0`、无 `RESUME_PATH`(每次运行新建 dataset)。
+**`recorder` 的关键 env:** `USE_VIDEOS: 1`(三路视频观测)、`FPS: 15`、`LIVE_UPLOAD: 0`、
+无 `RESUME_PATH`(每次运行新建一份 `_pose` 数据集)。
 
 **按键映射(VR 侧 → dora):**
 
@@ -182,7 +186,9 @@ abs_vr_pose = self.ee_states[side]['origin'] * tf_teleop
 这解释了操作上的直觉:**松开扳机再握 = 重新对齐,手不会跳**。调试时如果发现"松手再握位置漂了",
 问题在 `set_new_origin()` 的触发条件,而不是 MPC。
 
-关节增量(`action_{left,right}`,8 维 = Δj1..Δj7 + gripper)**只用于录制**,不驱动机器人。
+录制动作(`action_{left,right}`,10 维 = xyz + rotation_6d + gripper)是控制节点算出的绝对 EE
+目标位姿,只用于录制;驱动机器人的是发送到 `/reference/pose` 的同一位姿。
+最后一维 `gripper` 是二值命令;`observation_states_gripper_*` 则记录夹爪控制器的连续反馈位置。
 
 ### 4.3 ⚠ 手柄增量被当成 **TCP 系**增量用 —— 方向不一致的根源
 
@@ -240,8 +246,8 @@ ros2 run tf2_ros tf2_echo pelvis left_tcp_link          # 拿 R_o
 ros2 topic echo /tiangong2pro/left_ee_vr/pose           # pelvis 系的目标位姿
 ```
 
-**注意 `/tiangong2pro/*_ee_vr/pose` 只在滤波关闭(`ENABLE_VR_FILTER=0`)时才发**,
-滤波开着(默认)时那条命令收不到东西 —— 用 `flow` 里的 TF 帧更省事:
+**注意 `/tiangong2pro/*_ee_vr/pose` 只在滤波关闭(`OUTPUT_FILTERED_VR=0`)时才发**,
+滤波开着时那条命令收不到东西 —— 用 `flow` 里的 TF 帧更省事:
 `robot_control_tiangong2pro.py` 把 `abs_vr_pose` 广播成 `pelvis → left_vr_target` /
 `right_vr_target`(滤波后的位姿则挂成 `left_vr_target_filtered` /
 `right_vr_target_filtered`,由 20 ms 节流,滤波关闭时不再更新)。

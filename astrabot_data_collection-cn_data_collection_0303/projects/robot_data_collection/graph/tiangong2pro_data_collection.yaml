@@ -1,8 +1,8 @@
 # Tiangong 2 Pro (天工2.0 Pro) VR teleoperation data collection graph.
 #
 # Compared to astrabot_data_collection_xr1_thor_test.yaml:
-# - the only camera is the head camera, taken from the robot's ROS2 topic
-#   /camera/color/image_raw instead of a ZED grabbed over the camera SDK,
+# - the head camera comes from the robot's ROS2 topic /camera/color/image_raw,
+#   and the two wrist cameras are USB cameras exposed as /dev/{left,right}_camera,
 # - no chassis (the MPC model is a fixed-base DefaultManipulator, so there is no
 #   chassis_state / chassis_pose / action_chassis),
 # - the recorder writes a fresh dataset (no RESUME_PATH) and carries no lakeFS
@@ -59,6 +59,7 @@ nodes:
         IMAGE_WIDTH: 640
         IMAGE_HEIGHT: 480
         FPS: 30
+        FAIL_ON_CAMERA_READ_ERROR: 1
         VISUALIZE: 0
 
   - id: right_wrist_camera
@@ -74,6 +75,7 @@ nodes:
         IMAGE_WIDTH: 640
         IMAGE_HEIGHT: 480
         FPS: 30
+        FAIL_ON_CAMERA_READ_ERROR: 1
         VISUALIZE: 0
 
 
@@ -161,10 +163,12 @@ nodes:
         OUTPUT_RAW_VR: 1
         # 0 = raw VR target, 1 = SlidingWindowPoseFilter target.
         # This flag also selects the target used by the recorded action_left/right.
-        OUTPUT_FILTERED_VR: 0
+        OUTPUT_FILTERED_VR: 1
         # On the real robot, point these at the gripper command topics, e.g.
         GRIPPER_CMD_TOPIC_LEFT: /left_gripper_controller/commands
         GRIPPER_CMD_TOPIC_RIGHT: /right_gripper_controller/commands
+        GRIPPER_STATE_TOPIC_LEFT: /left_gripper_controller/states
+        GRIPPER_STATE_TOPIC_RIGHT: /right_gripper_controller/states
 
 # # ================Data recorder===============
   - id: data_buffer
@@ -183,7 +187,7 @@ nodes:
         observation_states_ee_pose_right: control_tiangong2pro/ee_pose_r
         observation_states_gripper_left: control_tiangong2pro/gripper_l
         observation_states_gripper_right: control_tiangong2pro/gripper_r
-        # Action from teleop.
+        # Absolute EE target from the teleop-to-robot controller.
         action_left: control_tiangong2pro/action_left
         action_right: control_tiangong2pro/action_right
         # replan_trigger: policy/replan_trigger # used in deployment.
@@ -197,6 +201,8 @@ nodes:
         MODE: data_collection
         ROBOT_TYPE: tiangong2pro
         DATA_RETRIVAL_LATENCY: "0.001"
+        # Stop instead of recording the last frame after a camera stream dies.
+        IMAGE_MAX_AGE: "0.5"
 
   - id: planning
     custom:
@@ -249,7 +255,7 @@ nodes:
         SKILL_CONFIG: ../config/tiangong2pro/tiangong2pro_test.yaml
         SKILL_LIBRARY_PATH: ../../robot_planning/skill/skill_library/tiangong2pro
         # No RESUME_PATH: each run starts a new dataset under graph/data/.
-        # RESUME_PATH: "/root/tiangong2.0pro_data_collection/astrabot_data_collection-cn_data_collection_0303/projects/robot_data_collection/graph/data/dataset_2026-10-08_13-55-37"
+        RESUME_PATH: "/root/tiangong2.0pro_data_collection/astrabot_data_collection-cn_data_collection_0303/projects/robot_data_collection/graph/data/dataset_2026-11-13_15-30-29_pose"
         VIDEO_ENCODE_METHOD: imageio
         IMAGE_WRITER_THREADS: 8
         SEND_INSTRUCTION: 1

@@ -11,11 +11,14 @@ Env vars:
 - IMAGE_WIDTH / IMAGE_HEIGHT: resize the frame when the publisher uses another
   size. The data buffer stores images with the shape declared in the robot
   config, so they must match. 0 (default) keeps the incoming size.
+- MAX_FRAME_AGE: stop publishing the cached frame after this many seconds.
+  Default: 0.5.
 - VISUALIZE:    show the frames in an OpenCV window (0/1). Default: 0
 """
 
 import os
 import threading
+import time
 
 import cv2
 import numpy as np
@@ -58,7 +61,9 @@ class Ros2ImageBridge(ROS2Node):
         self.topic = os.getenv("ROS2_TOPIC", "/camera/color/image_raw")
         self.width = int(os.getenv("IMAGE_WIDTH", 0))
         self.height = int(os.getenv("IMAGE_HEIGHT", 0))
+        self.max_frame_age_s = float(os.getenv("MAX_FRAME_AGE", "0.5"))
         self.frame = None
+        self.frame_received_at = None
         self.lock = threading.Lock()
         self.subscription = self.create_subscription(
             ROS2Image, self.topic, self.callback, 2
@@ -79,9 +84,15 @@ class Ros2ImageBridge(ROS2Node):
             return
         with self.lock:
             self.frame = frame
+            self.frame_received_at = time.monotonic()
 
     def get_frame(self):
         with self.lock:
+            if (
+                self.frame is None
+                or time.monotonic() - self.frame_received_at > self.max_frame_age_s
+            ):
+                return None
             return self.frame
 
 

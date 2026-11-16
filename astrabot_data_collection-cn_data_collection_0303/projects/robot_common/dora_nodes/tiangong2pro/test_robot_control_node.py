@@ -1,10 +1,12 @@
 import sys
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from robot_control_tiangong2pro import Tiangong2ProRobotController
 from robot_control_tiangong2pro_node import NodeConfig, Tiangong2ProRobotNode
 
 
@@ -70,6 +72,26 @@ class TestActionSource(unittest.TestCase):
                 )
                 np.testing.assert_array_equal(action[:9], expected_pose)
                 self.assertEqual(action[9], gripper)
+
+
+class TestGripperObservation(unittest.TestCase):
+    def test_observation_keeps_feedback_after_command(self):
+        robot = Tiangong2ProRobotController.__new__(Tiangong2ProRobotController)
+        robot.gripper_state = {
+            "left": {"cmd": 0.0, "state": 0.0},
+            "right": {"cmd": 0.0, "state": 0.0},
+        }
+        robot.gripper_control_state = {
+            "left": {"hold": False, "trigger": False},
+            "right": {"hold": False, "trigger": False},
+        }
+        robot.pub_dict = {"left_gripper": None}
+
+        robot._gripper_state_callback("left", SimpleNamespace(data=0.37))
+        robot.step_gripper(np.array([0.0] * 7 + [0.95]), "left")
+
+        self.assertAlmostEqual(robot.gripper_state["left"]["state"], 0.37)
+        self.assertEqual(robot.gripper_state["left"]["cmd"], 1.0)
 
 
 if __name__ == "__main__":

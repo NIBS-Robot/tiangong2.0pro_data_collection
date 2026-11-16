@@ -2,7 +2,7 @@
 Tiangong 2 Pro (天工2.0 Pro) robot configs.
 
 Arms-only, same observability surface as the Astrabot XR1 arm config except:
-- a single head camera (the robot's ROS2 /camera/color/image_raw topic),
+- a head camera from the robot's ROS2 /camera/color/image_raw topic plus two USB wrist cameras,
 - no chassis observations/actions (fixed-base MPC model, DefaultManipulator),
 - head has 3 joints (head_yaw / head_pitch / head_roll).
 """
@@ -28,13 +28,12 @@ from robot_common.robot_setups.robot_configs import RobotConfig
 @dataclass(frozen=True)
 class Tiangong2ProArmConfig(RobotConfig):
     """
-    Tiangong 2 Pro robot with arms only (head camera, no chassis).
+    Tiangong 2 Pro robot with arms only (head and two wrist cameras, no chassis).
     """
 
     # Observations comming out of this robot config.
     _obs_features: dict[str, PolicyFeatureMeta] = field(
         default_factory=lambda: {
-            # Head camera, from the robot's ROS2 topic (see head_camera in the graph).
             f"{OBS_IMAGE_PREFIX}_left_wrist": PolicyFeatureMeta(
                   dtype=FeatureType.VISUAL, shape=(480, 640, 3), fps=30
             ),

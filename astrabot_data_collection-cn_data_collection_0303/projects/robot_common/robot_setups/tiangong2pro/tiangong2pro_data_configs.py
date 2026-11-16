@@ -28,7 +28,7 @@ from robot_common.constants import (
 @dataclass
 class Tiangong2ProDataCfg(DataTransformConfig):
     """
-    Data transform config for Tiangong 2 Pro arms-only, state-only.
+    Data transform config for Tiangong 2 Pro arms-only observations.
     """
 
     # No sensor preprocessor: the control node emits rotation_6d directly.

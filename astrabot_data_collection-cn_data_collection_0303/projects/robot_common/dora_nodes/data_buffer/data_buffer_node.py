@@ -20,6 +20,7 @@ from copy import deepcopy
 
 # from enum import Enum
 from robot_common.robot_setups import RobotSetupConfig
+from robot_common.constants import OBS_IMAGE_PREFIX
 from robot_common.dora_nodes.data_buffer.shared_memory.data_ring_buffer import (
     MultiDataRingBuffer,
     DataBufferMode,
@@ -43,6 +44,19 @@ def purge_image_data(frame: dict) -> dict:
     return frame_copy
 
 
+def stale_image_keys(feature_keys, optional_keys, last_received, now, max_age):
+    if max_age <= 0:
+        return []
+    return sorted(
+        key
+        for key in feature_keys
+        if key.startswith(OBS_IMAGE_PREFIX)
+        and key not in optional_keys
+        and key in last_received
+        and now - last_received[key] > max_age
+    )
+
+
 def main():
     data_buffer_mode = DataBufferMode(os.getenv("MODE", "data_collection"))
     print(f"[data_buffer_node] Data buffer mode: {data_buffer_mode}")
@@ -50,6 +64,7 @@ def main():
     robot_type = str(os.getenv("ROBOT_TYPE"))
     sample_fps = float(os.getenv("SAMPLE_FPS", 0))  # Must be specified now.
     data_retrival_latency = float(os.getenv("DATA_RETRIVAL_LATENCY", "0.001"))
+    image_max_age = float(os.getenv("IMAGE_MAX_AGE", "0"))
 
     # Optional observations that are not required for the buffer to be full.
     # Comma-separated list of observation keys, e.g. "observation_images_chest"
@@ -105,6 +120,7 @@ def main():
     # 2. Publish the buffer
     # print(f"[obs_buffer_node] episode_start: {episode_start}")
     node = dora.Node()
+    last_image_received = {}
     print("[obs_buffer_node] Spinning...")
 
     for event in node:
@@ -121,6 +137,8 @@ def main():
                     raise ValueError(f"{e} Invalid value type: {event['value']}") from e
                 # print(f"[obs_buffer_node] Received value: {value}")
                 data_buffer.put(key=dora_id, value=value)
+                if dora_id.startswith(OBS_IMAGE_PREFIX):
+                    last_image_received[dora_id] = time.monotonic()
                 # print(f"action_buffer_keys: {buffer_features.keys()}")
                 # print(f"[obs_buffer_node] {dora_id} is value: {event['value'].to_numpy()}")
 
@@ -130,6 +148,17 @@ def main():
 
                 if not record_episode_start or not data_buffer.is_buffer_full:
                     continue
+                stale = stale_image_keys(
+                    buffer_features,
+                    optional_keys,
+                    last_image_received,
+                    time.monotonic(),
+                    image_max_age,
+                )
+                if stale:
+                    raise RuntimeError(
+                        f"[data_buffer_node] Required camera stream stale: {stale}"
+                    )
                 frame = data_buffer.get_last()  # Flattened data
                 this_frame_time_us = int(
                     time.time() * 1e6

@@ -206,7 +206,7 @@ class Tiangong2ProRobotNode:
                 if self.reset_count > 10:
                     print("[tiangong2pro_robot_node]: Resetting robot ...")
                     self.robot.reset()
-                    self.renew_ee_pose_flag = True
+                    # self.renew_ee_pose_flag = True
                 self.reset_count_flag = False
                 self.reset_count = 0
 
