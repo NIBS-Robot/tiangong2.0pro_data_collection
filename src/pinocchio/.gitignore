@@ -4,6 +4,7 @@ Xcode*
 *.pyc
 **/.ipynb_checkpoints
 coverage*
+!cmake/coverage.cmake
 .travis
 .vscode*
 *.orig

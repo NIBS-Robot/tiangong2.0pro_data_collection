@@ -1,0 +1,11 @@
+tiangong2pro_differential_ik:
+  ros__parameters:
+    rate: 200.0
+    state_timeout: 0.10
+    reference_timeout: 0.20
+    position_weight: 400.0
+    orientation_weight: 16.0
+    velocity_weight: 0.04
+    max_linear_speed: 0.40
+    max_angular_speed: 1.00
+    max_joint_speed: 2.50

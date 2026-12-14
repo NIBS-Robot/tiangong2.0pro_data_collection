@@ -1,6 +1,0 @@
-# Reset service 
-bool                      reset
-MpcTargetTrajectories     target_trajectories
-MpcTargetTrajectories[]   frame_target_trajectories
----
-bool                      done

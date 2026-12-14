@@ -8,7 +8,7 @@
        全部 30 个 revolute 关节均注册 position command + position/velocity
        state interface、initial_value 0.0:
        - 腿(12)/腰(body_yaw)/头(3) 不在 MPC 模型内, 靠初始零位保持站立;
-       - 双臂 14 关节由 forward position controller (MPC/MRT) 驱动。
+       - 双臂 14 关节由 forward position controller (DLS) 驱动。
        ================================================================ -->
 
   <xacro:macro name="tiangong2pro_gazebo_ros2_control" params="name">

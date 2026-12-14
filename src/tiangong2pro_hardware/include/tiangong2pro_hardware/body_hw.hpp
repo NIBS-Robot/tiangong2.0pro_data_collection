@@ -3,7 +3,7 @@
 // 天工2.0 Pro 上身真机 ros2_control 硬件接口
 //
 // 把天工官方 SDK (bodyctrl_msgs) 包成 hardware_interface::SystemInterface,
-// 使仿真链路上的 ForwardCommandController / joint_state_broadcaster / MPC/MRT
+// 使仿真链路上的 ForwardCommandController / joint_state_broadcaster / DLS
 // 全部原样复用到真机, 仿真->真机只换 <plugin> 一行。
 //
 //   /arm/cmd_pos  <--  本插件  <--  ForwardCommandController  <--  MRT (200 Hz)

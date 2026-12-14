@@ -331,7 +331,7 @@ hardware_interface::CallbackReturn Tiangong2ProBodyHW::on_activate(
     RCLCPP_WARN(
       get_logger(),
       "激活时尚未收到 '%s' 的数据: 还没有实测关节角。本层不做 arming, write() 会"
-      "立即按 command interface 上的初值下发 —— 请确认上游 (MPC/MRT) 已就绪并把"
+      "立即按 command interface 上的初值下发 —— 请确认上游 DLS 已就绪并把"
       "参考置为当前位姿, 否则首个周期机械臂会朝控制器初值跳。同时确认真机 SDK "
       "(body_control) 已在运行。",
       arm_status_topic_.c_str());

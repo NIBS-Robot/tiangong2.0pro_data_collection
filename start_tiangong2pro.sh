@@ -1,29 +1,29 @@
 #!/usr/bin/env bash
 # ============================================================================
-# start_tiangong2pro.sh — tiangong2pro 一键启动: Gazebo 仿真 + MPC/MRT + 数据集重放
+# start_tiangong2pro.sh — tiangong2pro 一键启动: Gazebo 仿真 + LQR + 数据集重放
 #
-# 启动顺序: 清理残留 → Gazebo(headless, 含 ros2_control 控制器) → MPC/MRT/仲裁
-#           → 等待 MPC policy 就绪 → replay_ee_pose.py 重放末端位姿
+# 启动顺序: 清理残留 → Gazebo(headless, 含 ros2_control 控制器) → LQR/仲裁
+#           → 等待 LQR 节点就绪 → replay_ee_pose.py 重放末端位姿
 #
 # 用法(容器内):
 #   bash /home/ws/start_tiangong2pro.sh                  # episode 0, 重放完栈保持运行
 #   bash /home/ws/start_tiangong2pro.sh --episode 1 --speed 0.5
-#   bash /home/ws/start_tiangong2pro.sh --no-replay      # 只起仿真+MPC
+#   bash /home/ws/start_tiangong2pro.sh --no-replay      # 只起仿真+LQR
 #   bash /home/ws/start_tiangong2pro.sh stop             # 只清理整个栈
 #
 # 从 host 启动:
-#   docker exec -it ros2-ocs2-dev bash /home/ws/start_tiangong2pro.sh --episode 0
+#   docker exec -it tiangong2pro_jazzy bash /home/ws/start_tiangong2pro.sh --episode 0
 #
 # 选项:
 #   --episode N          重放 episode 编号 (默认 0)
 #   --speed X            重放速度倍率 (默认 1.0)
 #   --dataset DIR        数据集目录 (默认 dataset_2026-08-11_10-35-25_pose)
 #   --loop               循环重放, Ctrl-C 停止(栈保持运行)
-#   --no-replay          不重放, 只启动仿真+MPC
+#   --no-replay          不重放, 只启动仿真+LQR
 #   --no-clean           启动前不清理残留进程(不推荐)
 #   --shutdown-on-exit   重放结束后关闭整个栈 (默认保持运行, 便于继续调试)
 #   --gui                非 headless 模式 (容器内无 GL 会报 failed to create drawable)
-#   --mpc-timeout S      等待 MPC policy 超时秒数 (默认 240, 首次 CppAd 编译较慢)
+#   --control-timeout S  等待 LQR 节点超时秒数 (默认 60)
 # ============================================================================
 
 set -o pipefail
@@ -37,16 +37,16 @@ NO_REPLAY=false
 NO_CLEAN=false
 SHUTDOWN_ON_EXIT=false
 HEADLESS=true
-MPC_TIMEOUT=240
+CONTROL_TIMEOUT=60
 
 DEFAULT_DATASET=/home/ws/src/dataset/dataset_2026-08-11_10-35-25_pose
 REPLAY_PY=/home/ws/src/replay_ee_pose.py
 VENV_PY=/home/ws/venv_replay/bin/python
-POLICY_TOPIC=/mobile_manipulator_mpc_policy
 FW_CONTROLLER=tiangong2pro_arm_forward_position_controller
+LQR_NODE=/tiangong2pro_differential_ik
 
 GZ_PID=""
-MPC_PID=""
+CONTROL_PID=""
 REPLAY_PID=""
 
 info()  { echo -e "\033[32m[start_ti]\033[0m $*"; }
@@ -71,7 +71,8 @@ parse_flags() {
       --episode) EPISODE=$2; shift 2 ;;
       --speed)   SPEED=$2; shift 2 ;;
       --dataset) DATASET=$2; shift 2 ;;
-      --mpc-timeout) MPC_TIMEOUT=$2; shift 2 ;;
+      --control-timeout) CONTROL_TIMEOUT=$2; shift 2 ;;
+      --mpc-timeout) CONTROL_TIMEOUT=$2; shift 2 ;;
       --loop) LOOP=true; shift ;;
       --no-replay) NO_REPLAY=true; shift ;;
       --no-clean) NO_CLEAN=true; shift ;;
@@ -91,6 +92,7 @@ KILL_PATTERNS=(
   'robot\.launch\.py'
   'tiangong2pro_mpc_node'
   'tiangong2pro_mrt_node'
+  'tiangong2pro_differential_ik_node'
   'astrabot_arbitration_node'
   'controller_manager/spawner'
   'robot_state_publisher'
@@ -103,7 +105,7 @@ KILL_PATTERNS=(
 )
 
 leftover_check() {
-  pgrep -af 'gz sim|gz-sim-server|gz-sim-gui|tiangong2pro_mpc_node|tiangong2pro_mrt_node|astrabot_arbitration_node|replay_ee_pose\.py' 2>/dev/null
+  pgrep -af 'gz sim|gz-sim-server|gz-sim-gui|tiangong2pro_mpc_node|tiangong2pro_mrt_node|tiangong2pro_differential_ik_node|astrabot_arbitration_node|replay_ee_pose\.py' 2>/dev/null
 }
 
 kill_matching() { # $1=signal $2=pattern — 按模式杀进程, 跳过脚本自身与调用链
@@ -138,7 +140,7 @@ cleanup() {
   if [ -n "$left" ]; then
     err "清理失败, 仍存活:
 $left
-建议直接重启容器: docker restart ros2-ocs2-dev"
+建议直接重启容器: docker restart tiangong2pro_jazzy"
     return 1
   fi
   info "残留已清理干净"
@@ -151,10 +153,12 @@ fi
 
 # ---------------- 环境检查 ----------------
 info "检查环境..."
-[ -f /opt/ros/jazzy/setup.bash ] || { err "找不到 /opt/ros/jazzy/setup.bash — 请在 ros2-ocs2-dev 容器内运行"; exit 1; }
+[ -f /opt/ros/jazzy/setup.bash ] || { err "找不到 /opt/ros/jazzy/setup.bash — 请在 tiangong2pro_jazzy 容器内运行"; exit 1; }
 [ -f /home/ws/install/setup.bash ] || { err "工作区 /home/ws/install 不存在 — 请先运行 build.sh 构建"; exit 1; }
-[ -x "$VENV_PY" ] || { err "找不到 $VENV_PY"; exit 1; }
-[ -f "$REPLAY_PY" ] || { err "找不到 $REPLAY_PY"; exit 1; }
+if [ "$NO_REPLAY" = false ]; then
+  [ -x "$VENV_PY" ] || { err "找不到 $VENV_PY"; exit 1; }
+  [ -f "$REPLAY_PY" ] || { err "找不到 $REPLAY_PY"; exit 1; }
+fi
 
 if [ -z "$DATASET" ]; then DATASET=$DEFAULT_DATASET; fi
 if [ "$NO_REPLAY" = false ] && [ ! -d "$DATASET" ]; then
@@ -168,8 +172,18 @@ fi
 source /opt/ros/jazzy/setup.bash
 source /home/ws/install/setup.bash
 
-if ! ros2 pkg prefix tiangong2pro_controller_bringup >/dev/null 2>&1; then
-  err "tiangong2pro_controller_bringup 不可用, 请检查工作区 source"
+if ! ros2 pkg prefix gz_ros2_control >/dev/null 2>&1; then
+  err "缺少 Gazebo ros2_control 插件：ros-jazzy-gz-ros2-control"
+  exit 1
+fi
+if [ "$HEADLESS" = false ] && ! xdpyinfo >/dev/null 2>&1; then
+  err "DISPLAY=${DISPLAY:-<empty>} 无法连接 X Server"
+  err "请从 ./start_docker.sh gui-web 进入 noVNC 会话，或去掉 --gui 使用 headless"
+  exit 1
+fi
+
+if ! ros2 pkg prefix tiangong2pro_differential_ik >/dev/null 2>&1; then
+  err "tiangong2pro_differential_ik 不可用, 请检查工作区 source"
   exit 1
 fi
 
@@ -210,8 +224,8 @@ controllers_ready() {
     | grep -oE "name='[^']+', state='active'" | grep -q "joint_state_broadcaster"
 }
 
-policy_ready() {
-  timeout 10 ros2 topic echo --once "$POLICY_TOPIC" >/dev/null 2>&1
+control_ready() {
+  timeout 10 ros2 node list 2>/dev/null | grep -qx "$LQR_NODE"
 }
 
 # ================= 主流程 =================
@@ -225,10 +239,22 @@ setsid ros2 launch tiangong2pro_urdf gz_sim.launch.py headless:=$HEADLESS \
   >"$LOG_DIR/gazebo.log" 2>&1 &
 GZ_PID=$!
 
-sleep 5
+sleep 2
 if ! kill -0 "$GZ_PID" 2>/dev/null; then
   err "Gazebo launch 启动即退出, 日志:"
   tail -30 "$LOG_DIR/gazebo.log"
+  exit 1
+fi
+
+info "启动 LQR + 仲裁..."
+setsid ros2 launch tiangong2pro_differential_ik tiangong2pro_differential_ik.launch.py \
+  publish_enabled:=true \
+  >"$LOG_DIR/differential_ik.log" 2>&1 &
+CONTROL_PID=$!
+sleep 2
+if ! kill -0 "$CONTROL_PID" 2>/dev/null; then
+  err "LQR launch 启动即退出, 日志:"
+  tail -40 "$LOG_DIR/differential_ik.log"
   exit 1
 fi
 
@@ -239,21 +265,8 @@ if ! wait_until "控制器已激活" 90 controllers_ready; then
 fi
 sleep 2
 
-# ---- 阶段 2: MPC/MRT/仲裁 ----
-info "启动 MPC/MRT 栈 (首次运行 CppAd 编译较慢, 最多等 ${MPC_TIMEOUT}s)..."
-setsid ros2 launch tiangong2pro_controller_bringup tiangong2pro_arm.launch.py \
-  >"$LOG_DIR/mpc_mrt.log" 2>&1 &
-MPC_PID=$!
-
-sleep 5
-if ! kill -0 "$MPC_PID" 2>/dev/null; then
-  err "MPC/MRT launch 启动即退出, 日志:"
-  tail -40 "$LOG_DIR/mpc_mrt.log"
-  exit 1
-fi
-
-if ! wait_until "MPC policy ($POLICY_TOPIC) 就绪" "$MPC_TIMEOUT" policy_ready; then
-  err "--- mpc_mrt.log 末尾 ---"; tail -40 "$LOG_DIR/mpc_mrt.log"
+if ! wait_until "LQR 节点 ($LQR_NODE) 就绪" "$CONTROL_TIMEOUT" control_ready; then
+  err "--- differential_ik.log 末尾 ---"; tail -40 "$LOG_DIR/differential_ik.log"
   err "栈保持运行以便排查; 重放未开始"
   exit 1
 fi
@@ -261,7 +274,7 @@ sleep 2
 
 # ---- 阶段 3: 数据重放 ----
 if [ "$NO_REPLAY" = true ]; then
-  info "仿真+MPC 已就绪并保持运行 (Gazebo PID $GZ_PID, MPC PID $MPC_PID)"
+  info "仿真+LQR 已就绪并保持运行 (Gazebo PID $GZ_PID, LQR PID $CONTROL_PID)"
   info "手动重放: $VENV_PY $REPLAY_PY --episode N --dataset <数据集目录>"
   info "停止栈:   bash $0 stop"
   exit 0
@@ -269,7 +282,7 @@ fi
 
 info "开始重放: episode=$EPISODE speed=$SPEED loop=$LOOP"
 info "  数据集: $DATASET"
-info "  观察链路: ros2 topic echo /reference/cmd | ros2 topic hz $POLICY_TOPIC"
+info "  观察链路: ros2 topic echo /reference/cmd | ros2 topic hz ${FW_CONTROLLER}/commands"
 
 # 估算重放时长: 回零 2s + 帧数/15Hz/speed + 30s 缓冲 (replay 脚本播完不退出, 需超时收尾)
 REPLAY_WAIT=$("$VENV_PY" - "$DATASET" "$EPISODE" "$SPEED" <<'PYEOF' 2>/dev/null || echo 600
@@ -320,8 +333,8 @@ if [ "$SHUTDOWN_ON_EXIT" = true ]; then
   info "关闭整个栈..."
   cleanup
 else
-  info "仿真+MPC 栈保持运行 (Gazebo PID $GZ_PID, MPC PID $MPC_PID)"
-  info "  日志: tail -f $LOG_DIR/{gazebo,mpc_mrt}.log"
+  info "仿真+LQR 栈保持运行 (Gazebo PID $GZ_PID, LQR PID $CONTROL_PID)"
+  info "  日志: tail -f $LOG_DIR/{gazebo,differential_ik}.log"
   info "  停止: bash $0 stop"
 fi
 exit 0

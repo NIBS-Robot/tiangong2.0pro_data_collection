@@ -25,7 +25,7 @@ endif()
 
 
 install(
-  DIRECTORY launch urdf meshes config ros2_control worlds
+  DIRECTORY launch scripts urdf meshes config ros2_control worlds
   DESTINATION share/${PROJECT_NAME}
 )
 

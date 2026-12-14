@@ -1,0 +1,6 @@
+tiangong2pro_differential_ik:
+  ros__parameters:
+    velocity_weight: 0.02
+    max_linear_speed: 0.80
+    max_angular_speed: 2.00
+    max_joint_speed: 4.50

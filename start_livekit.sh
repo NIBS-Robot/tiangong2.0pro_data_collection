@@ -10,4 +10,5 @@ cd astrabot_data_collection-cn_data_collection_0303
 #
 # 改这个端口的话，graph 里 robot_daemon 的 LIVEKIT_SERVER_PORT 要一起改，
 # 头显端填的服务器地址也要跟着改。
+# source ./.venv/bin/activate
 livekit-server --dev --bind 0.0.0.0 --port 7882

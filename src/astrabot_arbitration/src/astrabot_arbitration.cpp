@@ -12,15 +12,7 @@ AstrabotArbitration::AstrabotArbitration(const rclcpp::Node::SharedPtr& node)
     loadCmdConfig();
 
     ctrl_cmd_sub_ = node_->create_subscription<std_msgs::msg::String>(
-    // ctrl_cmd_sub_ = node_->create_subscription<astrabot_arbitration::msg::RobotCtrlCmd>(
         "/reference/pose", 10, std::bind(&AstrabotArbitration::referenceCmdCallback, this, std::placeholders::_1));
-    trajectory_service_ = node_->create_service<astrabot_controller_interface::srv::TrajectoryCommand>(
-        "trajectory_command",
-        std::bind(&AstrabotArbitration::handleTrajectoryCommand, this,
-                    std::placeholders::_1, std::placeholders::_2));
-    trajectory_client_ = node_->create_client<astrabot_controller_interface::srv::TrajectoryCommand>("trajectory_command_mpc");
-
-
     reference_pub_ = node_->create_publisher<std_msgs::msg::String>("/reference/cmd", 1);
     ref_publisher_ = std::make_unique<RefPublisher>(reference_pub_);
     ctrlmode_pub_ = node_->create_publisher<std_msgs::msg::String>("/astrabot/ctrlmode", 1);
@@ -127,39 +119,6 @@ void AstrabotArbitration::referenceCmdCallback(const std_msgs::msg::String::Shar
     }
 }
 
-void AstrabotArbitration::handleTrajectoryCommand(
-    const std::shared_ptr<astrabot_controller_interface::srv::TrajectoryCommand::Request> request,
-    std::shared_ptr<astrabot_controller_interface::srv::TrajectoryCommand::Response> response) {
-  if (request->ctrl_chain.size() != request->ctrl_pose.size()) {
-    RCLCPP_ERROR(node_->get_logger(), "ctrl_chain and ctrl_pose size not match");
-    return;
- }
-   
-    auto msg = std::make_shared<astrabot_arbitration::msg::RobotCtrlCmd>();
-    msg->header = request->header;
-    msg->ctrl_name = request->ctrl_name;
-    msg->ctrl_priority = request->ctrl_priority;
-    msg->ctrl_chain = request->ctrl_chain;
-
-    switch (arbitration_->apply(*msg)) {
-    case -1:
-        break;
-    case WBMPC_FAULT:
-        break;
-    case WBMPC_LOCK:
-        break;
-    case WBMPC_ESTOP:
-        break;
-    case WBMPC_UNLOCK:
-        break;
-    default:
-        pubReferencePose(request);
-        break;
-    }
-    response->success = true;  
-   std::cout << "response sucess" << std::endl;
-}
-
 void AstrabotArbitration::referenceCmdCallback1(const astrabot_arbitration::msg::RobotCtrlCmd::SharedPtr msg) {
     if (msg->ctrl_chain.size() != msg->ctrl_pose.size()) {
         RCLCPP_ERROR(node_->get_logger(), "ctrl_chain and ctrl_pose size not match");
@@ -241,25 +200,6 @@ void AstrabotArbitration::pubReferencePose(std::vector<std::string> cur_ctrl_cha
         ref_publisher_->msg_ = msg;
         ref_publisher_->unlockAndPublish();
     }
-}
-
-void AstrabotArbitration::pubReferencePose(
-    const std::shared_ptr<astrabot_controller_interface::srv::TrajectoryCommand::Request> request) {
-    
-    while (!trajectory_client_->wait_for_service(std::chrono::seconds(1))) {
-        RCLCPP_WARN(node_->get_logger(), "Service unavailable, retry ");
-    }
-
-    trajectory_client_->async_send_request(
-        request,
-        [this](rclcpp::Client<astrabot_controller_interface::srv::TrajectoryCommand>::SharedFuture
-                    future) {
-            if (future.get()->success == 1) {
-            RCLCPP_INFO(node_->get_logger(), " positions sent successfully");
-            } else {
-            RCLCPP_ERROR(node_->get_logger(), "Failed to send  positions");
-            }
-        });
 }
 
 void AstrabotArbitration::pubCtrlMode(std::vector<std::string> cur_ctrl_chain,

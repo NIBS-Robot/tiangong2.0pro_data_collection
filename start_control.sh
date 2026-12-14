@@ -9,4 +9,4 @@ fi
 
 source /opt/ros/jazzy/setup.bash
 source ./install/setup.bash
-exec ros2 launch tiangong2pro_controller_bringup real_robot.launch.py
+exec ros2 launch tiangong2pro_urdf real_robot.launch.py

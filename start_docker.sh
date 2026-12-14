@@ -1,35 +1,23 @@
-# 允许本地图形访问
-xhost +local:root
+#!/usr/bin/env bash
+set -euo pipefail
 
-# 启动容器
-# docker run -it --name ros2_jazzy \
-#   --network=host \
-#   -e DISPLAY=$DISPLAY \
-#   -v /tmp/.X11-unix:/tmp/.X11-unix:rw \
-#   -v /home/ubuntu/tiangong2.0pro_data_collection:/root/tiangong2.0pro_data_collection \
-#   --shm-size=2g \
-#   osrf/ros:jazzy-desktop \
-#   /bin/bash -c "echo 'source /opt/ros/jazzy/setup.bash' >> ~/.bashrc && exec bash"
+repo_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$repo_dir"
 
-# docker run -it --name ros2_jazzy_cam \
-#   --network=host \
-#   -e DISPLAY=$DISPLAY \
-#   -v /tmp/.X11-unix:/tmp/.X11-unix:rw \
-#   -v /home/ubuntu/tiangong2.0pro_data_collection:/root/tiangong2.0pro_data_collection \
-#   --shm-size=2g \
-#   --device /dev/video0:/dev/right_camera \
-#   --device /dev/video2:/dev/left_camera \
-#   ros2_jazzy:cams-20260927 \
-#   /bin/bash -c "echo 'source /opt/ros/jazzy/setup.bash' >> ~/.bashrc && exec bash"
+if ! command -v docker >/dev/null 2>&1; then
+  echo "docker 未安装" >&2
+  exit 1
+fi
 
-docker run -it --name ros2_jazzy_privileged \
-  --network=host \
-  -e DISPLAY=$DISPLAY \
-  -v /tmp/.X11-unix:/tmp/.X11-unix:rw \
-  -v /home/ubuntu/tiangong2.0pro_data_collection:/root/tiangong2.0pro_data_collection \
-  --ipc=host \
-  --device /dev/video0:/dev/right_camera \
-  --device /dev/video2:/dev/left_camera \
-  --privileged \
-  ros2_jazzy:cams-20260927 \
-  /bin/bash -c "echo 'source /opt/ros/jazzy/setup.bash' >> ~/.bashrc && exec bash"
+if [ "${1:-}" = "stop" ]; then
+  docker compose down
+  exit 0
+fi
+
+if [ -n "${DISPLAY:-}" ] && command -v xhost >/dev/null 2>&1; then
+  xhost +SI:localuser:root >/dev/null 2>&1 || true
+fi
+
+docker compose up -d --build
+exec docker compose exec ros2 bash -lc \
+  'source /opt/ros/jazzy/setup.bash; if [ -f /home/ws/install/setup.bash ]; then source /home/ws/install/setup.bash; fi; exec bash'

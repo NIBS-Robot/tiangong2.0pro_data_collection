@@ -29,54 +29,54 @@
 
 nodes:
  # # ================Sensor publishers===============
-  - id: head_camera
-    custom:
-      source: ../../robot_common/dora_nodes/sensors/ros2_image_node.py
-      inputs:
-        tick: dora/timer/millis/66 # This determines the frequency of the sensor data sent! ~15hz
-        stop: teleop/Fun_Button_Y
-      outputs:
-        - image
-      envs:
-        # Published by the robot's ROS2 stack, so no camera SDK / serial number here.
-        ROS2_TOPIC: /camera/color/image_raw
-        # Must match the observation_images_head shape / fps in the robot config.
-        # The record rate is still set by the data buffer tick / recorder FPS below.
-        IMAGE_WIDTH: 640
-        IMAGE_HEIGHT: 480
-        VISUALIZE: 0
+  # - id: head_camera
+  #   custom:
+  #     source: ../../robot_common/dora_nodes/sensors/ros2_image_node.py
+  #     inputs:
+  #       tick: dora/timer/millis/66 # This determines the frequency of the sensor data sent! ~15hz
+  #       stop: teleop/Fun_Button_Y
+  #     outputs:
+  #       - image
+  #     envs:
+  #       # Published by the robot's ROS2 stack, so no camera SDK / serial number here.
+  #       ROS2_TOPIC: /camera/color/image_raw
+  #       # Must match the observation_images_head shape / fps in the robot config.
+  #       # The record rate is still set by the data buffer tick / recorder FPS below.
+  #       IMAGE_WIDTH: 640
+  #       IMAGE_HEIGHT: 480
+  #       VISUALIZE: 0
 
-  - id: left_wrist_camera
-    custom:
-      source: ../../robot_common/dora_nodes/sensors/webcam_node.py
-      inputs:
-        tick: dora/timer/millis/66
-        stop: teleop/Fun_Button_Y
-      outputs:
-        - image
-      envs:
-        CAMERA_ID: /dev/left_camera
-        IMAGE_WIDTH: 640
-        IMAGE_HEIGHT: 480
-        FPS: 30
-        FAIL_ON_CAMERA_READ_ERROR: 1
-        VISUALIZE: 0
+  # - id: left_wrist_camera
+  #   custom:
+  #     source: ../../robot_common/dora_nodes/sensors/webcam_node.py
+  #     inputs:
+  #       tick: dora/timer/millis/66
+  #       stop: teleop/Fun_Button_Y
+  #     outputs:
+  #       - image
+  #     envs:
+  #       CAMERA_ID: /dev/left_camera
+  #       IMAGE_WIDTH: 640
+  #       IMAGE_HEIGHT: 480
+  #       FPS: 30
+  #       FAIL_ON_CAMERA_READ_ERROR: 1
+  #       VISUALIZE: 0
 
-  - id: right_wrist_camera
-    custom:
-      source: ../../robot_common/dora_nodes/sensors/webcam_node.py
-      inputs:
-        tick: dora/timer/millis/66 # This determines the frequency of the sensor data sent! ~15hz
-        stop: teleop/Fun_Button_Y
-      outputs:
-        - image
-      envs:
-        CAMERA_ID: /dev/right_camera
-        IMAGE_WIDTH: 640
-        IMAGE_HEIGHT: 480
-        FPS: 30
-        FAIL_ON_CAMERA_READ_ERROR: 1
-        VISUALIZE: 0
+  # - id: right_wrist_camera
+  #   custom:
+  #     source: ../../robot_common/dora_nodes/sensors/webcam_node.py
+  #     inputs:
+  #       tick: dora/timer/millis/66 # This determines the frequency of the sensor data sent! ~15hz
+  #       stop: teleop/Fun_Button_Y
+  #     outputs:
+  #       - image
+  #     envs:
+  #       CAMERA_ID: /dev/right_camera
+  #       IMAGE_WIDTH: 640
+  #       IMAGE_HEIGHT: 480
+  #       FPS: 30
+  #       FAIL_ON_CAMERA_READ_ERROR: 1
+  #       VISUALIZE: 0
 
 
   - id: robot_daemon
@@ -85,9 +85,9 @@ nodes:
       source: ../../../robot_daemon
       inputs:
         stop: teleop/Fun_Button_Y
-        image/video_images_left_eye: head_camera/image
-        image/video_images_left_wrist: left_wrist_camera/image
-        image/video_images_right_wrist: right_wrist_camera/image
+        # image/video_images_left_eye: head_camera/image
+        # image/video_images_left_wrist: left_wrist_camera/image
+        # image/video_images_right_wrist: right_wrist_camera/image
         data/boardcast: recorder/data_collection_instruction
       outputs:
         - data/teleop_ASTRABOT
@@ -97,7 +97,7 @@ nodes:
         FPS: 15
         TOKIO_WORKER_THREADS: 5
         # 本机局域网地址（LiveKit 就跑在这台机器上）。这是 DHCP 下发的地址，换网络后要跟着改。
-        LIVEKIT_SERVER_IP: 192.168.1.103
+        LIVEKIT_SERVER_IP: 192.168.1.106
         # 信令端口，与 start_livekit.sh 的 --port 保持一致（默认 7880 已被改为 7882）。
         LIVEKIT_SERVER_PORT: 7882
         # robot_daemon 自己的 token 服务端口，不是 LiveKit 的端口，不要跟着改。
@@ -176,9 +176,9 @@ nodes:
       source: ../../robot_common/dora_nodes/data_buffer/data_buffer_node.py
       inputs:
         tick: dora/timer/millis/67 # Determines the frequency of the sensor data sent when recording - do not add this in deployment.
-        observation_images_head: head_camera/image
-        observation_images_left_wrist: left_wrist_camera/image
-        observation_images_right_wrist: right_wrist_camera/image
+        # observation_images_head: head_camera/image
+        # observation_images_left_wrist: left_wrist_camera/image
+        # observation_images_right_wrist: right_wrist_camera/image
         #  These states are got during action execution.
         observation_states_joint_angle_left: control_tiangong2pro/joint_angle_l
         observation_states_joint_angle_right: control_tiangong2pro/joint_angle_r

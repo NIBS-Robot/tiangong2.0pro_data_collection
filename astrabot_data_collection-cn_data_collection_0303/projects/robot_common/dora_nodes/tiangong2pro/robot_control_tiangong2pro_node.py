@@ -114,13 +114,27 @@ class Tiangong2ProRobotNode:
 
             if is_action_valid:
                 if self.config.teleop_mode:
-                    # Compute target EE pose for robot control (used by step_teleop).
+                    first_frame = not self.arm_step_flags[side]
+                    if first_frame:
+                        # Anchor to measured TCPs even if no idle frame arrived before grip.
+                        self.robot.get_state()
+                        for arm, active in self.arm_step_flags.items():
+                            if not active:
+                                self.robot.set_new_origin(arm)
+                        self.robot.sw_pose_filters[side].reset_state()
                     abs_vr_data = self.robot.abs_quat_to_rot6d(
                         action, side,
                         return_raw=self.config.output_raw_vr,
                         return_filtered=self.config.output_filter_vr,
                     )
 
+                    if first_frame:
+                        state = self.robot.ee_states[side]
+                        print(
+                            f"[grip] {side} tcp={state['origin'].translation} "
+                            f"delta={action[:3]} target={state['vr_ee_pose'].translation}",
+                            flush=True,
+                        )
                     self.reset_count = 0
                 self.arm_step_flags[side] = True
             else:

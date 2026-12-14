@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # ============================================================================
-# start_tiangong2pro_real.sh — tiangong2pro 真机一键启动: 硬件接口 + 控制器 + MPC/MRT
+# start_tiangong2pro_real.sh — tiangong2pro 真机一键启动: 硬件接口 + 控制器 + LQR
 #
 # 与 start_tiangong2pro.sh (仿真) 的关系:
 #   仿真版把 Gazebo 起起来 (gz_ros2_control 插件顺带拉起 controller_manager),
 #   真机版改成直接起 controller_manager/ros2_control_node + 真机硬件接口插件。
-#   其余阶段 (等控制器就绪 → 等 MPC policy → 可选重放) 完全一致。
+#   其余阶段 (等控制器就绪 → 等 LQR 节点 → 可选重放) 完全一致。
 #
 # ★ 前置条件: 真机 SDK 必须先跑起来 (运控 x86 192.168.41.1 上的 body_control)。
 #   硬件接口在拿不到 /arm/status 时**一条指令都不发** (不是发 0, 是不发) ——
@@ -15,16 +15,16 @@
 #
 # 用法:
 #   ./start_tiangong2pro_real.sh --staged     # 【首次上机先跑这个】只起硬件+控制器
-#   ./start_tiangong2pro_real.sh              # 全链路: 硬件+控制器+MPC/MRT
+#   ./start_tiangong2pro_real.sh              # 全链路: 硬件+控制器+LQR
 #   ./start_tiangong2pro_real.sh --rviz       # 全链路 + RViz 看模型
 #   ./start_tiangong2pro_real.sh stop         # 只清理整个栈
 #
 # 选项:
-#   --staged             只起硬件接口+控制器, 不起 MPC。用来核对电机 ID / 关节符号
-#   --no-mpc             同 --staged (别名, 与仿真脚本语义一致)
+#   --staged             只起硬件接口+控制器, 不起 LQR。用来核对电机 ID / 关节符号
+#   --no-mpc             同 --staged (兼容旧参数名)
 #   --rviz               全链路并启动 RViz
 #   --no-clean           启动前不清理残留进程(不推荐)
-#   --mpc-timeout S      等待 MPC policy 超时秒数 (默认 240, 首次 CppAd 编译较慢)
+#   --control-timeout S  等待 LQR 节点超时秒数 (默认 60)
 #   --replay-episode N   全链路就绪后重放数据集 episode N (可选)
 #   --replay-dataset DIR 重放数据集目录
 # ============================================================================
@@ -35,18 +35,18 @@ set -o pipefail
 STAGED=false
 RVIZ=false
 NO_CLEAN=false
-MPC_TIMEOUT=240
+CONTROL_TIMEOUT=60
 REPLAY_EPISODE=""
 REPLAY_DATASET=""
 
 VENV_PY=/home/ws/venv_replay/bin/python
 REPLAY_PY=/home/ws/src/replay_ee_pose.py
-POLICY_TOPIC=/mobile_manipulator_mpc_policy
 FW_CONTROLLER=tiangong2pro_arm_forward_position_controller
 CTRL_TOPIC="/${FW_CONTROLLER}/commands"
+LQR_NODE=/tiangong2pro_differential_ik
 
 HW_PID=""
-MPC_PID=""
+CONTROL_PID=""
 REPLAY_PID=""
 
 info()  { echo -e "\033[32m[start_real]\033[0m $*"; }
@@ -70,7 +70,8 @@ parse_flags() {
       --staged|--no-mpc)      STAGED=true; shift ;;
       --rviz)                 RVIZ=true; shift ;;
       --no-clean)             NO_CLEAN=true; shift ;;
-      --mpc-timeout)          MPC_TIMEOUT=$2; shift 2 ;;
+      --control-timeout)      CONTROL_TIMEOUT=$2; shift 2 ;;
+      --mpc-timeout)          CONTROL_TIMEOUT=$2; shift 2 ;;
       --replay-episode)       REPLAY_EPISODE=$2; shift 2 ;;
       --replay-dataset)       REPLAY_DATASET=$2; shift 2 ;;
       *) err "未知参数: $1"; usage; exit 1 ;;
@@ -88,6 +89,7 @@ KILL_PATTERNS=(
   'robot\.launch\.py'
   'tiangong2pro_mpc_node'
   'tiangong2pro_mrt_node'
+  'tiangong2pro_differential_ik_node'
   'astrabot_arbitration_node'
   'controller_manager/spawner'
   'robot_state_publisher'
@@ -97,7 +99,7 @@ KILL_PATTERNS=(
 )
 
 leftover_check() {
-  pgrep -af 'ros2_control_node|tiangong2pro_mpc_node|tiangong2pro_mrt_node|astrabot_arbitration_node|replay_ee_pose\.py' 2>/dev/null
+  pgrep -af 'ros2_control_node|tiangong2pro_mpc_node|tiangong2pro_mrt_node|tiangong2pro_differential_ik_node|astrabot_arbitration_node|replay_ee_pose\.py' 2>/dev/null
 }
 
 kill_matching() { # $1=signal $2=pattern — 按模式杀进程, 跳过脚本自身与调用链
@@ -138,8 +140,12 @@ fi
 source /opt/ros/jazzy/setup.bash
 source /home/ws/install/setup.bash
 
-if ! ros2 pkg prefix tiangong2pro_controller_bringup >/dev/null 2>&1; then
-  err "tiangong2pro_controller_bringup 不可用, 请检查工作区 source"
+if ! ros2 pkg prefix tiangong2pro_differential_ik >/dev/null 2>&1; then
+  err "tiangong2pro_differential_ik 不可用, 请检查工作区 source"
+  exit 1
+fi
+if ! ros2 pkg prefix tiangong2pro_urdf >/dev/null 2>&1; then
+  err "tiangong2pro_urdf 不可用 —— 先跑 ./build.sh"
   exit 1
 fi
 if ! ros2 pkg prefix tiangong2pro_hardware >/dev/null 2>&1; then
@@ -182,8 +188,8 @@ controllers_ready() {
     | grep -oE "name='[^']+', state='active'" | grep -q "joint_state_broadcaster"
 }
 
-policy_ready() {
-  timeout 10 ros2 topic echo --once "$POLICY_TOPIC" >/dev/null 2>&1
+control_ready() {
+  timeout 10 ros2 node list 2>/dev/null | grep -qx "$LQR_NODE"
 }
 
 status_alive() {
@@ -213,21 +219,35 @@ info "真机 SDK 在线"
 
 # ---- 阶段 1: 硬件接口 + 控制器 ----
 if [ "$STAGED" = true ]; then
-  info "启动真机硬件接口 + 控制器 (--staged: 不起 MPC)..."
+  info "启动真机硬件接口 + 控制器 (--staged: 不起 LQR)..."
 else
   info "启动真机硬件接口 + 控制器..."
 fi
-setsid ros2 launch tiangong2pro_controller_bringup real_robot.launch.py \
+setsid ros2 launch tiangong2pro_urdf real_robot.launch.py \
   >"$LOG_DIR/hardware.log" 2>&1 &
 HW_PID=$!
 
-sleep 5
+sleep 2
 if ! kill -0 "$HW_PID" 2>/dev/null; then
   err "硬件接口 launch 启动即退出, 日志:"
   tail -40 "$LOG_DIR/hardware.log"
   err ""
   err "若是 '激活后已超过 ... 收不到 /arm/status' —— 先起真机 SDK 再重试。"
   exit 1
+fi
+
+if [ "$STAGED" = false ]; then
+  info "启动 LQR + 仲裁..."
+  setsid ros2 launch tiangong2pro_differential_ik tiangong2pro_differential_ik.launch.py \
+    publish_enabled:=true \
+    >"$LOG_DIR/differential_ik.log" 2>&1 &
+  CONTROL_PID=$!
+  sleep 2
+  if ! kill -0 "$CONTROL_PID" 2>/dev/null; then
+    err "LQR launch 启动即退出, 日志:"
+    tail -40 "$LOG_DIR/differential_ik.log"
+    exit 1
+  fi
 fi
 
 info "等待控制器激活 (joint_state_broadcaster + $FW_CONTROLLER)..."
@@ -240,10 +260,9 @@ sleep 2
 # ---- staged 模式到此为止 ----
 if [ "$STAGED" = true ]; then
   info ""
-  info "=== STAGED 模式: 硬件接口就绪, MPC 未启动 ==="
-  info "机械臂现在会保持当前位置 (硬件接口以实测位置为起点持续下发)。"
+  info "=== STAGED 模式: 硬件接口就绪, LQR 未启动 ==="
   info ""
-  NUDGE="$(ros2 pkg prefix tiangong2pro_controller_bringup 2>/dev/null)/share/tiangong2pro_controller_bringup/scripts/nudge_joint.py"
+  NUDGE="$(ros2 pkg prefix tiangong2pro_urdf 2>/dev/null)/share/tiangong2pro_urdf/scripts/nudge_joint.py"
   info "接下来核对映射 (★ 一次只动一个关节, 只动 1°):"
   info "  1. 看状态回读是否一一对应:"
   info "       ros2 topic echo /joint_states --once"
@@ -254,7 +273,7 @@ if [ "$STAGED" = true ]; then
   info "  2. 列出关节与当前角度 (不动):"
   info "       python3 $NUDGE --list"
   info ""
-  info "  3. 单关节点动 (走 ForwardCommandController, 与 MPC 同一条路径):"
+  info "  3. 单关节点动 (走 ForwardCommandController, 与 LQR 同一条路径):"
   info "       python3 $NUDGE shoulder_pitch_l_joint 1.0"
   info "     ★ 盯着真机: 动的是不是这个关节? 方向对不对?"
   info "     注意: 不要直接 ros2 topic pub /arm/cmd_pos —— 硬件接口本身就在"
@@ -269,26 +288,13 @@ if [ "$STAGED" = true ]; then
   exit 0
 fi
 
-# ---- 阶段 2: MPC/MRT/仲裁 ----
-info "启动 MPC/MRT 栈 (首次运行 CppAd 编译较慢, 最多等 ${MPC_TIMEOUT}s)..."
-setsid ros2 launch tiangong2pro_controller_bringup tiangong2pro_arm.launch.py \
-  >"$LOG_DIR/mpc_mrt.log" 2>&1 &
-MPC_PID=$!
-
-sleep 5
-if ! kill -0 "$MPC_PID" 2>/dev/null; then
-  err "MPC/MRT launch 启动即退出, 日志:"
-  tail -40 "$LOG_DIR/mpc_mrt.log"
-  exit 1
-fi
-
 if [ "$RVIZ" = true ]; then
   info "启动 RViz..."
   setsid rviz2 >"$LOG_DIR/rviz.log" 2>&1 &
 fi
 
-if ! wait_until "MPC policy ($POLICY_TOPIC) 就绪" "$MPC_TIMEOUT" policy_ready; then
-  err "--- mpc_mrt.log 末尾 ---"; tail -40 "$LOG_DIR/mpc_mrt.log"
+if ! wait_until "LQR 节点 ($LQR_NODE) 就绪" "$CONTROL_TIMEOUT" control_ready; then
+  err "--- differential_ik.log 末尾 ---"; tail -40 "$LOG_DIR/differential_ik.log"
   err "栈保持运行以便排查"
   exit 1
 fi
@@ -296,15 +302,15 @@ sleep 2
 
 info ""
 info "=== 真机全链路已就绪 ==="
-info "  硬件接口 PID $HW_PID | MPC PID $MPC_PID"
-info "  日志: tail -f $LOG_DIR/{hardware,mpc_mrt}.log"
+info "  硬件接口 PID $HW_PID | LQR PID $CONTROL_PID"
+info "  日志: tail -f $LOG_DIR/{hardware,differential_ik}.log"
 info ""
 info "  ★ 上机前请确认:"
-info "    - 腰部保持零位 (task.info 的 removeJoints 把腰/头固定在 0,"
+info "    - 腰部保持零位 (LQR 模型把腰/头固定在 0,"
 info "      真机腰部不在本硬件接口范围内, 它动了模型就不符了)"
 info "    - 手放在物理急停上"
-info "    - 硬件接口是纯转发层, 不再限幅/限速。第一次跑请先用小目标试,"
-info "      并在 MPC 侧限制参考速度; 逐关节的驱动器侧限速/限流见"
+info "    - 硬件接口是纯转发层, 不再限幅/限速。LQR 已限制关节速度和位置,"
+info "      第一次跑仍请先用小目标试; 逐关节的驱动器侧限速/限流见"
 info "      tiangong2pro_real_control.xacro 关节表的 spd / cur 两列。"
 info ""
 

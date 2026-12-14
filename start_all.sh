@@ -13,7 +13,7 @@ cd "$(cd "$(dirname "$0")" && pwd)"
 SCRIPTS=(
   start_gripper.sh
   start_control.sh
-  start_mpc.sh
+  start_differential_ik.sh
   start_livekit.sh
   start_livekit_srv.sh
 )

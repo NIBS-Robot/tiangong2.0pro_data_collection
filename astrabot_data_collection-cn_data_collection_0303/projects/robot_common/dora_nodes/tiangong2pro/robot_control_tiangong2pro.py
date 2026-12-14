@@ -83,7 +83,7 @@ class Tiangong2ProRobotController(Node):
     GRIPPER_ACTION_INDEX = 7
 
     # Filter constants
-    DEFAULT_WINDOW_SIZE = 20
+    DEFAULT_WINDOW_SIZE = 4  # 25 ms of smoothing delay at 60 Hz
     DEFAULT_MAX_DT_THRESHOLD = 0.5
 
     # Reset constants

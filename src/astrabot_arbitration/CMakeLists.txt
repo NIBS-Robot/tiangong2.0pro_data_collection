@@ -11,7 +11,6 @@ find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(ament_index_cpp REQUIRED)
 find_package(std_msgs REQUIRED)
-find_package(astrabot_controller_interface REQUIRED)
 find_package(rclcpp_lifecycle REQUIRED)
 find_package(Eigen3 3.3 REQUIRED NO_MODULE)
 find_package(diagnostic_updater REQUIRED)
@@ -26,7 +25,6 @@ set(dependencies
   ament_index_cpp
   rclcpp_lifecycle
   std_msgs
-  astrabot_controller_interface
   diagnostic_updater
   realtime_tools
 )
@@ -40,7 +38,7 @@ rosidl_generate_interfaces(${PROJECT_NAME}
   DEPENDENCIES std_msgs geometry_msgs
 )
 
-ament_export_dependencies(rosidl_default_runtime std_msgs geometry_msgs nav_msgs)
+ament_export_dependencies(rosidl_default_runtime std_msgs geometry_msgs)
 
 
 include_directories(
@@ -76,7 +74,6 @@ install(
   astrabot_arbitration_node 
   DESTINATION lib/${PROJECT_NAME}
 )
-install(DIRECTORY launch DESTINATION share/${PROJECT_NAME})
 install(DIRECTORY launch config
   DESTINATION share/${PROJECT_NAME}/
 )

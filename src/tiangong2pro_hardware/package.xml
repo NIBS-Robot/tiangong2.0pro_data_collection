@@ -6,7 +6,7 @@
   <description>
     天工2.0 Pro 上身真机 ros2_control 硬件接口。
     把天工官方 SDK (bodyctrl_msgs: /arm/status, /arm/cmd_pos, /power/board/key_status)
-    包成 hardware_interface::SystemInterface，使 MPC/MRT 链路从仿真直接切到真机。
+    包成 hardware_interface::SystemInterface，使 DLS 链路从仿真直接切到真机。
   </description>
 
   <maintainer email="dev@todo.todo">dev</maintainer>
