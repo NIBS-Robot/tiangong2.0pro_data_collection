@@ -25,6 +25,7 @@ import numpy as np
 import rclpy
 from dora import Node
 from rclpy.node import Node as ROS2Node
+from rclpy.qos import QoSProfile, ReliabilityPolicy
 from sensor_msgs.msg import Image as ROS2Image
 
 from robot_common.utils.dora import DoraImageCodec, RGB8
@@ -66,7 +67,10 @@ class Ros2ImageBridge(ROS2Node):
         self.frame_received_at = None
         self.lock = threading.Lock()
         self.subscription = self.create_subscription(
-            ROS2Image, self.topic, self.callback, 2
+            ROS2Image,
+            self.topic,
+            self.callback,
+            QoSProfile(depth=1, reliability=ReliabilityPolicy.BEST_EFFORT),
         )
         self.get_logger().info(f"Subscribed to {self.topic}")
 

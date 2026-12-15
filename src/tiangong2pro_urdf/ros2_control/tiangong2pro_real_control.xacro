@@ -85,7 +85,7 @@
            本表是唯一数据源, 数值来自《天工2.0 Pro上身 ROS2 SDK-250901.pdf》
            第 3-5 页电机表:
              spd = PDF 最大转速(rpm) * 2π/60      [rad/s]
-             cur = PDF 额定力矩(Nm) / 力矩常数(Nm/A)   [A]  ← 取额定而非峰值
+             cur = PDF 峰值力矩(Nm) / 力矩常数(Nm/A)   [A]
 
            spd 的单位: PDF 说是 rad/s, 但本仓库 bodyctrl_msgs/msg/
            SetMotorPosition.msg 的注释写的是 rpm。上机用一个小的单关节点动
@@ -94,20 +94,20 @@
            上机发现电机 ID / 限速 / 限流不对, 只改这张表, 不用重编。
            ================================================================ -->
       <!--                        关节名                    ID        spd        cur -->
-      <xacro:tg2_joint name="shoulder_pitch_l_joint" id="11" spd=" 9.2153" cur="10.91"/>
-      <xacro:tg2_joint name="shoulder_roll_l_joint"  id="12" spd="12.5664" cur=" 5.93"/>
-      <xacro:tg2_joint name="shoulder_yaw_l_joint"   id="13" spd=" 7.6445" cur=" 4.12"/>
-      <xacro:tg2_joint name="elbow_pitch_l_joint"    id="14" spd=" 7.6445" cur=" 4.12"/>
-      <xacro:tg2_joint name="elbow_yaw_l_joint"      id="15" spd="15.2891" cur=" 2.92"/>
-      <xacro:tg2_joint name="wrist_pitch_l_joint"    id="16" spd=" 7.5398" cur=" 1.39"/>
-      <xacro:tg2_joint name="wrist_roll_l_joint"     id="17" spd=" 7.5398" cur=" 1.39"/>
-      <xacro:tg2_joint name="shoulder_pitch_r_joint" id="21" spd=" 9.2153" cur="10.91"/>
-      <xacro:tg2_joint name="shoulder_roll_r_joint"  id="22" spd="12.5664" cur=" 5.93"/>
-      <xacro:tg2_joint name="shoulder_yaw_r_joint"   id="23" spd=" 7.6445" cur=" 4.12"/>
-      <xacro:tg2_joint name="elbow_pitch_r_joint"    id="24" spd=" 7.6445" cur=" 4.12"/>
-      <xacro:tg2_joint name="elbow_yaw_r_joint"      id="25" spd="15.2891" cur=" 2.92"/>
-      <xacro:tg2_joint name="wrist_pitch_r_joint"    id="26" spd=" 7.5398" cur=" 1.39"/>
-      <xacro:tg2_joint name="wrist_roll_r_joint"     id="27" spd=" 7.5398" cur=" 1.39"/>
+      <xacro:tg2_joint name="shoulder_pitch_l_joint" id="11" spd=" 9.2153" cur="28.38"/>
+      <xacro:tg2_joint name="shoulder_roll_l_joint"  id="12" spd="12.5664" cur="17.80"/>
+      <xacro:tg2_joint name="shoulder_yaw_l_joint"   id="13" spd=" 7.6445" cur="12.35"/>
+      <xacro:tg2_joint name="elbow_pitch_l_joint"    id="14" spd=" 7.6445" cur="12.35"/>
+      <xacro:tg2_joint name="elbow_yaw_l_joint"      id="15" spd="15.2891" cur=" 8.77"/>
+      <xacro:tg2_joint name="wrist_pitch_l_joint"    id="16" spd=" 7.5398" cur=" 4.17"/>
+      <xacro:tg2_joint name="wrist_roll_l_joint"     id="17" spd=" 7.5398" cur=" 4.17"/>
+      <xacro:tg2_joint name="shoulder_pitch_r_joint" id="21" spd=" 9.2153" cur="28.38"/>
+      <xacro:tg2_joint name="shoulder_roll_r_joint"  id="22" spd="12.5664" cur="17.80"/>
+      <xacro:tg2_joint name="shoulder_yaw_r_joint"   id="23" spd=" 7.6445" cur="12.35"/>
+      <xacro:tg2_joint name="elbow_pitch_r_joint"    id="24" spd=" 7.6445" cur="12.35"/>
+      <xacro:tg2_joint name="elbow_yaw_r_joint"      id="25" spd="15.2891" cur=" 8.77"/>
+      <xacro:tg2_joint name="wrist_pitch_r_joint"    id="26" spd=" 7.5398" cur=" 4.17"/>
+      <xacro:tg2_joint name="wrist_roll_r_joint"     id="27" spd=" 7.5398" cur=" 4.17"/>
 
     </ros2_control>
 
