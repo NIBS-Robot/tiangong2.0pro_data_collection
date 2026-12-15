@@ -35,6 +35,7 @@ def generate_launch_description():
     )
 
     return LaunchDescription([
+        DeclareLaunchArgument('solver', default_value='lqr', choices=['lqr', 'analytical']),
         DeclareLaunchArgument('urdfFile', default_value=urdf_file),
         DeclareLaunchArgument('rvizConfig', default_value=rviz_config),
         DeclareLaunchArgument('controlConfig', default_value=os.path.join(config_dir, 'rviz_lqr.yaml')),
@@ -65,6 +66,7 @@ def generate_launch_description():
             parameters=[
                 os.path.join(config_dir, 'differential_ik.yaml'),
                 LaunchConfiguration('controlConfig'),
+                {'solver': LaunchConfiguration('solver')},
                 {'urdfFile': LaunchConfiguration('urdfFile')},
                 {'publish_enabled': True},
             ],

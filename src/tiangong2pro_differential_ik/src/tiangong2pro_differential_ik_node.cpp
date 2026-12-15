@@ -1,5 +1,7 @@
 #include "tiangong2pro_differential_ik/differential_ik_lqr.hpp"
 
+#include "tiangong2pro_analytical_ik/arm_ik.hpp"
+
 #include <Eigen/Geometry>
 #include <pinocchio/algorithm/frames.hpp>
 #include <pinocchio/algorithm/jacobian.hpp>
@@ -29,6 +31,7 @@
 namespace
 {
 
+namespace ik = tiangong2pro::analytical_ik;
 using tiangong2pro::differential_ik::LqrConfig;
 using boost::property_tree::ptree;
 
@@ -77,6 +80,11 @@ public:
   DifferentialIkNode()
   : Node("tiangong2pro_differential_ik")
   {
+    const auto solver = declare_parameter<std::string>("solver", "lqr");
+    if (solver != "lqr" && solver != "analytical") {
+      throw std::invalid_argument("solver must be lqr or analytical");
+    }
+    analytical_ = solver == "analytical";
     urdf_file_ = declare_parameter<std::string>("urdfFile", "");
     command_topic_ = declare_parameter<std::string>(
       "command_topic", "/tiangong2pro_arm_forward_position_controller/commands");
@@ -98,6 +106,12 @@ public:
     if (!std::isfinite(rate_hz) || rate_hz <= 0.0 || state_timeout_ <= 0.0 || reference_timeout_ <= 0.0) {
       throw std::invalid_argument("rate and timeout parameters must be positive");
     }
+    for (double value : {state_timeout_, reference_timeout_, lqr_config_.max_joint_speed,
+        lqr_config_.max_linear_speed, lqr_config_.max_angular_speed}) {
+      if (!std::isfinite(value) || value <= 0) {
+        throw std::invalid_argument("Timeouts and speed limits must be finite and positive");
+      }
+    }
     control_period_ = 1.0 / rate_hz;
 
     pinocchio::urdf::buildModel(urdf_file_, model_);
@@ -114,6 +128,12 @@ public:
       std::vector<std::string>(
         kArmJointNames.begin() + kArmJointCount, kArmJointNames.end()));
     buildJointIndex();
+    if (analytical_) {
+      waist_frame_ = model_.getFrameId("waist_yaw_link");
+      if (waist_frame_ == model_.nframes || !joint_q_index_.count("body_yaw_joint")) {
+        throw std::invalid_argument("Analytical IK requires Tiangong waist feedback");
+      }
+    }
     const bool enabled = declare_parameter<bool>("nullspace_enabled", false);
     const double gain = declare_parameter<double>("nullspace_gain", 1.5);
     lqr_config_.nullspace_max_speed = declare_parameter<double>("nullspace_max_speed", 0.5);
@@ -123,7 +143,7 @@ public:
       "left_posture_reference", {0.0, 0.17, 0.0, -1.047, 0.0, 0.0, 0.0});
     right_arm_->posture_reference = declare_parameter<std::vector<double>>(
       "right_posture_reference", {0.0, -0.17, 0.0, -1.047, 0.0, 0.0, 0.0});
-    if (enabled) {
+    if (enabled && !analytical_) {
       if (!std::isfinite(gain) || gain < 0.0 ||
         !std::isfinite(lqr_config_.nullspace_max_speed) || lqr_config_.nullspace_max_speed <= 0.0 ||
         posture_weights_.size() != kArmJointCount)
@@ -147,8 +167,7 @@ public:
       }
       nullspace_gain_ = gain;
     }
-    RCLCPP_INFO(get_logger(), "Nullspace gain %.3f, speed limit %.3f rad/s",
-      nullspace_gain_, lqr_config_.nullspace_max_speed);
+
 
     command_publisher_ =
       create_publisher<std_msgs::msg::Float64MultiArray>(command_topic_, 10);
@@ -166,6 +185,13 @@ public:
       std::chrono::duration<double>(control_period_),
       [this]() { controlLoop(); });
 
+    if (analytical_) {
+      RCLCPP_INFO(get_logger(), "Analytical IK ready: %.1f Hz, publish_enabled=%s, topic %s",
+        rate_hz, publish_enabled_ ? "true" : "false", command_topic_.c_str());
+      return;
+    }
+    RCLCPP_INFO(get_logger(), "Nullspace gain %.3f, speed limit %.3f rad/s",
+      nullspace_gain_, lqr_config_.nullspace_max_speed);
     RCLCPP_INFO(
       get_logger(),
       "LQR ready: rate %.1f Hz, publish_enabled=%s, command topic '%s'",
@@ -224,11 +250,14 @@ private:
     }
 
     std::lock_guard<std::mutex> lock(state_mutex_);
+    Eigen::VectorXd next = q_state_;
+    bool waist_present = false;
     std::array<bool, kCommandCount> arm_positions_present{};
     for (std::size_t i = 0; i < message->name.size(); ++i) {
       const auto joint = joint_q_index_.find(message->name[i]);
       if (joint != joint_q_index_.end() && std::isfinite(message->position[i])) {
-        q_state_[joint->second] = message->position[i];
+        next[joint->second] = message->position[i];
+        waist_present |= message->name[i] == "body_yaw_joint";
       }
       for (std::size_t arm_index = 0; arm_index < kCommandCount; ++arm_index) {
         if (message->name[i] == kArmJointNames[arm_index] &&
@@ -247,6 +276,11 @@ private:
         "/joint_states does not contain all 14 finite arm joint positions");
       return;
     }
+    if (analytical_ && !waist_present) {
+      RCLCPP_WARN_THROTTLE(get_logger(), *get_clock(), 2000, "Missing body_yaw_joint");
+      return;
+    }
+    q_state_.swap(next);
     state_received_at_ = std::chrono::steady_clock::now();
     if (!state_ready_) {
       q_command_ = q_state_;
@@ -275,7 +309,7 @@ private:
     if (!target.position.allFinite() || !target.orientation.coeffs().allFinite()) {
       throw std::invalid_argument("pose contains non-finite values");
     }
-    if (target.orientation.norm() < 1e-9) {
+    if (!std::isfinite(target.orientation.norm()) || target.orientation.norm() < 1e-9) {
       throw std::invalid_argument("orientation quaternion is zero");
     }
     target.orientation.normalize();
@@ -289,17 +323,95 @@ private:
       ptree data;
       std::istringstream stream(message->data);
       boost::property_tree::read_json(stream, data);
-      std::lock_guard<std::mutex> lock(reference_mutex_);
+      std::optional<PoseTarget> new_left, new_right;
       if (const auto left = data.get_child_optional("left_arm")) {
-        left_target_ = parseTarget(*left);
+        new_left = parseTarget(*left);
       }
       if (const auto right = data.get_child_optional("right_arm")) {
-        right_target_ = parseTarget(*right);
+        new_right = parseTarget(*right);
       }
+      std::lock_guard<std::mutex> lock(reference_mutex_);
+      if (new_left) { left_target_ = new_left; }
+      if (new_right) { right_target_ = new_right; }
     } catch (const std::exception & error) {
       RCLCPP_ERROR_THROTTLE(
         get_logger(), *get_clock(), 2000, "Rejected /reference/cmd: %s", error.what());
     }
+  }
+
+  void updateAnalytical(
+    const ArmChain & chain, const PoseTarget & target, const Eigen::VectorXd & state,
+    Eigen::VectorXd & command)
+  {
+    const auto side = chain.name == "left_arm" ? ik::Side::Left : ik::Side::Right;
+    const auto & waist = data_.oMf[waist_frame_];
+    const auto & tcp = data_.oMf[chain.frame_id];
+    ik::Joints seed, last, bounds;
+    const double max_step = control_period_ * lqr_config_.max_joint_speed;
+    for (int i = 0; i < 7; ++i) {
+      seed[i] = state[chain.q_indices[i]];
+      last[i] = command[chain.q_indices[i]];
+      bounds[i] = std::min(max_step, control_period_ * model_.velocityLimit[chain.v_indices[i]]);
+    }
+
+    // References are absolute pelvis-frame poses after VR grip anchoring.
+    const Eigen::Vector3d delta = target.position - tcp.translation();
+    const Eigen::Quaterniond start(tcp.rotation());
+    const double distance = delta.norm();
+    const double angle = start.angularDistance(target.orientation);
+    if (!std::isfinite(distance) || (distance < 1e-5 && angle < 1e-4)) {
+      return;
+    }
+    double fraction = 1.0;
+    if (distance > 0) {
+      fraction = std::min(fraction, control_period_ * lqr_config_.max_linear_speed / distance);
+    }
+    if (angle > 0) {
+      fraction = std::min(fraction, control_period_ * lqr_config_.max_angular_speed / angle);
+    }
+
+    // Approximate the real 20 mm wrist offset with the measured J7 for this tick.
+    // At zero increment the equivalent spherical TCP matches analytical FK exactly.
+    const Eigen::Vector3d offset = 0.020 * (
+      Eigen::AngleAxisd(-seed[6], Eigen::Vector3d::UnitX()) * Eigen::Vector3d::UnitZ() -
+      Eigen::Vector3d::UnitZ());
+    for (int attempt = 0; attempt < 5; ++attempt, fraction *= 0.5) {
+      ik::Pose goal;
+      goal.rotation = waist.rotation().transpose() *
+        start.slerp(fraction, target.orientation).toRotationMatrix();
+      goal.position = waist.rotation().transpose() *
+        (tcp.translation() + fraction * delta - waist.translation()) + goal.rotation * offset;
+      const auto result = ik::inverseOptimal(side, goal, seed, bounds.minCoeff());
+      if (!result.joints) {
+        if (result.status == ik::Status::InvalidInput) {
+          break;
+        }
+        continue;
+      }
+      // Limit both the feedback-relative update and successive published commands.
+      const ik::Joints change = *result.joints - last;
+      double scale = tiangong2pro::differential_ik::normLimitScale(change, max_step);
+      for (int i = 0; i < 7; ++i) {
+        if (std::abs(change[i]) > bounds[i]) {
+          scale = std::min(scale, bounds[i] / std::abs(change[i]));
+        }
+      }
+      const ik::Joints next = last + scale * change;
+      if ((next - seed).norm() > max_step + 1e-10 ||
+        ((next - seed).cwiseAbs().array() > bounds.array() + 1e-10).any()) {
+        continue;
+      }
+      for (int i = 0; i < 7; ++i) {
+        command[chain.q_indices[i]] = next[i];
+      }
+      RCLCPP_DEBUG_THROTTLE(get_logger(), *get_clock(), 1000,
+        "%s kappa=%.4f GC=(%d,%d,%d) error=%.5f m, %.5f rad", chain.name.c_str(),
+        result.arm_angle, result.configuration.shoulder, result.configuration.elbow,
+        result.configuration.wrist, distance, angle);
+      return;
+    }
+    RCLCPP_WARN_THROTTLE(get_logger(), *get_clock(), 1000,
+      "%s: no feasible analytical step, holding position", chain.name.c_str());
   }
 
   bool updateArm(
@@ -383,7 +495,9 @@ private:
 
     pinocchio::forwardKinematics(model_, data_, q_state);
     pinocchio::updateFramePlacements(model_, data_);
-    pinocchio::computeJointJacobians(model_, data_, q_state);
+    if (!analytical_) {
+      pinocchio::computeJointJacobians(model_, data_, q_state);
+    }
 
     std::optional<PoseTarget> left_target;
     std::optional<PoseTarget> right_target;
@@ -417,6 +531,10 @@ private:
       return;
     }
     try {
+      if (analytical_) {
+        updateAnalytical(chain, *target, q_state, q_command);
+        return;
+      }
       double position_error = 0.0;
       double orientation_error = 0.0;
       double min_singular_value = 0.0;
@@ -430,7 +548,7 @@ private:
         saturated ? " (limited)" : "");
     } catch (const std::exception & error) {
       RCLCPP_ERROR_THROTTLE(
-        get_logger(), *get_clock(), 1000, "%s LQR failed: %s", chain.name.c_str(), error.what());
+        get_logger(), *get_clock(), 1000, "%s IK failed: %s", chain.name.c_str(), error.what());
     }
   }
 
@@ -451,6 +569,8 @@ private:
   std::string urdf_file_;
   std::string command_topic_;
   bool publish_enabled_{false};
+  bool analytical_{false};
+  pinocchio::FrameIndex waist_frame_{};
   double control_period_{0.005};
   double state_timeout_{0.10};
   double reference_timeout_{0.20};

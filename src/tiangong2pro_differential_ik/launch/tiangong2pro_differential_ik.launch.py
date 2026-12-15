@@ -13,6 +13,7 @@ def generate_launch_description():
         'differential_ik.yaml',
     )
     return launch.LaunchDescription([
+        launch.actions.DeclareLaunchArgument('solver', default_value='lqr', choices=['lqr', 'analytical']),
         launch.actions.DeclareLaunchArgument(
             name='urdfFile',
             default_value=get_package_share_directory('tiangong2pro_urdf')
@@ -35,6 +36,7 @@ def generate_launch_description():
             output='screen',
             parameters=[
                 launch.substitutions.LaunchConfiguration('controlConfig'),
+                {'solver': launch.substitutions.LaunchConfiguration('solver')},
                 {'urdfFile': launch.substitutions.LaunchConfiguration('urdfFile')},
                 {
                     'publish_enabled': ParameterValue(

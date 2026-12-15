@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>tiangong2pro_analytical_ik</name>
+  <version>0.1.0</version>
+  <description>Fixed arm-angle analytical IK with the Tiangong elbow offset.</description>
+  <maintainer email="todo@example.com">Tiangong2Pro Team</maintainer>
+  <license>BSD-3-Clause</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <depend>eigen</depend>
+  <test_depend>pinocchio</test_depend>
+  <test_depend>tiangong2pro_urdf</test_depend>
+  <test_depend>pkg-config</test_depend>
+  <export><build_type>ament_cmake</build_type></export>
+</package>

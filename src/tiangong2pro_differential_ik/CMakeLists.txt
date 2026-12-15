@@ -5,6 +5,7 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 find_package(ament_cmake REQUIRED)
+find_package(tiangong2pro_analytical_ik REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(sensor_msgs REQUIRED)
 find_package(std_msgs REQUIRED)
@@ -27,6 +28,7 @@ target_include_directories(tiangong2pro_differential_ik_node
 target_link_libraries(tiangong2pro_differential_ik_node
   Eigen3::Eigen
   PkgConfig::pinocchio
+  tiangong2pro_analytical_ik::arm_ik
 )
 ament_target_dependencies(tiangong2pro_differential_ik_node
   rclcpp
@@ -55,6 +57,11 @@ ament_target_dependencies(tiangong2pro_rviz_playground_node
 
 include(CTest)
 if(BUILD_TESTING)
+  find_package(Python3 REQUIRED COMPONENTS Interpreter)
+  add_test(NAME analytical_tracking COMMAND ${Python3_EXECUTABLE}
+    ${CMAKE_CURRENT_SOURCE_DIR}/test/analytical_tracking_test.py
+    $<TARGET_FILE:tiangong2pro_differential_ik_node>)
+  set_tests_properties(analytical_tracking PROPERTIES TIMEOUT 20)
   add_executable(differential_ik_lqr_self_test
     test/differential_ik_lqr_self_test.cpp
   )

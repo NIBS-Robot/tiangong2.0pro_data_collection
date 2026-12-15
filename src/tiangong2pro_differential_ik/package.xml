@@ -18,12 +18,17 @@
   <depend>eigen</depend>
   <depend>boost</depend>
   <depend>pinocchio</depend>
+  <depend>tiangong2pro_analytical_ik</depend>
 
   <exec_depend>astrabot_arbitration</exec_depend>
   <exec_depend>robot_state_publisher</exec_depend>
   <exec_depend>rviz2</exec_depend>
   <exec_depend>tiangong2pro_urdf</exec_depend>
   <exec_depend>xacro</exec_depend>
+
+  <test_depend>ament_index_python</test_depend>
+  <test_depend>rclpy</test_depend>
+  <test_depend>python3-numpy</test_depend>
 
   <export>
     <build_type>ament_cmake</build_type>

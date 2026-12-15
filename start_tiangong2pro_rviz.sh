@@ -8,4 +8,4 @@ if ! xdpyinfo >/dev/null 2>&1; then
   exit 1
 fi
 exec ros2 launch tiangong2pro_differential_ik tiangong2pro_rviz.launch.py \
-  controlConfig:=/home/ws/src/tiangong2pro_differential_ik/config/rviz_lqr.yaml
+  controlConfig:=/home/ws/src/tiangong2pro_differential_ik/config/rviz_lqr.yaml "$@"

@@ -11,4 +11,4 @@ colcon build --base-paths src --parallel-workers 2 --cmake-args \
   -DGENERATE_PYTHON_STUBS=OFF \
   -DBUILD_TESTING=OFF \
   -DBUILD_ADVANCED_TESTING=OFF \
-  --packages-up-to tiangong2pro_differential_ik tiangong2pro_urdf tiangong2pro_hardware bodyctrl_msgs astrabot_arbitration
+  --packages-up-to tiangong2pro_analytical_ik tiangong2pro_differential_ik tiangong2pro_urdf tiangong2pro_hardware bodyctrl_msgs astrabot_arbitration
