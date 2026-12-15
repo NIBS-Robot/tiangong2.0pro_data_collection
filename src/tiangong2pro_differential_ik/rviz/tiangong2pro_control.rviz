@@ -56,7 +56,7 @@ Visualization Manager:
   Enabled: true
   Global Options:
     Background Color: 48; 48; 48
-    Fixed Frame: pelvis
+    Fixed Frame: waist_yaw_link
     Frame Rate: 30
   Name: root
   Tools:

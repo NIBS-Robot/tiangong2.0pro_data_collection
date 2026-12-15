@@ -92,6 +92,37 @@ cd /home/ws
 
 当前脚本使用 LiveKit 开发模式和开发凭证，服务监听所有网卡。只在受信任的隔离局域网使用，勿将令牌服务暴露到公网。确保无线网络允许客户端互访及 LiveKit 的 RTC 连接。
 
+## 真机双臂 VR 启动
+
+使用现有 Jazzy 容器、厂商 `body_control` 和 `ros2_control`。先确认 SDK 的域号和网络，停止仿真和其他控制程序。所有终端进入同一容器的 `/home/ws`，不要套用下文仿真用的域号和本机发现限制。沿用 x86 Dora 环境，确认图中的 `LIVEKIT_SERVER_IP` 可从头显访问。
+
+工作区更新后先按安装说明编译。在四个终端分别运行以下命令。
+
+```bash
+./start_tiangong2pro_hardware.sh --run
+bash start_livekit.sh
+bash start_livekit_srv.sh
+./start_data_collection.sh --real
+```
+
+`--run` 先检查反馈，再以前台方式启动硬件、TF、控制器、仲裁和低速解析 IK。等两个控制器都激活，保持握键松开，确认现场能独立急停，核实厂商驱动的停发行为和关节参数。另开终端执行 `./start_tiangong2pro_hardware.sh --enable`，看到“已从实测关节角开始输出”后再握键。真机模式禁用 B 键复位和夹爪指令。单手输入中断超过 150 ms 后需释放再握。低速参数见 [real_arms.yaml](src/tiangong2pro_hardware/launch/real_arms.yaml)。
+
+结束时先松握键，执行 `./start_tiangong2pro_hardware.sh --disable` 并确认返回成功，再对四个终端使用 Ctrl+C。禁止发布指令不等于硬件急停。所有使用新版硬件插件的入口均默认禁止输出。不要并行运行 `start_all.sh` 或旧真机脚本。未确认真机状态时只使用下方只读检查。
+
+## 真机硬件只读启动
+
+先在运控机确认厂商 `body_control` 已运行。在项目根目录执行以下命令进入 Jazzy 容器。容器的 `ROS_DOMAIN_ID` 应与厂商 SDK 一致，跨机发现不能沿用仿真的 `LOCALHOST` 限制。
+
+```bash
+docker exec -it -w /home/ws tiangong2pro_jazzy bash
+./start_tiangong2pro_hardware.sh --check
+./start_tiangong2pro_hardware.sh --rviz
+```
+
+不带参数时持续打印双臂 14 个关节角和电源板状态，Ctrl+C 退出。默认等待 10 秒，可用 `--timeout 20` 调整。单次检查返回 0 表示收到完整双臂反馈且电源板报告已上电、无急停，2 表示急停或未上电，1 表示反馈异常或启动失败。检查结果不代表已具备运动条件。
+
+监视器只订阅厂商 `/arm/status` 和 `/power/board/key_status`，持续模式将有效反馈转到 `/tiangong_hw/joint_states`。RViz 使用同一命名空间下的 TF 和模型，以上身为基准，只显示有反馈的关节。只读模式不启动厂商服务、运动控制器、VR 或夹爪，也不会停止其他控制进程。旧真机脚本的 `--staged` 会加载硬件写入接口，不能用作只读检查。
+
 ## 日常启动
 
 以下示例在**宿主机仓库根目录**执行。首次安装后若还在容器终端，可先执行 `exit`。已有容器可直接启动，无需每次重新构建。
@@ -145,7 +176,9 @@ Quest → LiveKit → robot_daemon → teleop → control_tiangong2pro
   → robot_state_publisher → TF → control_tiangong2pro
 ```
 
-ROS 位姿使用 pelvis 基准、米和 xyzw 四元数。解析模式还要求关节反馈包含 body_yaw_joint。Dora 的复位节点也会注册关节指令发布器，因此看到两个发布者时先核对名称。连续跟踪时请避免长按 B，防止直接复位指令与 IK 输出同时生效。
+双臂目标、实测 TCP、VR 锚点和 RViz 目标统一相对于上身 `waist_yaw_link`，使用米和 xyzw 四元数。解析 IK 和 LQR 只要求单帧包含全部 14 个有效臂关节角。腰部转动时目标随上身转动。旧版 `pelvis` 目标须先转换，JSON 没有坐标系字段，发布端和控制端需一起更新。
+
+Dora 的复位节点也会注册关节指令发布器，因此看到两个发布者时先核对名称。连续跟踪时请避免长按 B，防止直接复位指令与 IK 输出同时生效。
 
 ## 数据录制限制
 
@@ -153,7 +186,7 @@ ROS 位姿使用 pelvis 基准、米和 xyzw 四元数。解析模式还要求�
 
 - A 开始或停止一段录制，X 切换技能。停止后用功能模式右摇杆标记质量，上为 smooth，下为 fail，左为 corrected，右为 abort（放弃）。
 - 默认数据集标称 15 FPS。每臂 action 为滤波后的目标位置、6D 旋转及夹爪命令，共 10 维。关节角与实际末端位姿属于 observation。
-- 录制前检查图中的 `RESUME_PATH`。路径存在时会尝试续录。需要新建时移除该配置，默认输出到下列目录。不要将一次正常退出视为已保存数据。
+- 默认新建数据集，`meta/info.json` 中的 `ee_pose_frame` 标记 action 和 observation 的末端坐标系。设置 `RESUME_PATH` 续录时只接受标记为 `waist_yaw_link` 的数据集。不要将一次正常退出视为已保存数据。
 
 ```bash
 # 容器内，默认新建路径

@@ -47,6 +47,37 @@ class FakeNode:
         self.outputs[key] = value.to_pylist()
 
 
+class TestArmFrame(unittest.TestCase):
+    def test_both_tcp_lookups_are_torso_relative(self):
+        robot = Tiangong2ProRobotController.__new__(Tiangong2ProRobotController)
+        calls = []
+
+        def lookup(parent, child, stamp):
+            calls.append((parent, child))
+            value = SimpleNamespace(x=0., y=0., z=0., w=1.)
+            return SimpleNamespace(transform=SimpleNamespace(translation=value, rotation=value))
+
+        robot.tf_buffer = SimpleNamespace(lookup_transform=lookup)
+        robot.get_arm_ee_pose()
+        self.assertEqual(calls, [('waist_yaw_link', 'left_tcp_link'),
+                                 ('waist_yaw_link', 'right_tcp_link')])
+
+
+class TestRealGrip(unittest.TestCase):
+    def test_lost_hand_must_release_before_resuming(self):
+        node = Tiangong2ProRobotNode.__new__(Tiangong2ProRobotNode)
+        node.real_arms = True
+        node.last_input = {"left": -1., "right": -1.}
+        node.arm_step_flags = {"left": True, "right": False}
+        node.require_release = dict.fromkeys(node.arm_step_flags, False)
+        anchors = []
+        node.robot = SimpleNamespace(set_new_origin=anchors.append, step_teleop=self.fail)
+        node._handle_step_tick()
+        self.assertEqual(anchors, ["left"])
+        self.assertFalse(node.arm_step_flags["left"])
+        self.assertTrue(node.require_release["left"])
+
+
 class TestActionSource(unittest.TestCase):
     def test_action_is_independent_of_raw_debug_flag(self):
         for enable_filter in (False, True):

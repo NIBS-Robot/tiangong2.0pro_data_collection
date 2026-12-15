@@ -63,6 +63,9 @@ class Tiangong2ProRobotNode:
         self.node: Optional[dora.Node] = None
 
         # State
+        self.real_arms = os.getenv("TIANGONG_REAL_ARMS") == "1"
+        self.last_input = {"left": 0., "right": 0.}
+        self.require_release = {"left": self.real_arms, "right": self.real_arms}
         self.arm_step_flags = {'left': False, 'right': False}
         self.reset_count = 0
         self.reset_count_flag = False
@@ -110,6 +113,12 @@ class Tiangong2ProRobotNode:
             is_action_valid = metadata.get("is_valid", True)
             action = event["value"].to_numpy()
 
+            if self.real_arms:
+                if not is_action_valid:
+                    self.require_release[side] = False
+                elif self.require_release[side]:
+                    return
+                self.last_input[side] = time.monotonic()
             self.robot.step_gripper(action, side)
 
             if is_action_valid:
@@ -196,6 +205,12 @@ class Tiangong2ProRobotNode:
 
     def _handle_step_tick(self, event: Any = None) -> None:
         """Handle step control"""
+        if self.real_arms:
+            for side, active in self.arm_step_flags.items():
+                if active and time.monotonic() - self.last_input[side] > 0.15:
+                    self.arm_step_flags[side] = False
+                    self.require_release[side] = True
+                    self.robot.set_new_origin(side)
         if any(self.arm_step_flags.values()):
             self.robot.step_teleop()
 

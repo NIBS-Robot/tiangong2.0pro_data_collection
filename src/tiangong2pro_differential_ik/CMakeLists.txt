@@ -61,7 +61,10 @@ if(BUILD_TESTING)
   add_test(NAME analytical_tracking COMMAND ${Python3_EXECUTABLE}
     ${CMAKE_CURRENT_SOURCE_DIR}/test/analytical_tracking_test.py
     $<TARGET_FILE:tiangong2pro_differential_ik_node>)
-  set_tests_properties(analytical_tracking PROPERTIES TIMEOUT 20)
+  add_test(NAME lqr_arm_frame COMMAND ${Python3_EXECUTABLE}
+    ${CMAKE_CURRENT_SOURCE_DIR}/test/analytical_tracking_test.py
+    $<TARGET_FILE:tiangong2pro_differential_ik_node> lqr)
+  set_tests_properties(analytical_tracking lqr_arm_frame PROPERTIES TIMEOUT 20)
   add_executable(differential_ik_lqr_self_test
     test/differential_ik_lqr_self_test.cpp
   )

@@ -44,6 +44,7 @@ install(TARGETS ${PROJECT_NAME}
   LIBRARY DESTINATION lib
   RUNTIME DESTINATION bin
 )
+install(DIRECTORY launch DESTINATION share/${PROJECT_NAME})
 install(DIRECTORY include/
   DESTINATION include
 )

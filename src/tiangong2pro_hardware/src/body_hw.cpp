@@ -1,10 +1,11 @@
 // Copyright (c) 2026
 //
 // 天工2.0 Pro 上身真机 ros2_control 硬件接口实现。
-// 设计取舍与"纯转发层"的边界说明见 include/tiangong2pro_hardware/body_hw.hpp。
+// 接口声明见 include/tiangong2pro_hardware/body_hw.hpp。
 
 #include "tiangong2pro_hardware/body_hw.hpp"
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
@@ -22,11 +23,11 @@ namespace tiangong2pro_hardware
 
 namespace
 {
-/// 取当前时刻的纳秒计数, 用系统时钟 (回调线程与 RT 线程都能安全调用)。
+/// 取当前时刻的纳秒计数, 用单调时钟 (回调线程与 RT 线程都能安全调用)。
 std::int64_t nowNs()
 {
   return std::chrono::duration_cast<std::chrono::nanoseconds>(
-           std::chrono::system_clock::now().time_since_epoch())
+           std::chrono::steady_clock::now().time_since_epoch())
     .count();
 }
 }  // namespace
@@ -110,8 +111,8 @@ bool Tiangong2ProBodyHW::readCommonParams(
 
 bool Tiangong2ProBodyHW::readJointParams()
 {
-  if (info_.joints.empty()) {
-    RCLCPP_ERROR(get_logger(), "URDF 中没有声明任何关节。");
+  if (info_.joints.size() != 14) {
+    RCLCPP_ERROR(get_logger(), "真机需要 14 个双臂关节。");
     return false;
   }
   if (info_.joints.size() > kMaxJoints) {
@@ -278,6 +279,38 @@ hardware_interface::CallbackReturn Tiangong2ProBodyHW::on_configure(
       [this](bodyctrl_msgs::msg::PowerBoardKeyStatus::SharedPtr msg) { estopCallback(msg); });
   }
 
+  // ForwardCommandController holds the last value, so timestamp actual input arrivals.
+  command_watch_ = node_->create_subscription<std_msgs::msg::Float64MultiArray>(
+    "/tiangong2pro_arm_forward_position_controller/commands", rclcpp::QoS(1).best_effort(),
+    [this](std_msgs::msg::Float64MultiArray::SharedPtr msg) {
+      if (msg->data.size() != joints_.size() || command_watch_->get_publisher_count() != 1 ||
+        !std::all_of(msg->data.begin(), msg->data.end(), [](double q) {return std::isfinite(q);}))
+      {
+        command_ns_ = 0;
+        enabled_ = false;
+        return;
+      }
+      command_ns_ = nowNs();
+    });
+  enable_srv_ = node_->create_service<std_srvs::srv::SetBool>(
+    "/tiangong2pro/enable_arms",
+    [this](std_srvs::srv::SetBool::Request::SharedPtr req,
+           std_srvs::srv::SetBool::Response::SharedPtr res) {
+      if (req->data && (!readyForOutput() || node_->count_publishers(arm_cmd_topic_) != 1 ||
+        node_->count_publishers("/joint_states") != 1 || command_watch_->get_publisher_count() != 1))
+      {
+        res->message = "拒绝使能，请检查反馈、急停、控制器和重复发布者";
+        res->success = false;
+        return;
+      }
+      if (req->data && !enabled_) {
+        reset_output_ = true;
+      }
+      enabled_ = req->data;
+      res->success = true;
+      res->message = req->data ? "已请求使能，请检查硬件日志确认首帧" : "已禁止双臂输出";
+    });
+
   clear_estop_srv_ = node_->create_service<std_srvs::srv::Trigger>(
     clear_estop_service_,
     [this](
@@ -318,31 +351,11 @@ hardware_interface::CallbackReturn Tiangong2ProBodyHW::on_activate(
     return hardware_interface::CallbackReturn::ERROR;
   }
 
-  // 注: 这里**不能**因为"还没收到 /arm/status"就拒绝激活。
-  //   controller_manager 在启动时连续调用 configure() 与 activate()
-  //   (实测间隔 ~20 µs), 任何订阅回调都来不及跑, status_seen_ 必然是 false ——
-  //   拒绝激活会让真机链路永远起不来。而且 activate() 是在 CM 自己的回调线程上
-  //   跑的, 在这里阻塞等待会和 /arm/status 回调抢同一个执行器, 直接死锁。
-  //
-  //   本层不做 arming (首条指令不取实测位置), 所以没有"拿到实测位置之前不发指令"
-  //   这条保护 —— write() 激活后立刻按 command interface 上的值下发。若 SDK 压根
-  //   没跑, read() 会在激活后 status_startup_timeout_ms_ (默认 5 s) 内报 ERROR。
-  if (!status_seen_.load(std::memory_order_acquire)) {
-    RCLCPP_WARN(
-      get_logger(),
-      "激活时尚未收到 '%s' 的数据: 还没有实测关节角。本层不做 arming, write() 会"
-      "立即按 command interface 上的初值下发 —— 请确认上游 DLS 已就绪并把"
-      "参考置为当前位姿, 否则首个周期机械臂会朝控制器初值跳。同时确认真机 SDK "
-      "(body_control) 已在运行。",
-      arm_status_topic_.c_str());
-  }
-
+  enabled_ = false;
+  first_write_ = true;
   t_activated_ns_.store(nowNs(), std::memory_order_relaxed);
-  estop_latched_.store(false, std::memory_order_relaxed);
   active_.store(true, std::memory_order_release);
-
-  RCLCPP_INFO(get_logger(), "已激活: 每个 write() 周期原样转发位置指令到 %s。",
-    arm_cmd_topic_.c_str());
+  RCLCPP_INFO(get_logger(), "硬件已激活，等待 /tiangong2pro/enable_arms 使能。");
   return hardware_interface::CallbackReturn::SUCCESS;
 }
 
@@ -352,11 +365,8 @@ hardware_interface::CallbackReturn Tiangong2ProBodyHW::on_deactivate(
   active_.store(false, std::memory_order_release);
   t_activated_ns_.store(0, std::memory_order_relaxed);
 
-  // 位置模式在这里不需要补发任何东西: 它是绝对目标, 停发指令臂就停在最后位置,
-  // 连被 kill -9 强杀也一样安全。
-  RCLCPP_WARN(
-    get_logger(), "已失活: 停止向 %s 发送指令, 真机将保持最后一条指令的位置。",
-    arm_cmd_topic_.c_str());
+  enabled_ = false;
+  RCLCPP_WARN(get_logger(), "已停止向 %s 发送指令", arm_cmd_topic_.c_str());
   return hardware_interface::CallbackReturn::SUCCESS;
 }
 
@@ -374,23 +384,30 @@ void Tiangong2ProBodyHW::statusCallback(const bodyctrl_msgs::msg::MotorStatusMsg
   for (const auto & s : msg->status) {
     for (std::size_t i = 0; i < joints_.size(); ++i) {
       if (joints_[i].motor_id == s.name) {
-        if (std::isfinite(s.pos)) {
-          pos[i] = s.pos;
-          vel[i] = std::isfinite(s.speed) ? s.speed : 0.0;
-          seen[i] = true;
+        if (seen[i] || s.error || !std::isfinite(s.pos) || !std::isfinite(s.speed)) {
+          enabled_ = false;
+          status_seen_ = false;
+          return;
         }
+        pos[i] = s.pos;
+        vel[i] = s.speed;
+        seen[i] = true;
         break;
       }
     }
   }
 
-  status_seq_.fetch_add(1, std::memory_order_release);
   for (std::size_t i = 0; i < joints_.size(); ++i) {
-    // 本条消息里没出现的关节保留上一次的值 (不是清零)。
-    if (seen[i]) {
-      rx_pos_[i].store(pos[i], std::memory_order_relaxed);
-      rx_vel_[i].store(vel[i], std::memory_order_relaxed);
+    if (!seen[i]) {
+      enabled_ = false;
+      status_seen_ = false;
+      return;
     }
+  }
+  status_seq_.fetch_add(1, std::memory_order_acq_rel);
+  for (std::size_t i = 0; i < joints_.size(); ++i) {
+    rx_pos_[i].store(pos[i], std::memory_order_relaxed);
+    rx_vel_[i].store(vel[i], std::memory_order_relaxed);
   }
   status_seq_.fetch_add(1, std::memory_order_release);
   status_stamp_ns_.store(nowNs(), std::memory_order_release);
@@ -403,6 +420,12 @@ void Tiangong2ProBodyHW::estopCallback(
   const bool active = msg->is_estop.data || msg->is_remote_estop.data;
   estop_active_.store(active, std::memory_order_relaxed);
 
+  power_ns_ = msg->is_power_on.data ? nowNs() : 0;
+  if (active || !msg->is_power_on.data ||
+    (enabled_ && (node_->count_publishers(arm_cmd_topic_) != 1 ||
+    node_->count_publishers("/joint_states") != 1))) {
+    enabled_ = false;
+  }
   if (active && !estop_latched_.exchange(true, std::memory_order_acq_rel)) {
     RCLCPP_ERROR(
       get_logger(),
@@ -422,13 +445,23 @@ void Tiangong2ProBodyHW::clearEstopCallback(
   const std_srvs::srv::Trigger::Request::SharedPtr /*req*/,
   std_srvs::srv::Trigger::Response::SharedPtr res)
 {
-  const bool still_active = estop_active_.load(std::memory_order_relaxed);
-  estop_latched_.store(false, std::memory_order_release);
+  if (estop_active_ || power_ns_ == 0 || nowNs() - power_ns_ > 3000000000LL) {
+    res->success = false;
+    res->message = "急停仍有效或电源板状态不可用";
+    return;
+  }
+  estop_latched_ = false;
   res->success = true;
-  res->message = still_active
-    ? "急停闩锁已清除, 但 " + estop_topic_ + " 仍报告急停有效 —— 指令会再次被冻结。"
-    : "急停闩锁已清除。";
-  RCLCPP_WARN(get_logger(), "%s", res->message.c_str());
+  res->message = "急停锁存已清除，仍需重新使能";
+}
+
+bool Tiangong2ProBodyHW::readyForOutput() const
+{
+  const auto now = nowNs();
+  return active_ && status_seen_ && !estop_latched_ && !estop_active_ &&
+    power_ns_ > 0 && now - power_ns_ < 3000000000LL &&
+    command_ns_ > 0 && now - command_ns_ < 100000000LL &&
+    now - status_stamp_ns_ < 100000000LL;
 }
 
 // ============================================================================
@@ -518,32 +551,45 @@ hardware_interface::return_type Tiangong2ProBodyHW::write(
     return hardware_interface::return_type::ERROR;
   }
 
-  // 软急停闩锁: 冻结下发。位置模式是绝对目标, 不发布 = 臂停在原处, 因此这里
-  // 直接 return, 不需要补发任何"保持"指令。
-  if (estop_latched_.load(std::memory_order_relaxed)) {
-    RCLCPP_ERROR_THROTTLE(
-      get_logger(), *get_clock(), 2000,
-      "急停闩锁中: 已停止下发指令 (调用 '%s' 复位)。", clear_estop_service_.c_str());
+  if (!enabled_ || !readyForOutput()) {
+    if (enabled_.exchange(false)) {
+      RCLCPP_ERROR(get_logger(), "状态或指令失效，已撤销使能");
+    }
+    first_write_ = true;
     return hardware_interface::return_type::OK;
   }
-
-  // 纯转发: command interface 上有什么就发什么, 不限幅、不限速、不做斜坡。
-  // 取不到句柄/句柄未就绪的关节保留上一周期的值 (cmd_msg_ 是复用的)。
+  if (reset_output_.exchange(false)) {
+    first_write_ = true;
+  }
+  double measured[kMaxJoints];
+  snapshotPositions(measured);
   for (std::size_t i = 0; i < joints_.size(); ++i) {
     double target = 0.0;
-    if (!get_command(pos_cmd_handle_[i], target, false)) {
-      continue;
+    if (!get_command(pos_cmd_handle_[i], target, false) || !std::isfinite(target) ||
+      std::abs(target - measured[i]) > (first_write_ ? 0.01 : 0.05) ||
+      (!first_write_ && std::abs(target - cmd_msg_.cmds[i].pos) > 0.01))
+    {
+      enabled_ = false;
+      first_write_ = true;
+      RCLCPP_ERROR(get_logger(), "关节 %zu 指令无效或偏差过大，已撤销使能", i);
+      return hardware_interface::return_type::OK;
     }
     const auto & cfg = joints_[i];
     auto & c = cmd_msg_.cmds[i];
     c.name = cfg.motor_id;
-    c.pos = static_cast<float>(target);
+    c.pos = static_cast<float>(first_write_ ? measured[i] : target);
     c.spd = static_cast<float>(cfg.spd);
     c.cur = static_cast<float>(cfg.cur);
   }
 
   cmd_msg_.header.stamp = time;
-  cmd_pub_->publish(cmd_msg_);
+  if (enabled_ && readyForOutput()) {
+    cmd_pub_->publish(cmd_msg_);
+    if (first_write_) {
+      RCLCPP_INFO(get_logger(), "已从实测关节角开始输出");
+      first_write_ = false;
+    }
+  }
   return hardware_interface::return_type::OK;
 }
 

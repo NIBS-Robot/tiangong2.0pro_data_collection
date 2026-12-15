@@ -1,3 +1,8 @@
+#!/usr/bin/env bash
+if [[ ${1:-} == --real ]]; then
+  export TIANGONG_REAL_ARMS=1
+  source /home/ws/install/setup.bash
+fi
 cd astrabot_data_collection-cn_data_collection_0303
 source .venv/bin/activate
 source /opt/ros/jazzy/setup.bash

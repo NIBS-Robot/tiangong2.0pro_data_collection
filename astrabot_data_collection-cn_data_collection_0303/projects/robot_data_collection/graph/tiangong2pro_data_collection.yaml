@@ -255,7 +255,6 @@ nodes:
         SKILL_CONFIG: ../config/tiangong2pro/tiangong2pro_test.yaml
         SKILL_LIBRARY_PATH: ../../robot_planning/skill/skill_library/tiangong2pro
         # No RESUME_PATH: each run starts a new dataset under graph/data/.
-        RESUME_PATH: "/root/tiangong2.0pro_data_collection/astrabot_data_collection-cn_data_collection_0303/projects/robot_data_collection/graph/data/dataset_2026-11-13_15-30-29_pose"
         VIDEO_ENCODE_METHOD: imageio
         IMAGE_WRITER_THREADS: 8
         SEND_INSTRUCTION: 1

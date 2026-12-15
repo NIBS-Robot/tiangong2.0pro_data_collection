@@ -79,7 +79,7 @@ private:
     const std::string & name, const geometry_msgs::msg::Pose & pose)
   {
     visualization_msgs::msg::InteractiveMarker marker;
-    marker.header.frame_id = "pelvis";
+    marker.header.frame_id = "waist_yaw_link";
     marker.name = name;
     marker.description = name;
     marker.scale = 0.15;

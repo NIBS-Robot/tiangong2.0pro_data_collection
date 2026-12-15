@@ -120,8 +120,8 @@ if (next.joints) {
 
 在 Jazzy 容器的 /home/ws 目录执行 `bash start_tiangong2pro_rviz.sh solver:=analytical`。这会启动仲裁、模拟关节反馈、robot_state_publisher、RViz 和一个控制节点。切换前退出已有仿真。省略 solver 或传入 `solver:=lqr` 使用 LQR。两个 launch 入口都在启动时选定同一个节点的求解模式，不能同时启动两个入口控制同一话题。
 
-- `/reference/pose` 经仲裁转到 `/reference/cmd`。String 中的 left_arm、right_arm 可独立更新，position 为 pelvis 坐标系下的绝对米制目标，orientation 为 xyzw 四元数。握键相对位姿已由上游处理。
-- 解析模式要求 `/joint_states` 单帧含 14 个手臂关节和 body_yaw_joint。用 Pinocchio 真实 TCP 和腰姿态反馈计算下一帧。输出为 `/tiangong2pro_arm_forward_position_controller/commands` 的 Float64MultiArray，先左后右。
+- `/reference/pose` 经仲裁转到 `/reference/cmd`。String 中的 left_arm、right_arm 可独立更新，position 为 `waist_yaw_link` 坐标系下的绝对米制目标，orientation 为 xyzw 四元数。握键相对位姿已由上游处理。
+- 解析模式要求 `/joint_states` 单帧含 14 个手臂关节。用 Pinocchio 计算上身到真实 TCP 的相对变换，无需腰角反馈。输出为 `/tiangong2pro_arm_forward_position_controller/commands` 的 Float64MultiArray，先左后右。
 - 在位置和旋转速度约束下插值，以实测 J7 估计 20 mm 腕偏置，将下一帧目标转换为等效球形腕模型输入。解析库自身保持简化模型。关节步长由速度配置和 URDF 决定；求解失败时依次减半步长，每臂每周期最多求解五次。不可达目标可能先跟踪至可行边界，找不到可行步则保持上次指令。
 - 200 Hz 是默认定时器频率，未提供硬实时调度保证。状态超过 state_timeout 时保持双臂，目标超过 reference_timeout 时保持相应手臂。角度优化使用 AngleWeights 默认值。LQR 权重与零空间配置只对 LQR 有效。
 - 普通 `tiangong2pro_differential_ik.launch.py` 默认 publish_enabled=false。离线回归测试在构建该包时启用 BUILD_TESTING 后运行 `ctest --test-dir build/tiangong2pro_differential_ik --output-on-failure`。测试使用独立话题，无需启动真实机器人。

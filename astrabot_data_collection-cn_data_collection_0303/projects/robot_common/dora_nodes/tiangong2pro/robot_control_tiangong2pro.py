@@ -7,14 +7,13 @@ surface replaced:
 - arm joint names: shoulder_pitch/roll/yaw_{l,r}_joint, elbow_pitch/yaw_{l,r}_joint,
   wrist_pitch/roll_{l,r}_joint,
 - head: 3 joints (head_yaw / head_pitch / head_roll), observation only,
-- base frame: "pelvis" (the URDF has no base_link),
+- base frame: waist_yaw_link,
 - no chassis: no /odom or /ecu/cmd_vel subscription, no chassis state/action,
 - gripper: observation comes from the gripper controller feedback; commanding the
   gripper is opt-in via GRIPPER_CMD_TOPIC_LEFT / GRIPPER_CMD_TOPIC_RIGHT so the same
   code runs on the simulation stack (which has no gripper).
 
-The /reference/pose JSON contract is unchanged (xyzw quaternion), which is what the
-tiangong2pro MPC stack (astrabot_arbitration -> /reference/cmd -> MPC/MRT) consumes.
+The /reference/pose JSON contains torso-relative poses (metres, xyzw).
 """
 import os
 import time
@@ -31,6 +30,7 @@ from typing import Literal
 from collections import deque
 from scipy.spatial.transform import Rotation as R
 
+from robot_common.dora_nodes.tiangong2pro.frames import ARM_BASE_FRAME
 from robot_common.utils.astrabot.transform_util import Transform, Rotation
 from robot_common.utils.astrabot.utils import track_frequency
 from robot_common.dora_nodes.astrabot.filter import SlidingWindowPoseFilter
@@ -46,25 +46,15 @@ class Tiangong2ProRobotController(Node):
                          "wrist_roll_r_joint"]
     HEAD_JOINTS_NAME = ["head_yaw_joint", "head_pitch_joint", "head_roll_joint"]
 
-    # Initial dual-arm pose, taken from the repo-root `init_pos` record: the
-    # per-joint readback of motors 11-17 / 21-27 plus the two TCP poses that
-    # `tf2_echo pelvis {left,right}_tcp_link` printed at that moment.
-    # Joint order matches LEFT/RIGHT_JOINTS_NAME, i.e. the order the forward
-    # position controller expects in its 14-dim command.
+    # Initial joint angles from init_pos, in forward controller order.
     INITIAL_JOINTS = {  # rad
         'left': [1.2743, 0.5710, 0.6135, -2.0426, 0.5849, -0.4138, -0.6306],
         'right': [0.8031, -0.7696, 0.1040, -2.0409, -0.3665, -0.1834, 0.0980],
     }
-    INITIAL_TCP_POSE = {  # (position, orientation xyzw), pelvis frame
-        'left': ([0.055, 0.424, 0.155], [-0.085, -0.581, -0.294, 0.754]),
-        'right': ([0.135, -0.314, 0.068], [0.112, -0.564, 0.276, 0.770]),
-    }
-    # Joint command topic of the forward position controller (the name is fixed
-    # by task.info's follow_topic_name).
     ARM_CMD_TOPIC = "/tiangong2pro_arm_forward_position_controller/commands"
 
     # Frame names
-    BASE_LINK = "pelvis"
+    BASE_LINK = ARM_BASE_FRAME
     LEFT_TCP_LINK = "left_tcp_link"
     RIGHT_TCP_LINK = "right_tcp_link"
 
@@ -102,9 +92,10 @@ class Tiangong2ProRobotController(Node):
 
     def _init_ros_components(self):
         # publishers
+        real_arms = os.getenv('TIANGONG_REAL_ARMS') == '1'
         self.pub_dict = {
             'action': self.create_publisher(String, "/reference/pose", 10),
-            'arm_cmd': self.create_publisher(Float64MultiArray, self.ARM_CMD_TOPIC, 10),
+            'arm_cmd': None if real_arms else self.create_publisher(Float64MultiArray, self.ARM_CMD_TOPIC, 10),
             'vr_left_ee': self.create_publisher(Pose, "/tiangong2pro/left_ee_vr/pose", 10),
             'vr_right_ee': self.create_publisher(Pose, "/tiangong2pro/right_ee_vr/pose", 10),
             'fiter_left_ee': self.create_publisher(Pose, "/tiangong2pro/left_ee_filter/pose", 10),
@@ -115,7 +106,7 @@ class Tiangong2ProRobotController(Node):
         # the real robot topics are configured via env.
         for side, var in (('left', "GRIPPER_CMD_TOPIC_LEFT"), ('right', "GRIPPER_CMD_TOPIC_RIGHT")):
             topic = os.getenv(var, "").strip()
-            if topic:
+            if topic and not real_arms:
                 self.pub_dict[f'{side}_gripper'] = self.create_publisher(Float64, topic, 10)
                 print(f"[tiangong2pro_robot_controller]: {side} gripper command topic: {topic}")
             else:
@@ -525,7 +516,7 @@ class Tiangong2ProRobotController(Node):
         filtered=False broadcasts abs_vr_pose, the unfiltered target computed in
         abs_quat_to_rot6d; filtered=True broadcasts the sliding-window smoothed
         pose, which is the one actually handed to /reference/pose. Both are
-        expressed in the pelvis frame, so RViz can overlay them on the measured
+        expressed in the waist_yaw_link frame, so RViz can overlay them on the measured
         left/right_tcp_link to spot a teleop frame mismatch.
         """
         try:
@@ -588,9 +579,11 @@ class Tiangong2ProRobotController(Node):
         The current joint angles are interpolated towards the initial joint
         angles over RESET_DURATION and streamed as a 14-dim [left | right]
         absolute joint command on the forward position controller topic, which
-        tiangong2pro_hardware forwards to the vendor driver, and the saved
-        robot state is then rewritten to the initial pose.
+        tiangong2pro_hardware forwards to the vendor driver, then refresh the
+        anchors from measured torso-relative TF.
         """
+        if self.pub_dict['arm_cmd'] is None:
+            return
         start = np.array([self.joint_positions[side] for side in ('left', 'right')], dtype=float)
         target = np.array([self.INITIAL_JOINTS[side] for side in ('left', 'right')], dtype=float)
 
@@ -606,21 +599,10 @@ class Tiangong2ProRobotController(Node):
         print(f"[tiangong2pro_robot_controller]: initial joint command sent to "
               f"{self.ARM_CMD_TOPIC} ({len(cmd.data)} joints) ...")
 
-        # The reset bypasses the teleop path, so update the saved robot state
-        # here: joint angles plus the EE anchors (origin / current / VR targets).
+        # Re-anchor from measured TCPs, never from the historical pelvis poses.
+        self.get_state()
         for side in ('left', 'right'):
-            self.joint_positions[side] = [float(v) for v in self.INITIAL_JOINTS[side]]
-            position, orientation = self.INITIAL_TCP_POSE[side]
-            init_pose = Transform(
-                rotation=Rotation.from_quat(orientation),
-                translation=np.array(position, dtype=float)
-            )
-            self.ee_states[side]['origin'] = init_pose
-            self.ee_states[side]['current_ee_pose'] = init_pose
-            self.ee_states[side]['vr_ee_pose'] = init_pose
-            self.ee_states[side]['vr_ee_pose_filter'] = init_pose
-
-        # Reset pose filters
+            self.set_new_origin(side)
         self.reset_pose_filters()
 
     def renew_ee_pose(self):

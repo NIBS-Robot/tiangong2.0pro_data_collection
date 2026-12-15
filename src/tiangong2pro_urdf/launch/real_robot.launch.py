@@ -14,27 +14,7 @@ Gazebo 不在了就没人做的事:
     robot_state_publisher               →  robot_state_publisher
     spawner x2                          →  spawner x2 (同名同参数)
 
-控制器名 / 关节顺序 / 接口名与仿真逐字节一致 —— 这是仿真->真机能"丝滑"
-迁移的关键。DLS 控制器直接复用同一个位置控制器话题。
-
-★ 硬件接口是**纯转发层**: write() 每周期把 command interface 上的位置原样发到
-  /arm/cmd_pos, 不限幅、不限速、不做软启动、不看指令看门狗 —— 那些由上游
-  (DLS / 仲裁) 与下游 (厂商驱动器) 各自负责。它只保留两条与"转发"正交的东西:
-  软急停闩锁 (~/clear_estop 复位) 与 /arm/status 断流判错。
-
-★ 由此产生一条硬性启动顺序要求: 上游 DLS 必须先就绪并把参考置为当前位姿,
-  再激活本硬件接口。本层不做 arming (首条指令不取实测位置), 激活后第一个 write()
-  就会按 command interface 上的初值下发 —— 上游没起来时那个初值是控制器初值,
-  机械臂会朝它跳。
-
-前置条件: 真机 SDK (body_control) 必须先跑起来。
-        硬件接口的 on_activate **不会**因为收不到 /arm/status 就拒绝激活
-        (CM 启动时 configure→activate 只隔 ~20 µs, 那样会让真机链路永远起不来);
-        它只打一条 WARN。
-        若 SDK 压根没跑, read() 会在激活后 status_startup_timeout_ms_ (默认 5 s)
-        仍收不到 /arm/status 时报 ERROR, 让 controller_manager 停下。
-        更稳妥的做法是照搬 start_tiangong2pro_real.sh 阶段 0 的预检查,
-        不要指望 on_activate 拦截。
+先启动厂商 body_control。硬件插件默认禁止输出，激活控制器后还需显式使能。
 
 用法:
     ros2 launch tiangong2pro_urdf real_robot.launch.py
@@ -78,17 +58,8 @@ def generate_launch_description():
     # 展开 xacro -> robot_description
     # ================================================================
 
-    # body_yaw_joint 在真机上不由我们控制 (腰部归厂商 body_control 管, 硬件接口
-    # 只注册了 14 个臂关节), 所以 /joint_states 里没有它 -> robot_state_publisher
-    # 不会发布 pelvis -> waist_yaw_link 这段变换 -> pelvis 以下的整条 TF 链断开,
-    # 两条臂的 TCP 全都取不到。仿真里没这问题, 因为仿真的硬件接口把腰也注册了。
-    #
-    # 这里把它改成 fixed: 固定关节走 /tf_static, 不看 /joint_states, 于是这条
-    # 变换无条件发出来, TF 链重新连通。改成固定暗含"腰在零位"—— 这跟 DLS
-    # 模型的假设本来就一致 (body_yaw 固定在 0), 所以是真机上前提条件
-    # 的一部分: 上电后必须先把腰摆到零位。URDF 里没有别的办法做这件事:
-    # 源描述 tiangong2.0_pro_urdf.urdf 是共享的, 直接改会连带破坏 Gazebo
-    # (仿真的 gazebo_control.xacro 把 body_yaw 注册成了受控关节)。
+    # 硬件只发布 14 个臂关节。保留静态零腰角用于全身模型显示，
+    # 这段 TF 不代表实测腰角。双臂控制和采集从 waist_yaw_link 起算。
     _BODY_YAW_FIXED = (
         '<joint name="body_yaw_joint" type="fixed">\n'
         '    <origin xyz="0 0 0" rpy="0 0 0"/>\n'

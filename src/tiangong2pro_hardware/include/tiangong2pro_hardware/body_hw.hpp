@@ -3,23 +3,7 @@
 // 天工2.0 Pro 上身真机 ros2_control 硬件接口
 //
 // 把天工官方 SDK (bodyctrl_msgs) 包成 hardware_interface::SystemInterface,
-// 使仿真链路上的 ForwardCommandController / joint_state_broadcaster / DLS
-// 全部原样复用到真机, 仿真->真机只换 <plugin> 一行。
-//
-//   /arm/cmd_pos  <--  本插件  <--  ForwardCommandController  <--  MRT (200 Hz)
-//   /arm/status   -->  本插件  -->  joint_state_broadcaster  -->  /joint_states
-//
-// 本插件是**纯转发层**: write() 每周期把 command interface 上的位置原样写进
-// /arm/cmd_pos, 不限幅、不限速、不做软启动、不看门狗。运动层面的安全由上游
-// (MPC / 仲裁) 与下游 (厂商驱动器) 各自负责, 本层只保留两条与"转发"正交的
-// 东西, 它们管的是"收不到东西时怎么办"而不是"指令合不合格":
-//   * 软急停闩锁 —— /power/board/key_status 报急停后停止下发, 复位靠 Trigger 服务;
-//   * /arm/status 断流判错 —— 读方向拿不到实测状态就让 controller_manager 停下来。
-//
-// 线程模型: 状态方向用 seqlock (回调线程写, read() 读);
-//           指令方向无共享状态, write() 自己发 (它本就跑在 controller_manager
-//           的更新循环里), 不需要额外线程。
-
+// 复用 ForwardCommandController。启动时禁止写入，现场显式使能后才发送位置指令。
 #ifndef TIANGONG2PRO_HARDWARE__BODY_HW_HPP_
 #define TIANGONG2PRO_HARDWARE__BODY_HW_HPP_
 
@@ -43,6 +27,8 @@
 #include <bodyctrl_msgs/msg/motor_status_msg.hpp>
 #include <bodyctrl_msgs/msg/power_board_key_status.hpp>
 #include <std_srvs/srv/trigger.hpp>
+#include <std_srvs/srv/set_bool.hpp>
+#include <std_msgs/msg/float64_multi_array.hpp>
 
 namespace tiangong2pro_hardware
 {
@@ -123,13 +109,12 @@ private:
   std::string estop_topic_{"/power/board/key_status"};
   std::string clear_estop_service_{"~/clear_estop"};
 
-  // 下发通道只有一条: /arm/cmd_pos (位置模式), 也就是 arm_cmd_topic_。
-  //
-  // 曾经还有第二条 "vel" 速度通道 (/arm/cmd_vel + vel_servo_gain 组成一个 P 伺服),
-  // 立论前提是"真机臂不跟随位置指令"。2026-09-20 重测证伪了那个前提: 位置模式一直
-  // 是好的, 当时的结论源自探针的测量 bug。速度通道独有的失效模式是**停发速度指令
-  // ≠ 停住**, 不值得留 —— 位置模式是绝对目标, 停发指令臂就保持在原地, 断流、失能、
-  // 崩溃都天然安全, 这也是本插件可以只做纯转发的前提。
+  bool readyForOutput() const;
+  rclcpp::Service<std_srvs::srv::SetBool>::SharedPtr enable_srv_;
+  rclcpp::Subscription<std_msgs::msg::Float64MultiArray>::SharedPtr command_watch_;
+  std::atomic<std::int64_t> power_ns_{0}, command_ns_{0};
+  std::atomic<bool> enabled_{false}, reset_output_{false};
+  bool first_write_{true};  // 仅控制循环访问
 
   double status_timeout_ms_{500.0};   ///< 运行中 /arm/status 断流判据 (激活之后)
   /// 启动期"一帧都没收到"的宽限期。要比 status_timeout_ms_ 宽松得多:

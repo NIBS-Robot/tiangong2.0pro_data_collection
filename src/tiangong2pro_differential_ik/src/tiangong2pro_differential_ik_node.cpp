@@ -128,11 +128,9 @@ public:
       std::vector<std::string>(
         kArmJointNames.begin() + kArmJointCount, kArmJointNames.end()));
     buildJointIndex();
-    if (analytical_) {
-      waist_frame_ = model_.getFrameId("waist_yaw_link");
-      if (waist_frame_ == model_.nframes || !joint_q_index_.count("body_yaw_joint")) {
-        throw std::invalid_argument("Analytical IK requires Tiangong waist feedback");
-      }
+    waist_frame_ = model_.getFrameId("waist_yaw_link");
+    if (waist_frame_ == model_.nframes) {
+      throw std::invalid_argument("Missing arm base frame waist_yaw_link");
     }
     const bool enabled = declare_parameter<bool>("nullspace_enabled", false);
     const double gain = declare_parameter<double>("nullspace_gain", 1.5);
@@ -251,13 +249,11 @@ private:
 
     std::lock_guard<std::mutex> lock(state_mutex_);
     Eigen::VectorXd next = q_state_;
-    bool waist_present = false;
     std::array<bool, kCommandCount> arm_positions_present{};
     for (std::size_t i = 0; i < message->name.size(); ++i) {
       const auto joint = joint_q_index_.find(message->name[i]);
       if (joint != joint_q_index_.end() && std::isfinite(message->position[i])) {
         next[joint->second] = message->position[i];
-        waist_present |= message->name[i] == "body_yaw_joint";
       }
       for (std::size_t arm_index = 0; arm_index < kCommandCount; ++arm_index) {
         if (message->name[i] == kArmJointNames[arm_index] &&
@@ -274,10 +270,6 @@ private:
       RCLCPP_ERROR_THROTTLE(
         get_logger(), *get_clock(), 2000,
         "/joint_states does not contain all 14 finite arm joint positions");
-      return;
-    }
-    if (analytical_ && !waist_present) {
-      RCLCPP_WARN_THROTTLE(get_logger(), *get_clock(), 2000, "Missing body_yaw_joint");
       return;
     }
     q_state_.swap(next);
@@ -344,8 +336,7 @@ private:
     Eigen::VectorXd & command)
   {
     const auto side = chain.name == "left_arm" ? ik::Side::Left : ik::Side::Right;
-    const auto & waist = data_.oMf[waist_frame_];
-    const auto & tcp = data_.oMf[chain.frame_id];
+    const auto tcp = data_.oMf[waist_frame_].actInv(data_.oMf[chain.frame_id]);
     ik::Joints seed, last, bounds;
     const double max_step = control_period_ * lqr_config_.max_joint_speed;
     for (int i = 0; i < 7; ++i) {
@@ -354,7 +345,7 @@ private:
       bounds[i] = std::min(max_step, control_period_ * model_.velocityLimit[chain.v_indices[i]]);
     }
 
-    // References are absolute pelvis-frame poses after VR grip anchoring.
+    // References are absolute waist_yaw_link poses after VR grip anchoring.
     const Eigen::Vector3d delta = target.position - tcp.translation();
     const Eigen::Quaterniond start(tcp.rotation());
     const double distance = delta.norm();
@@ -377,10 +368,8 @@ private:
       Eigen::Vector3d::UnitZ());
     for (int attempt = 0; attempt < 5; ++attempt, fraction *= 0.5) {
       ik::Pose goal;
-      goal.rotation = waist.rotation().transpose() *
-        start.slerp(fraction, target.orientation).toRotationMatrix();
-      goal.position = waist.rotation().transpose() *
-        (tcp.translation() + fraction * delta - waist.translation()) + goal.rotation * offset;
+      goal.rotation = start.slerp(fraction, target.orientation).toRotationMatrix();
+      goal.position = tcp.translation() + fraction * delta + goal.rotation * offset;
       const auto result = ik::inverseOptimal(side, goal, seed, bounds.minCoeff());
       if (!result.joints) {
         if (result.status == ik::Status::InvalidInput) {
@@ -419,10 +408,14 @@ private:
     Eigen::VectorXd & q_command,
     double & position_error, double & orientation_error_out, double & min_singular_value)
   {
-    const auto & current_pose = data_.oMf[chain.frame_id];
+    // LOCAL_WORLD_ALIGNED uses world axes. Rotate the waist-relative errors
+    // into those axes, keeping the Jacobian restricted to arm joints.
+    const auto & waist = data_.oMf[waist_frame_];
+    const auto current_pose = waist.actInv(data_.oMf[chain.frame_id]);
     Eigen::VectorXd task_error(6);
-    task_error.head<3>() = target.position - current_pose.translation();
-    task_error.tail<3>() = rotationError(target.orientation.toRotationMatrix(), current_pose.rotation());
+    task_error.head<3>() = waist.rotation() * (target.position - current_pose.translation());
+    task_error.tail<3>() = waist.rotation() *
+      rotationError(target.orientation.toRotationMatrix(), current_pose.rotation());
 
     Eigen::MatrixXd full_jacobian = Eigen::MatrixXd::Zero(6, model_.nv);
     pinocchio::getFrameJacobian(

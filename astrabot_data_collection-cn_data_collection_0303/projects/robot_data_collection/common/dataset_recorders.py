@@ -18,6 +18,7 @@ from pathlib import Path
 from robot_common.utils.utils_fn import log_say
 from robot_common.robot_setups import RobotSetupConfig
 from robot_common.data_types import DatasetEpisodeQuality
+from robot_common.dora_nodes.tiangong2pro.frames import ARM_BASE_FRAME
 from robot_data_collection.dataset.lerobot_dataset_manager import LeRobotDatasetManager
 from robot_common.data_transform.utils import convert_feature_meta_to_lerobot_features
 from enum import Enum
@@ -231,6 +232,8 @@ class LeRobotDatasetRecorder:
                 task_id=self.task_id,
                 live_upload=live_upload,
             )
+            if robot_type == "tiangong2pro" and self.dataset.meta.info.get("ee_pose_frame") != ARM_BASE_FRAME:
+                raise ValueError(f"Cannot resume: expected ee_pose_frame={ARM_BASE_FRAME}. Start a new dataset.")
             self.dataset.start_image_writer(num_threads=self.image_writer_threads)
             self.episode_saved = self.dataset.meta.info["total_episodes"]
             self.episode_count = self.episode_saved
@@ -259,6 +262,9 @@ class LeRobotDatasetRecorder:
                 live_upload=live_upload,
                 bucket_name=bucket_name,
             )
+            if robot_type == "tiangong2pro":
+                self.dataset.meta.info["ee_pose_frame"] = ARM_BASE_FRAME
+                self.dataset.meta.save_info()
             # - if episode_count = episode_saved + 1 , a new episode is started and yet to be saved.
             # - if episode_count = episode_saved, the dataset is ready to be saved.
             self.episode_saved = 0  # Number of episodes saved.
