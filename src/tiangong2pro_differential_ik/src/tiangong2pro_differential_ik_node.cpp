@@ -53,6 +53,7 @@ struct ArmChain
 {
   std::string name;
   pinocchio::FrameIndex frame_id{0};
+  std::vector<double> posture_reference;
   std::vector<Eigen::Index> q_indices;
   std::vector<Eigen::Index> v_indices;
 };
@@ -113,6 +114,41 @@ public:
       std::vector<std::string>(
         kArmJointNames.begin() + kArmJointCount, kArmJointNames.end()));
     buildJointIndex();
+    const bool enabled = declare_parameter<bool>("nullspace_enabled", false);
+    const double gain = declare_parameter<double>("nullspace_gain", 1.5);
+    lqr_config_.nullspace_max_speed = declare_parameter<double>("nullspace_max_speed", 0.5);
+    posture_weights_ = declare_parameter<std::vector<double>>(
+      "posture_weights", {0.2, 0.4, 0.3, 1.0, 0.2, 0.1, 0.1});
+    left_arm_->posture_reference = declare_parameter<std::vector<double>>(
+      "left_posture_reference", {0.0, 0.17, 0.0, -1.047, 0.0, 0.0, 0.0});
+    right_arm_->posture_reference = declare_parameter<std::vector<double>>(
+      "right_posture_reference", {0.0, -0.17, 0.0, -1.047, 0.0, 0.0, 0.0});
+    if (enabled) {
+      if (!std::isfinite(gain) || gain < 0.0 ||
+        !std::isfinite(lqr_config_.nullspace_max_speed) || lqr_config_.nullspace_max_speed <= 0.0 ||
+        posture_weights_.size() != kArmJointCount)
+      {
+        throw std::invalid_argument("Invalid nullspace gain, speed or weight count");
+      }
+      for (const auto * arm : {&*left_arm_, &*right_arm_}) {
+        if (arm->posture_reference.size() != kArmJointCount) {
+          throw std::invalid_argument(arm->name + " requires seven posture angles");
+        }
+        for (std::size_t i = 0; i < kArmJointCount; ++i) {
+          const auto q = arm->q_indices[i];
+          const double ref = arm->posture_reference[i];
+          if (!std::isfinite(ref) || ref < model_.lowerPositionLimit[q] ||
+            ref > model_.upperPositionLimit[q] || !std::isfinite(posture_weights_[i]) ||
+            posture_weights_[i] < 0.0)
+          {
+            throw std::invalid_argument(arm->name + " invalid posture reference or weight");
+          }
+        }
+      }
+      nullspace_gain_ = gain;
+    }
+    RCLCPP_INFO(get_logger(), "Nullspace gain %.3f, speed limit %.3f rad/s",
+      nullspace_gain_, lqr_config_.nullspace_max_speed);
 
     command_publisher_ =
       create_publisher<std_msgs::msg::Float64MultiArray>(command_topic_, 10);
@@ -293,9 +329,19 @@ private:
         full_jacobian.col(chain.v_indices[i]);
     }
 
-    // shortcut: no elbow-swivel nullspace target yet; add it if long cyclic motions drift posture.
+    Eigen::VectorXd posture_velocity;
+    if (nullspace_gain_ > 0.0) {
+      posture_velocity.resize(chain.q_indices.size());
+      for (std::size_t i = 0; i < chain.q_indices.size(); ++i) {
+        posture_velocity[i] = nullspace_gain_ * posture_weights_[i] *
+          (chain.posture_reference[i] - q_state[chain.q_indices[i]]);
+      }
+    }
     const auto result = tiangong2pro::differential_ik::computeLqrStep(
-      arm_jacobian, task_error, lqr_config_, control_period_, lower, upper);
+      arm_jacobian, task_error, lqr_config_, control_period_, lower, upper, posture_velocity);
+    RCLCPP_DEBUG_THROTTLE(get_logger(), *get_clock(), 1000,
+      "%s elbow=%.3f rad, nullspace=%.4f rad/s", chain.name.c_str(),
+      q_state[chain.q_indices[3]], result.nullspace_speed);
     for (std::size_t i = 0; i < chain.q_indices.size(); ++i) {
       const auto q_index = chain.q_indices[i];
       q_command[q_index] = clampJoint(
@@ -409,6 +455,8 @@ private:
   double state_timeout_{0.10};
   double reference_timeout_{0.20};
   LqrConfig lqr_config_;
+  double nullspace_gain_{0.0};
+  std::vector<double> posture_weights_;
 
   pinocchio::Model model_;
   pinocchio::Data data_;

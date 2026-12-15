@@ -57,6 +57,33 @@ int main()
     redundant, error, config, dt, Eigen::VectorXd::Zero(7), Eigen::VectorXd::Zero(7));
   check(locked.dq.isZero() && locked.task_velocity.isZero(), "all joints blocked");
 
+  // A redundant elbow/wrist pair can change posture without changing the task.
+  Eigen::MatrixXd arm = jacobian;
+  arm.col(6) = arm.col(3);
+  Eigen::VectorXd posture = Eigen::VectorXd::Zero(7);
+  posture[3] = -1.5;
+  lower.setConstant(-2.0);
+  upper.setConstant(2.0);
+  const auto primary = computeLqrStep(arm, error, config, dt, lower, upper);
+  const auto optimized = computeLqrStep(arm, error, config, dt, lower, upper, posture);
+  check(optimized.dq[3] < 0.0 && optimized.nullspace_speed > 0.0 &&
+    optimized.nullspace_speed <= config.nullspace_max_speed + 1e-12, "bounded elbow flexion");
+  check((arm * (optimized.dq - primary.dq)).norm() < 1e-10, "preserves primary task");
+  check(primary.dq[3] == 0.0 && primary.nullspace_speed == 0.0, "disabled by default");
+  lower[3] = -0.01;
+  const auto partial = computeLqrStep(arm, error, config, dt, lower, upper, posture);
+  check(std::abs(partial.dq[3] + 0.01) < 1e-12 &&
+    (arm * (partial.dq - primary.dq)).norm() < 1e-10, "scale entire nullspace step");
+  lower[3] = 0.0;
+  check(computeLqrStep(arm, error, config, dt, lower, upper, posture).dq.isApprox(primary.dq),
+    "no outward motion at elbow limit");
+  auto tight = config;
+  tight.max_joint_speed = primary.dq.norm();
+  check(computeLqrStep(arm, error, tight, dt, {}, {}, posture).dq.isApprox(primary.dq),
+    "no posture motion without speed budget");
+  check(computeLqrStep(jacobian, error, config, dt, {}, {}, posture).nullspace_speed < 1e-12,
+    "cannot force elbow when constrained by task");
+
   Eigen::MatrixXd singular(6, 2);
   singular.setZero();
   singular(0, 0) = 1.0;

@@ -20,6 +20,7 @@ struct LqrConfig
   double max_linear_speed{0.25};
   double max_angular_speed{0.75};
   double max_joint_speed{2.0};
+  double nullspace_max_speed{0.5};
 };
 
 struct LqrResult
@@ -28,6 +29,7 @@ struct LqrResult
   Eigen::VectorXd task_velocity;
   double min_singular_value{0.0};
   bool saturated{false};
+  double nullspace_speed{0.0};
 };
 
 template<typename Derived>
@@ -101,7 +103,8 @@ inline LqrResult computeLqrStep(
   const Eigen::Ref<const Eigen::MatrixXd> & jacobian,
   const Eigen::Ref<const Eigen::VectorXd> & task_error,
   const LqrConfig & config, double dt,
-  const Eigen::VectorXd & lower = {}, const Eigen::VectorXd & upper = {})
+  const Eigen::VectorXd & lower = {}, const Eigen::VectorXd & upper = {},
+  const Eigen::VectorXd & posture_velocity = {})
 {
   const bool bounded = lower.size() || upper.size();
   if (bounded && (lower.size() != jacobian.cols() || upper.size() != jacobian.cols() ||
@@ -147,7 +150,38 @@ inline LqrResult computeLqrStep(
     result.dq = 0.5 * (clipped + result.dq);
     limitSpeeds(result, jacobian, config);
   }
-  result.min_singular_value = Eigen::JacobiSVD<Eigen::MatrixXd>(jacobian).singularValues().minCoeff();
+  // Reuse the diagnostic SVD of the original Jacobian, even after a bounded solve.
+  Eigen::JacobiSVD<Eigen::MatrixXd> svd(
+    jacobian, posture_velocity.size() ? Eigen::ComputeFullV : 0);
+  result.min_singular_value = svd.singularValues().minCoeff();
+  if (posture_velocity.size()) {
+    if (posture_velocity.size() != jacobian.cols() || !posture_velocity.allFinite() ||
+      !std::isfinite(config.nullspace_max_speed) || config.nullspace_max_speed <= 0.0)
+    {
+      throw std::invalid_argument("Invalid nullspace velocity or speed limit");
+    }
+    const auto basis = svd.matrixV().rightCols(jacobian.cols() - svd.rank());
+    const Eigen::VectorXd secondary = basis * (basis.transpose() * posture_velocity);
+    // Scale the whole secondary step. Per-joint clipping would break J * secondary = 0.
+    const double remaining = std::max(0.0, config.max_joint_speed - result.dq.norm());
+    double scale = normLimitScale(secondary, std::min(config.nullspace_max_speed, remaining));
+    if (bounded) {
+      for (Eigen::Index i = 0; i < secondary.size(); ++i) {
+        if (secondary[i] > 0.0) {
+          scale = std::min(scale, (upper[i] - result.dq[i]) / secondary[i]);
+        } else if (secondary[i] < 0.0) {
+          scale = std::min(scale, (lower[i] - result.dq[i]) / secondary[i]);
+        }
+      }
+    }
+    const Eigen::VectorXd delta = std::max(0.0, scale) * secondary;
+    if (!delta.allFinite()) {
+      throw std::runtime_error("Non-finite nullspace step");
+    }
+    result.dq += delta;
+    result.nullspace_speed = delta.norm();
+    result.task_velocity = jacobian * result.dq;
+  }
   return result;
 }
 

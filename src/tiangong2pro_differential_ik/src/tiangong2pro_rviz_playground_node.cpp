@@ -162,7 +162,11 @@ private:
   rclcpp::TimerBase::SharedPtr joint_state_timer_;
 
   std::mutex data_mutex_;
-  std::array<double, kArmJointCount> joint_positions_{};
+  // Start both elbows at -60 degrees to avoid the near-straight IK branch.
+  static constexpr double kInitialElbowPitch = -1.0471975511965976;
+  std::array<double, kArmJointCount> joint_positions_{
+    0.0, 0.0, 0.0, kInitialElbowPitch, 0.0, 0.0, 0.0,
+    0.0, 0.0, 0.0, kInitialElbowPitch, 0.0, 0.0, 0.0};
 };
 
 int main(int argc, char ** argv)
