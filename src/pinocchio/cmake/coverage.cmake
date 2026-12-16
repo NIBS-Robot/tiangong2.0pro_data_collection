@@ -4,12 +4,23 @@
 # Author: Guilhem Saurel
 #
 
+# .rst: .. ifmode:: internal
+#
+# .. variable:: ENABLE_COVERAGE
+#
+# When this is ON, coverage compiler flags are enabled. Disabled for MSVC.
+
 if(NOT MSVC)
   option(ENABLE_COVERAGE "Enable C++ and Python code coverage" OFF)
 else()
   set(ENABLE_COVERAGE OFF)
 endif()
 
+# .rst: .. ifmode:: internal
+#
+# .. command:: enable_coverage
+#
+# Deprecated and useless.
 function(enable_coverage target)
   message(
     WARNING
