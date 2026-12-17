@@ -72,7 +72,6 @@ sensors = [
     #"pyzed ; python_version < '3.13'",
     "sounddevice>=0.5.2",
 ]
-xarm = ["xarm-python-sdk"]
 teleop = [
     "aioprocessing>=2.0.1",
     "livekit>=1.0.8",
@@ -92,93 +91,10 @@ robot_data_collection = [
     "lakefs",
 ]
 robot_planning = [
-    "accelerate>=1.7.0",
-    "autoawq>=0.1.8",
-    "dotenv>=0.9.9",
-    # "flash-attn>=2.7.4.post1",      # NOTE: takes really long time to build, enable only when using qwen models
-    "google-genai>=1.17.0",
-    "modelscope>=1.26.0",
-    #"qwen-vl-utils[decord]==0.0.8", # by qwen
-    "ray>=2.46.0",
-    "seaborn>=0.13.2",
-    "transformers>=4.50.3,<=4.52.3",  # Use version range instead of fixed version
     "yamale[ruamel]>=6.0.0",
 ]
-policy_learning = [
-    "rnd_code[dora]",
-    "rnd_code[lerobot_dataset]",
-    "rnd_code[teleop]",
-    "rnd_code[sensors]",
-    "imageio[ffmpeg]>=2.34.0",
-    "accelerate>=1.5.2",
-    "diffusers>=0.27.2",
-    "transformers>=4.50.3,<=4.52.3",
-    "tokenizers<0.21.4",
-    "peft>=0.15.0",         # Remove?
-    "pytest>=8.1.0",
-    "wandb>=0.17.0",
-    "timm>=1.0.15",
-    "num2words>=0.5.14",    # SmolVLA
-]
-
-pi0_jax = [
-    "rnd_code[policy_learning]",
-    "augmax>=0.3.4",
-    "dm-tree>=0.1.8",
-    "einops>=0.8.0",
-    "equinox>=0.11.8",
-    "flatbuffers>=24.3.25",
-    "flax==0.10.2",
-    "fsspec[gcs]>=2024.6.0",
-    "imageio>=2.36.1",
-    "jax[cuda12]==0.5.0",
-    "jaxtyping==0.2.36",
-    "ml_collections==1.0.0",
-    "numpy>=1.26.4",
-    "numpydantic>=1.6.6",
-    "pydantic==2.10.4",
-    "opencv-python>=4.10.0.84",
-    "orbax-checkpoint==0.11.1",
-    "pillow>=11.0.0",
-    "s3fs>=2024.9.0",
-    "sentencepiece>=0.2.0",
-    "torch>=2.5.1",
-    "tqdm-loggable>=0.2",
-    "typing-extensions>=4.12.2",
-    "tyro>=0.9.5",
-    "boto3>=1.35.7",
-    "types-boto3[boto3,s3]>=1.35.7",
-    "filelock>=3.16.1",
-    "beartype>=0.19.0",
-    "treescope>=0.1.7",
-    "transformers>=4.51.3,<=4.52.3",
-]
-transporter_net = [
-    "kornia>=0.8.1",
-    "meshcat>=0.3.2",
-    "transforms3d>=0.4.2",
-    "e2cnn>=0.2.3",
-    #"open3d>=0.19.0",
-]
-simulation = [
-    #"open3d",
-    "pygame",
-    "nvitop",
-    "imagecodecs>=2024.9.22",
-    "mimicgen @ git+https://github.com/NVlabs/mimicgen.git",
-    "gym @ git+https://github.com/junhaotu2000/gym-v0.21.0.git",
-    "robosuite @ git+https://github.com/ARISE-Initiative/robosuite.git@b9d8d3de5e3dfd1724f4a0e6555246c460407daa",
-    "robomimic @ git+https://github.com/ARISE-Initiative/robomimic.git@d0b37cf214bd24fb590d182edb6384333f67b661",
-    "robosuite-task-zoo  @ https://github.com/pointW/robosuite-task-zoo/archive/0f8a7b2fa5d192e4e8800bebfe8090b28926f3ed.tar.gz",
-]
-umi = [
-    "opencv-contrib-python",
-]
-# cloud_intelligence = ["cloud_intelligence"]
-
 robot_runtime = [
     "robot_runtime",
-    "livekit_ext_rpc",
 ]
 
 # [tool.setuptools.packages.find]
@@ -208,16 +124,11 @@ torch = [
 torchvision = [
   { index = "pytorch-cu128", marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
 ]
-xarm-python-sdk = { git = "https://github.com/xArm-Developer/xArm-Python-SDK" }
-pyzed = { url = "https://download.stereolabs.com/zedsdk/5.1/whl/linux_x86_64/pyzed-5.1-cp312-cp312-linux_x86_64.whl" }
-cutie = { git = "https://github.com/hkchengrex/Cutie.git" }
 
-livekit_ext_rpc = { workspace = true }
 robot_runtime = { workspace = true }
 
 [tool.uv.workspace]
 members = [
-    "projects/robot_runtime/livekit_ext_rpc",
     "projects/robot_runtime",
 ]
 
