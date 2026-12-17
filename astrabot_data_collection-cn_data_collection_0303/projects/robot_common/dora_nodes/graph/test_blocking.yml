@@ -1,8 +1,0 @@
-nodes:
-  - id: test_blocking
-    custom:
-      source: ../test/test_blocking_node.py
-      inputs:
-        tick1: dora/timer/millis/100
-        tick2: dora/timer/millis/100
-        tick3: dora/timer/millis/100

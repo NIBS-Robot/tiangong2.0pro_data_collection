@@ -57,16 +57,6 @@ sensors = [
     "sounddevice>=0.5.2",
     "dynamixel-sdk>=3.8.4",
 ]
-visualization = [
-    "rerun-sdk>=0.23.1",
-    "open3d>=0.19.0",
-    "meshcat>=0.3.2",
-    "pyvis>=0.3.2",
-    "networkx>=3.4.2",
-]
-xarm = [
-    "xarm-python-sdk",
-]
 test = [
     "pytest>=8.0.0",
     "pytest-cov>=6.0.0",
@@ -95,62 +85,40 @@ build-backend = "setuptools.build_meta"
 packages = [
     "robot_common",
     "robot_common.data_transform",
-    "robot_common.data_transform.tests",
     "robot_common.dataset",
     "robot_common.dataset.dataset_utils",
-    "robot_common.dataset.examples",
     "robot_common.dora_nodes",
+    "robot_common.dora_nodes.astrabot",
     "robot_common.dora_nodes.data_buffer",
-    "robot_common.dora_nodes.groups",
-    "robot_common.dora_nodes.input",
-    "robot_common.dora_nodes.keyboard",
-    "robot_common.dora_nodes.perception",
-    "robot_common.dora_nodes.replay",
-    "robot_common.dora_nodes.robot",
-    "robot_common.dora_nodes.robot_move",
-    "robot_common.dora_nodes.visualize",
+    "robot_common.dora_nodes.data_buffer.shared_memory",
+    "robot_common.dora_nodes.sensors",
+    "robot_common.dora_nodes.sensors.microphone",
+    "robot_common.dora_nodes.tiangong2pro",
     "robot_common.robot_setups",
-    "robot_common.robot_setups.astrabot",
-    "robot_common.robot_setups.franka_droid",
-    "robot_common.robot_setups.sim_astrabot",
     "robot_common.robot_setups.tiangong2pro",
-    "robot_common.robot_setups.xarm",
-    "robot_common.robot_setups.xarm_umi",
-    "robot_common.robot_setups.xarm_wsg",
     "robot_common.skills",
-    "robot_common.skills.skill_library",
     "robot_common.utils",
+    "robot_common.utils.astrabot",
     "robot_common.utils.dora",
 ]
 
 [tool.setuptools.package-dir]
 "robot_common" = "."
 "robot_common.data_transform" = "data_transform"
-"robot_common.data_transform.tests" = "data_transform/tests"
 "robot_common.dataset" = "dataset"
 "robot_common.dataset.dataset_utils" = "dataset/dataset_utils"
-"robot_common.dataset.examples" = "dataset/examples"
 "robot_common.dora_nodes" = "dora_nodes"
+"robot_common.dora_nodes.astrabot" = "dora_nodes/astrabot"
 "robot_common.dora_nodes.data_buffer" = "dora_nodes/data_buffer"
-"robot_common.dora_nodes.groups" = "dora_nodes/groups"
-"robot_common.dora_nodes.input" = "dora_nodes/input"
-"robot_common.dora_nodes.keyboard" = "dora_nodes/keyboard"
-"robot_common.dora_nodes.perception" = "dora_nodes/perception"
-"robot_common.dora_nodes.replay" = "dora_nodes/replay"
-"robot_common.dora_nodes.robot" = "dora_nodes/robot"
-"robot_common.dora_nodes.robot_move" = "dora_nodes/robot_move"
-"robot_common.dora_nodes.visualize" = "dora_nodes/visualize"
+"robot_common.dora_nodes.data_buffer.shared_memory" = "dora_nodes/data_buffer/shared_memory"
+"robot_common.dora_nodes.sensors" = "dora_nodes/sensors"
+"robot_common.dora_nodes.sensors.microphone" = "dora_nodes/sensors/microphone"
+"robot_common.dora_nodes.tiangong2pro" = "dora_nodes/tiangong2pro"
 "robot_common.robot_setups" = "robot_setups"
-"robot_common.robot_setups.astrabot" = "robot_setups/astrabot"
-"robot_common.robot_setups.franka_droid" = "robot_setups/franka_droid"
-"robot_common.robot_setups.sim_astrabot" = "robot_setups/sim_astrabot"
 "robot_common.robot_setups.tiangong2pro" = "robot_setups/tiangong2pro"
-"robot_common.robot_setups.xarm" = "robot_setups/xarm"
-"robot_common.robot_setups.xarm_umi" = "robot_setups/xarm_umi"
-"robot_common.robot_setups.xarm_wsg" = "robot_setups/xarm_wsg"
 "robot_common.skills" = "skills"
-"robot_common.skills.skill_library" = "skills/skill_library"
 "robot_common.utils" = "utils"
+"robot_common.utils.astrabot" = "utils/astrabot"
 "robot_common.utils.dora" = "utils/dora"
 
 [tool.setuptools.package-data]

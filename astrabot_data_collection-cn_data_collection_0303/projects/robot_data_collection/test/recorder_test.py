@@ -64,7 +64,7 @@ class TestLeRobotDatasetRecorder(unittest.TestCase):
         self._create_mock_skill_config()
 
         # Test parameters
-        self.robot_type = "xarm_umi"  # Use existing robot configuration for testing
+        self.robot_type = "tiangong2pro"  # Use the remaining robot configuration for testing
         self.task_id = "test_task"
         self.repo_id = "test/test_dataset"
 
