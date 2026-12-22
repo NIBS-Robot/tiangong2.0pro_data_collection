@@ -112,6 +112,8 @@ class LeRobotDatasetRecorder:
         repo_id: str = "dataset/unamed_dataset",
         live_upload: bool = True,
         bucket_name: str = "cn-dataset",
+        include_action_source: bool = False,
+        use_root_for_new_dataset: bool = False,
     ):
         """Manages the recording logics of a LeRobot dataset during data collection.
 
@@ -135,6 +137,10 @@ class LeRobotDatasetRecorder:
         self.use_audio = use_audio
         self.use_logging_say = use_logging_say
         self.use_depth = use_depth
+        # New policy-collection datasets carry a per-frame source label.  Keep
+        # this opt-in so existing teleoperation datasets retain their schema.
+        self.include_action_source = include_action_source
+        self.use_root_for_new_dataset = use_root_for_new_dataset
         # Get dora graph path from environment
         self.dora_graph_path = dora_graph_path
         self.human_interference_mode = False
@@ -239,8 +245,23 @@ class LeRobotDatasetRecorder:
             )
         else:
             dataset_name = time.strftime("%Y-%m-%d_%H-%M-%S") + "_pose"
-            self.root = Path(DEFAULT_DATASET_ROOT.format(dataset_name))
+            if self.use_root_for_new_dataset:
+                if root is None:
+                    raise ValueError("A dataset root is required when use_root_for_new_dataset is enabled.")
+                self.root = Path(root)
+                if self.root.exists():
+                    raise FileExistsError(
+                        f"Refusing to overwrite an existing policy-collection dataset at {self.root}."
+                    )
+            else:
+                self.root = Path(DEFAULT_DATASET_ROOT.format(dataset_name))
             dataset_features = self._build_pose_dataset_features()
+            if self.include_action_source:
+                dataset_features["action_source"] = {
+                    "dtype": "uint8",
+                    "shape": (1,),
+                    "names": None,
+                }
             self.log(f"[dataset_recorder] dataset_features: {dataset_features}")
             self.dataset = LeRobotDatasetManager.create(
                 repo_id=repo_id,
@@ -382,6 +403,36 @@ class LeRobotDatasetRecorder:
         # for key in obs_dict.keys():
         #     print(f"[dataset_recorder] Adding frame: {key}: {obs_dict[key].shape}")
         self.dataset.add_frame(obs_dict)
+        self.episode_frame_count += 1
+
+    def add_frame_with_source(self, obs_dict: dict[str, np.ndarray], action_source: int):
+        """Add a frame together with the source of its stored action.
+
+        ``action_source`` is deliberately a top-level dataset feature.  It is
+        therefore available to training and analysis code without becoming an
+        input to an observation-conditioned policy.
+        """
+        if not self.include_action_source:
+            raise RuntimeError("This recorder was not created with action_source enabled.")
+        if action_source not in (0, 1, 2, 3):
+            raise ValueError(f"Invalid action_source: {action_source}")
+        frame = {key: value for key, value in obs_dict.items()}
+        if not self.episode_start:
+            return
+        for key in list(frame):
+            if key == "action_source":
+                continue
+            frame[key] = frame[key].reshape(self.raw_features[key].shape)
+        frame = self.sensor_preprocessor(frame)
+        frame["action_source"] = np.asarray([action_source], dtype=np.uint8)
+        frame["task_id"] = str(self.task_id)
+        assert self.current_skill_id is not None
+        frame["skill_id"] = (
+            str(self.current_skill_id) + "_recover"
+            if self.human_interference_mode
+            else str(self.current_skill_id)
+        )
+        self.dataset.add_frame(frame)
         self.episode_frame_count += 1
 
     def add_skill_breakpoint(self, quality: str = "smooth"):

@@ -47,6 +47,7 @@ dependencies = [
 dora = [
     "gym-dora @ git+https://github.com/dora-rs/dora-lerobot.git#subdirectory=gym_dora ; python_version < '4.0'",
     "dora-rs==0.3.9",
+    "grpcio>=1.70.0",
     "pynput>=1.7.7",
     "dora-rs-cli==0.3.9",
     "pyarrow>=20.0.0",
