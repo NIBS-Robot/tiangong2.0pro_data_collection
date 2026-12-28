@@ -12,8 +12,8 @@ ARM_DIM = 10
 ROT6_SLICE = slice(3, 9)
 GRIPPER_INDEX = 9
 GRIPPER_SMOOTHING_ALPHA = 0.3
-GRIPPER_BINARY_OPEN_THRESHOLD = 0.6
-GRIPPER_BINARY_CLOSE_THRESHOLD = 0.3
+GRIPPER_BINARY_OPEN_THRESHOLD = 0.3
+GRIPPER_BINARY_CLOSE_THRESHOLD = 0.6
 
 
 def rot6d_to_rotation(rot6d: np.ndarray) -> Rotation:
@@ -136,9 +136,9 @@ class RobotClientGripperController:
                 target - self.filtered[side]
             )
             command = self.command[side]
-            if filtered >= GRIPPER_BINARY_OPEN_THRESHOLD:
+            if filtered >= GRIPPER_BINARY_CLOSE_THRESHOLD:
                 command = 1.0
-            elif filtered <= GRIPPER_BINARY_CLOSE_THRESHOLD:
+            elif filtered <= GRIPPER_BINARY_OPEN_THRESHOLD:
                 command = 0.0
             self.filtered[side] = filtered
             self.command[side] = command
