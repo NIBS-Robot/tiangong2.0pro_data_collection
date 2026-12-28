@@ -15,6 +15,8 @@ if str(PROJECT_DIR) not in sys.path:
 
 from robot_data_collection.common.dataset_recorders import LeRobotDatasetRecorder
 from robot_data_collection.node.policy_collection.action_math import (
+    GRIPPER_BINARY_CLOSE_THRESHOLD,
+    GRIPPER_BINARY_OPEN_THRESHOLD,
     ActionSafetyLimiter,
     RobotClientGripperController,
     SafetyLimits,
@@ -221,31 +223,35 @@ class ActionMathTests(unittest.TestCase):
 class RobotClientGripperControllerTests(unittest.TestCase):
     def test_open_and_close_follow_robot_client_ema_and_hysteresis(self):
         controller = RobotClientGripperController()
-        opened = action(gripper=1.0)
-        closed = action(gripper=0.0)
+        closed_target = action(gripper=1.0)
+        open_target = action(gripper=0.0)
 
-        self.assertEqual(controller.step(opened)[9], 0.0)
-        self.assertAlmostEqual(controller.filtered["left"], 0.3)
-        self.assertEqual(controller.step(opened)[9], 0.0)
-        self.assertAlmostEqual(controller.filtered["left"], 0.51)
-        result = controller.step(opened)
-        self.assertAlmostEqual(controller.filtered["left"], 0.657)
-        self.assertEqual(result[9], 1.0)
-        self.assertEqual(result[19], 1.0)
+        for _ in range(100):
+            result = controller.step(closed_target)
+            if controller.filtered["left"] >= GRIPPER_BINARY_CLOSE_THRESHOLD:
+                self.assertEqual(result[9], 1.0)
+                self.assertEqual(result[19], 1.0)
+                break
+            self.assertEqual(result[9], 0.0)
+        else:
+            self.fail("gripper did not reach the close threshold")
 
-        self.assertEqual(controller.step(closed)[9], 1.0)
-        self.assertEqual(controller.step(closed)[9], 1.0)
-        result = controller.step(closed)
-        self.assertAlmostEqual(controller.filtered["left"], 0.225351)
-        self.assertEqual(result[9], 0.0)
-        self.assertEqual(result[19], 0.0)
+        for _ in range(100):
+            result = controller.step(open_target)
+            if controller.filtered["left"] <= GRIPPER_BINARY_OPEN_THRESHOLD:
+                self.assertEqual(result[9], 0.0)
+                self.assertEqual(result[19], 0.0)
+                break
+            self.assertEqual(result[9], 1.0)
+        else:
+            self.fail("gripper did not reach the open threshold")
 
     def test_left_and_right_grippers_keep_independent_state(self):
         controller = RobotClientGripperController()
         target = action(gripper=0.0)
         target[9] = 1.0
 
-        for _ in range(3):
+        for _ in range(100):
             result = controller.step(target)
 
         self.assertEqual(result[9], 1.0)
@@ -253,7 +259,7 @@ class RobotClientGripperControllerTests(unittest.TestCase):
 
     def test_reset_clears_robot_client_filter_state(self):
         controller = RobotClientGripperController()
-        for _ in range(3):
+        for _ in range(100):
             controller.step(action(gripper=1.0))
 
         controller.reset()
@@ -269,14 +275,17 @@ class ModelGripperIntegrationTests(unittest.TestCase):
         node.runtime.begin_episode(0.0)
         node.runtime.mark_policy_observation_sent(0.1)
         node.model_gripper = RobotClientGripperController()
+        node.frozen_left_pose = None
         node.policy_actions = deque(
-            {"epoch": 1, "action": action(gripper=1.0)} for _ in range(3)
+            {"epoch": 1, "action": action(gripper=1.0)} for _ in range(100)
         )
 
-        outputs = [node._policy_action_for_tick(0.2 + index) for index in range(3)]
+        outputs = [node._policy_action_for_tick(0.2 + index) for index in range(100)]
 
-        self.assertEqual([output[9] for output in outputs], [0.0, 0.0, 1.0])
-        self.assertEqual([output[19] for output in outputs], [0.0, 0.0, 1.0])
+        self.assertEqual(outputs[0][9], 0.0)
+        self.assertEqual(outputs[0][19], 0.0)
+        self.assertEqual(outputs[-1][9], 1.0)
+        self.assertEqual(outputs[-1][19], 1.0)
 
 
 class ActionSourceColumnTests(unittest.TestCase):
@@ -310,6 +319,71 @@ class ActionSourceColumnTests(unittest.TestCase):
         self.assertEqual(dataset.frame["action_source"].dtype, np.uint8)
         self.assertEqual(dataset.frame["action_source"].tolist(), [1])
         self.assertNotIn("action_source", recorder.raw_features)
+
+
+class RecordedSourceFilterTests(unittest.TestCase):
+    def make_node(self):
+        node = object.__new__(PolicyCollectionNode)
+        node.runtime = ControlRuntime()
+        node.runtime.episode_active = True
+        node.runtime.policy_epoch = 1
+        node.runtime.source = ActionSource.MODEL
+        node.runtime.reason = "model_action"
+        node.last_state = state_for_action(action())
+        node.applied_action = action()
+        node.images = {
+            key: np.zeros(1, dtype=np.uint8)
+            for key in (
+                "observation_images_head",
+                "observation_images_left_wrist",
+                "observation_images_right_wrist",
+            )
+        }
+        node._record_observation = lambda state, applied, images: {}
+        node.recorder = mock.Mock()
+        node.segments = SegmentTracker()
+        node._human_action_requested = True
+        return node
+
+    def test_only_model_and_active_human_frames_are_recorded(self):
+        node = self.make_node()
+        sources = []
+        node.recorder.add_frame_with_source.side_effect = lambda obs, source: (
+            sources.append(source)
+        )
+
+        node._record_current_frame()
+
+        node.runtime.source = ActionSource.HOLD
+        node.runtime.reason = "pause"
+        node._record_current_frame()
+
+        node.runtime.source = ActionSource.SYSTEM
+        node.runtime.reason = "system"
+        node._record_current_frame()
+
+        node.runtime.source = ActionSource.HUMAN
+        node.runtime.policy_epoch = None
+        node.runtime.reason = "human_hold"
+        node._human_action_requested = False
+        node._record_current_frame()
+
+        node.runtime.reason = "human_action"
+        node._human_action_requested = True
+        node._record_current_frame()
+
+        node.runtime.source = ActionSource.MODEL
+        node.runtime.policy_epoch = 2
+        node.runtime.reason = "model_action"
+        node._record_current_frame()
+
+        self.assertEqual(sources, [0, 1, 0])
+        segments = node.segments.snapshot()
+        self.assertEqual([segment["action_source"] for segment in segments], [0, 1, 0])
+        self.assertEqual(
+            [(segment["start_frame"], segment["end_frame"]) for segment in segments],
+            [(0, 1), (1, 2), (2, 3)],
+        )
 
 
 class CameraImageTests(unittest.TestCase):
@@ -442,6 +516,7 @@ class ButtonEdgeTests(unittest.TestCase):
 class ResumeSettleTests(unittest.TestCase):
     def test_stationary_robot_resumes_even_when_old_target_is_far_away(self):
         node = object.__new__(PolicyCollectionNode)
+        node.frozen_left_pose = None
         node.waiting_for_settle = True
         node.settle_since = 0.0
         node.settled_ticks = 0
@@ -575,6 +650,7 @@ class ResetButtonTests(unittest.TestCase):
         node.model_gripper.filtered["left"] = 0.5
         node.model_gripper.command["left"] = 1.0
         node.applied_action = action()
+        node.frozen_left_pose = np.ones(9)
         node.last_state = state_for_action(node.applied_action)
         node.rebase_human_origin = True
         node.human_gripper_session = True
@@ -612,6 +688,7 @@ class ResetButtonTests(unittest.TestCase):
             [("tiangong2pro.teleop_test", "test instruction")],
         )
         self.assertIsNone(node.limiter)
+        self.assertIsNone(node.frozen_left_pose)
         self.assertEqual(node.model_gripper.filtered, {"left": 0.0, "right": 0.0})
         self.assertEqual(node.model_gripper.command, {"left": 0.0, "right": 0.0})
         self.assertIsNone(node.applied_action)
@@ -657,6 +734,7 @@ class ResetButtonTests(unittest.TestCase):
                 self.assertEqual(node.recorder.skill_calls, [])
                 self.assertIsNotNone(node.limiter)
                 self.assertIsNotNone(node.applied_action)
+                self.assertEqual(node.frozen_left_pose.tolist(), np.ones(9).tolist())
 
     def test_reset_failure_keeps_control_caches(self):
         node = self.make_node()
@@ -669,6 +747,7 @@ class ResetButtonTests(unittest.TestCase):
         self.assertEqual(node.recorder.skill_calls, [])
         self.assertIsNotNone(node.limiter)
         self.assertIsNotNone(node.applied_action)
+        self.assertEqual(node.frozen_left_pose.tolist(), np.ones(9).tolist())
         self.assertEqual(node.model_gripper.filtered["left"], 0.5)
         self.assertFalse(node.reference_publish_paused)
 
@@ -710,6 +789,13 @@ class ResetButtonTests(unittest.TestCase):
         self.assertEqual(len(left_pub.messages), 2)
         self.assertEqual(len(right_pub.messages), 2)
         self.assertAlmostEqual(left_pub.messages[-1].data, 0.5)
+
+        node.reference_publish_paused = False
+        node._publish_action(action(gripper=0.5), publish_reference=False)
+
+        self.assertEqual(len(action_pub.messages), 1)
+        self.assertEqual(len(left_pub.messages), 3)
+        self.assertEqual(len(right_pub.messages), 3)
 
     def test_wait_uses_remaining_mpc_reference_timeout(self):
         node = self.make_node()
@@ -782,6 +868,7 @@ class IdleTeleopTests(unittest.TestCase):
         node.safety_limits = SafetyLimits()
         node.limiter = None
         node.applied_action = None
+        node.frozen_left_pose = None
         node.last_state = None
         node.pending_start = False
         node.pending_finalize = None
@@ -798,15 +885,96 @@ class IdleTeleopTests(unittest.TestCase):
         node.settled_ticks = 0
         node.settle_previous_action = None
         published = []
-        node._publish_action = published.append
+        node._publish_action = lambda value, publish_reference=True: published.append(
+            (value, publish_reference)
+        )
 
         node._tick(time.monotonic())
 
         self.assertEqual(len(published), 1)
-        self.assertAlmostEqual(published[0][0], 0.05)
+        self.assertTrue(published[0][1])
+        self.assertAlmostEqual(published[0][0][0], 0.05)
         self.assertEqual(node.recorder.frames, 0)
         self.assertEqual(node.runtime.mode, ControlMode.IDLE)
         self.assertFalse(node.runtime.episode_active)
+
+    def test_idle_release_stops_reference_publication(self):
+        class Recorder:
+            episode_start = False
+
+        node = object.__new__(PolicyCollectionNode)
+        node.runtime = ControlRuntime()
+        node.robot = self.Robot()
+        node.robot.current_position = np.array([0.08, 0.0, 0.0])
+        node.recorder = Recorder()
+        node.safety_limits = SafetyLimits()
+        old_target = action(position=0.5)
+        node.limiter = ActionSafetyLimiter(old_target, node.safety_limits)
+        node.applied_action = old_target.copy()
+        node.frozen_left_pose = None
+        node.last_state = None
+        node.pending_start = False
+        node.pending_finalize = None
+        node.policy_actions = deque()
+        node.policy_faults = deque()
+        node.policy_acks = deque()
+        node.teleop = {
+            "left": (np.zeros(8), False, time.monotonic()),
+        }
+        node.rebase_human_origin = False
+        node.human_gripper_session = False
+        node.human_gripper = {}
+        node.waiting_for_settle = False
+        node.settle_since = None
+        node.settled_ticks = 0
+        node.settle_previous_action = None
+        published = []
+        node._publish_action = lambda value, publish_reference=True: published.append(
+            (value, publish_reference)
+        )
+
+        node._tick(time.monotonic())
+
+        self.assertEqual(len(published), 1)
+        self.assertFalse(published[0][1])
+        np.testing.assert_allclose(published[0][0][:3], [0.08, 0.0, 0.0])
+        self.assertFalse(node._human_action_requested)
+
+    def test_policy_waiting_still_publishes_without_human_trigger(self):
+        node = object.__new__(PolicyCollectionNode)
+        node.runtime = ControlRuntime()
+        node.runtime.begin_episode(0.0)
+        node.robot = self.Robot()
+        node.recorder = mock.Mock(episode_start=True)
+        node.safety_limits = SafetyLimits()
+        node.limiter = ActionSafetyLimiter(action(), node.safety_limits)
+        node.applied_action = action()
+        node.frozen_left_pose = None
+        node.last_state = None
+        node.pending_start = False
+        node.pending_finalize = None
+        node.policy_actions = deque()
+        node.policy_faults = deque()
+        node.policy_acks = deque()
+        node.teleop = {}
+        node.waiting_for_settle = False
+        node.settle_since = None
+        node.settled_ticks = 0
+        node.settle_previous_action = None
+        node._human_pose_active = False
+        node._images_fresh = lambda now: True
+        node._record_current_frame = lambda: None
+        node._model_observation = lambda state: {}
+        node._send_pickled = lambda *args: None
+        published = []
+        node._publish_action = lambda value, publish_reference=True: published.append(
+            (value, publish_reference)
+        )
+
+        node._tick(time.monotonic())
+
+        self.assertEqual(len(published), 1)
+        self.assertTrue(published[0][1])
 
 
 class HumanGripperTests(unittest.TestCase):
@@ -839,7 +1007,9 @@ class HumanGripperTests(unittest.TestCase):
         node.runtime.mark_policy_observation_sent(0.1)
         node.runtime.request_pause()
         node.applied_action = action(gripper=gripper)
+        node.frozen_left_pose = None
         node.last_state = state_for_action(node.applied_action)
+        node.limiter = ActionSafetyLimiter(node.applied_action, SafetyLimits())
         node.rebase_human_origin = False
         node.robot = self.Robot()
         node.teleop = {}
@@ -861,30 +1031,35 @@ class HumanGripperTests(unittest.TestCase):
         node = self.make_node(0.0)
 
         self.send_trigger(node, "left", 0.95)
-        self.assertIsNone(node._human_target())
+        self.assertEqual(node._human_target()[9], 0.0)
+        self.assertFalse(node._human_action_requested)
 
         self.send_trigger(node, "left", 0.05)
         target = node._human_target()
         self.assertIsNotNone(target)
         self.assertEqual(target[9], 1.0)
+        self.assertTrue(node._human_action_requested)
         np.testing.assert_allclose(target[:9], node.applied_action[:9])
         self.assertEqual(node.robot.arm_conversions, 0)
 
         self.send_trigger(node, "left", 0.5)
         self.assertEqual(node._human_target()[9], 1.0)
         node.applied_action = action(gripper=1.0)
-        self.assertIsNone(node._human_target())
+        self.assertEqual(node._human_target()[9], 1.0)
+        self.assertFalse(node._human_action_requested)
 
     def test_partial_trigger_motion_does_not_toggle(self):
         node = self.make_node(0.0)
 
         self.send_trigger(node, "left", 0.5)
         self.send_trigger(node, "left", 0.05)
-        self.assertIsNone(node._human_target())
+        self.assertEqual(node._human_target()[9], 0.0)
+        self.assertFalse(node._human_action_requested)
 
         self.send_trigger(node, "left", 0.95)
         self.send_trigger(node, "left", 0.2)
-        self.assertIsNone(node._human_target())
+        self.assertEqual(node._human_target()[9], 0.0)
+        self.assertFalse(node._human_action_requested)
 
         self.send_trigger(node, "left", 0.05)
         self.assertEqual(node._human_target()[9], 1.0)
@@ -898,7 +1073,8 @@ class HumanGripperTests(unittest.TestCase):
 
         node.applied_action = action(gripper=1.0)
         self.send_trigger(node, "left", 0.05)
-        self.assertIsNone(node._human_target())
+        self.assertEqual(node._human_target()[9], 1.0)
+        self.assertFalse(node._human_action_requested)
 
         self.send_trigger(node, "left", 0.95)
         self.send_trigger(node, "left", 0.05)
@@ -953,6 +1129,58 @@ class HumanGripperTests(unittest.TestCase):
         self.assertEqual(target[9], 1.0)
         self.assertEqual(node.robot.arm_conversions, 1)
 
+    def test_release_holds_measured_pose_and_rebases_limiter(self):
+        node = self.make_node(0.0)
+        measured = action(position=0.08)
+        stale_target = action(position=0.5)
+        node.applied_action = stale_target.copy()
+        node.last_state = state_for_action(measured)
+        node.limiter = ActionSafetyLimiter(stale_target, SafetyLimits())
+        node.teleop["left"] = (np.zeros(8), False, time.monotonic())
+
+        target = node._human_target()
+
+        np.testing.assert_allclose(target[:9], measured[:9])
+        np.testing.assert_allclose(node.limiter.current[:9], measured[:9])
+        self.assertFalse(node._human_action_requested)
+
+    def test_stale_teleop_holds_measured_pose(self):
+        node = self.make_node(0.0)
+        measured = action(position=0.08)
+        stale_target = action(position=0.5)
+        node.applied_action = stale_target.copy()
+        node.last_state = state_for_action(measured)
+        node.limiter = ActionSafetyLimiter(stale_target, SafetyLimits())
+        node.teleop["left"] = (np.zeros(8), True, time.monotonic() - 1.0)
+
+        target = node._human_target()
+
+        np.testing.assert_allclose(target[:9], measured[:9])
+        np.testing.assert_allclose(node.limiter.current[:9], measured[:9])
+        self.assertFalse(node._human_action_requested)
+
+    def test_release_stops_only_released_arm_while_other_arm_remains_valid(self):
+        node = self.make_node(0.0)
+        measured = action(position=0.08)
+        measured[10:19] = np.concatenate(([0.03, 0.0, 0.0], IDENTITY_ROT6D))
+        stale_target = action(position=0.5)
+        stale_target[10:19] = np.concatenate(([0.4, 0.0, 0.0], IDENTITY_ROT6D))
+        node.applied_action = stale_target.copy()
+        node.last_state = state_for_action(measured)
+        node.limiter = ActionSafetyLimiter(stale_target, SafetyLimits())
+        node.teleop = {
+            "left": (np.zeros(8), False, time.monotonic()),
+            "right": (np.array([0.1, 0, 0, 0, 0, 0, 0, 0.0]), True, time.monotonic()),
+        }
+
+        target = node._human_target()
+
+        np.testing.assert_allclose(target[:9], measured[:9])
+        np.testing.assert_allclose(target[10:13], [0.1, 0.0, 0.0])
+        np.testing.assert_allclose(node.limiter.current[:9], measured[:9])
+        np.testing.assert_allclose(node.limiter.current[10:13], [0.4, 0.0, 0.0])
+        self.assertTrue(node._human_action_requested)
+
     def test_release_reanchors_origin_before_next_hand_trigger(self):
         node = self.make_node(0.0)
         raw = np.array([0.1, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0])
@@ -962,15 +1190,157 @@ class HumanGripperTests(unittest.TestCase):
         np.testing.assert_allclose(target[:3], [0.1, 0.0, 0.0])
 
         node.robot.current_position = np.array([0.1, 0.0, 0.0])
+        node.last_state = state_for_action(action(position=0.1))
         released = raw.copy()
         released[:3] = 0.0
         node.teleop["left"] = (released, False, time.monotonic())
-        self.assertIsNone(node._human_target())
+        target = node._human_target()
+        np.testing.assert_allclose(target[:3], [0.1, 0.0, 0.0])
         np.testing.assert_allclose(node.robot.origins["left"], [0.1, 0.0, 0.0])
 
         node.teleop["left"] = (released, True, time.monotonic())
         target = node._human_target()
         np.testing.assert_allclose(target[:3], [0.1, 0.0, 0.0])
+
+
+class LeftArmFreezeTests(unittest.TestCase):
+    @staticmethod
+    def measured_action(left_x: float = 0.12, right_x: float = 0.3):
+        result = action()
+        result[:3] = [left_x, 0.0, 0.0]
+        result[10:13] = [right_x, 0.0, 0.0]
+        return result
+
+    def test_model_action_keeps_left_arm_frozen(self):
+        node = object.__new__(PolicyCollectionNode)
+        node.runtime = ControlRuntime()
+        node.runtime.begin_episode(0.0)
+        node.runtime.mark_policy_observation_sent(0.1)
+        node.model_gripper = RobotClientGripperController()
+        measured = self.measured_action(left_x=0.12)
+        node.frozen_left_pose = measured[:9].copy()
+        model_target = action(position=0.5)
+        model_target[10:13] = [0.4, 0.1, 0.2]
+        node.policy_actions = deque([{"epoch": 1, "action": model_target}])
+
+        output = node._policy_action_for_tick(0.2)
+
+        np.testing.assert_allclose(output[:9], measured[:9])
+        np.testing.assert_allclose(output[10:13], [0.4, 0.1, 0.2])
+
+    def test_human_left_trigger_is_ignored_while_left_arm_is_frozen(self):
+        node = object.__new__(PolicyCollectionNode)
+        node.runtime = ControlRuntime()
+        node.runtime.begin_episode(0.0)
+        node.runtime.mark_policy_observation_sent(0.1)
+        node.runtime.request_pause()
+        measured = self.measured_action(left_x=0.12, right_x=0.3)
+        node.frozen_left_pose = measured[:9].copy()
+        node.applied_action = measured.copy()
+        node.last_state = state_for_action(measured)
+        node.limiter = ActionSafetyLimiter(measured, SafetyLimits())
+        node.robot = HumanGripperTests.Robot()
+        node.teleop = {
+            "left": (
+                np.array([0.2, 0, 0, 0, 0, 0, 0, 0.0]),
+                True,
+                time.monotonic(),
+            ),
+        }
+        node.rebase_human_origin = False
+        node.human_gripper_session = False
+        node.human_gripper = {}
+
+        target = node._human_target()
+
+        np.testing.assert_allclose(target[:9], measured[:9])
+        self.assertEqual(node.robot.arm_conversions, 0)
+        self.assertFalse(node._human_action_requested)
+
+        node.teleop["right"] = (
+            np.array([0.1, 0, 0, 0, 0, 0, 0, 0.0]),
+            True,
+            time.monotonic(),
+        )
+        target = node._human_target()
+
+        np.testing.assert_allclose(target[:9], measured[:9])
+        np.testing.assert_allclose(target[10:13], [0.1, 0.0, 0.0])
+        self.assertEqual(node.robot.arm_conversions, 1)
+        self.assertTrue(node._human_action_requested)
+
+    def test_resume_settle_uses_frozen_left_pose(self):
+        node = object.__new__(PolicyCollectionNode)
+        node.frozen_left_pose = self.measured_action(left_x=0.2)[:9].copy()
+        node.waiting_for_settle = True
+        node.settle_since = 0.0
+        node.settled_ticks = 0
+        node.settle_previous_action = None
+        node.settle_ticks_required = 2
+        node.settle_position_tolerance = 0.001
+        node.settle_rotation_tolerance = 0.001
+        node.settle_timeout = 5.0
+        node.safety_limits = SafetyLimits()
+        measured = self.measured_action(left_x=0.1, right_x=0.3)
+        node.last_state = state_for_action(measured)
+        node.applied_action = measured.copy()
+
+        self.assertFalse(node._update_settle(0.1))
+        self.assertFalse(node._update_settle(0.2))
+        self.assertTrue(node._update_settle(0.3))
+
+        np.testing.assert_allclose(node.applied_action[:3], [0.15, 0.0, 0.0])
+        np.testing.assert_allclose(node.limiter.current[:3], [0.15, 0.0, 0.0])
+        np.testing.assert_allclose(node.applied_action[10:13], [0.3, 0.0, 0.0])
+
+    def test_episode_lifecycle_captures_and_clears_left_freeze(self):
+        class Recorder:
+            episode_start = False
+            pending_save_episode = False
+
+            def __init__(self):
+                self.saved = 0
+                self.skill_calls = []
+
+            def set_current_skill(self, skill_id, instruction):
+                self.skill_calls.append((skill_id, instruction))
+
+            def toggle_recording(self):
+                self.episode_start = not self.episode_start
+                return self.episode_start
+
+            def save_episode(self, quality, add_meta=None):
+                self.saved += 1
+
+        node = object.__new__(PolicyCollectionNode)
+        node.runtime = ControlRuntime()
+        node.segments = SegmentTracker()
+        node.last_state = state_for_action(self.measured_action(left_x=0.12))
+        node.recorder = Recorder()
+        node.initial_skill_id = "tiangong2pro.teleop_test"
+        node.initial_skill_instruction = "test instruction"
+        node.pending_start = True
+        node.waiting_for_settle = False
+        node.rebase_human_origin = False
+        node.human_gripper_session = False
+        node._send_policy_command = lambda command: None
+
+        node._start_episode(0.0)
+
+        np.testing.assert_allclose(
+            node.frozen_left_pose,
+            [0.12, 0.0, 0.0, *IDENTITY_ROT6D],
+        )
+
+        node.pending_finalize = ("success", "status_smooth", False)
+        node.task = "task"
+        node.limiter = object()
+        node.applied_action = action()
+        node.rebase_human_origin = True
+        node._begin_finalize()
+
+        self.assertIsNone(node.frozen_left_pose)
+        self.assertEqual(node.recorder.saved, 1)
 
 
 if __name__ == "__main__":

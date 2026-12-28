@@ -49,6 +49,7 @@ from robot_data_collection.node.policy_collection.action_math import (
 )
 from robot_data_collection.node.policy_collection.camera import normalize_camera_image
 from robot_data_collection.node.policy_collection.runtime import (
+    ActionSource,
     ControlMode,
     ControlRuntime,
     PolicyCommand,
@@ -200,6 +201,7 @@ class PolicyCollectionNode:
         self.limiter: ActionSafetyLimiter | None = None
         self.model_gripper = RobotClientGripperController()
         self.applied_action: np.ndarray | None = None
+        self.frozen_left_pose: np.ndarray | None = None
         self.last_state: dict[str, Any] | None = None
         self.pending_start = False
         self.pending_finalize: tuple[str, str, bool] | None = None
@@ -210,6 +212,8 @@ class PolicyCollectionNode:
         self.rebase_human_origin = False
         self.human_gripper_session = False
         self.human_gripper: dict[str, dict[str, bool | float | None]] = {}
+        self._human_action_requested = False
+        self._human_pose_active = False
         self.reset_button_down = False
         self.reset_button_pressed_at: float | None = None
         self.reference_publish_paused = False
@@ -331,6 +335,7 @@ class PolicyCollectionNode:
         self.limiter = None
         self.model_gripper.reset()
         self.applied_action = None
+        self.frozen_left_pose = None
         self.last_state = None
         self.segments.reset()
         self.policy_actions.clear()
@@ -340,6 +345,7 @@ class PolicyCollectionNode:
         self.rebase_human_origin = False
         self.human_gripper_session = False
         self.human_gripper = {}
+        self._human_action_requested = False
         self.waiting_for_settle = False
         self.settle_since = None
         self.settled_ticks = 0
@@ -367,27 +373,22 @@ class PolicyCollectionNode:
             raise RuntimeError("Recorder refused to start a new episode")
         self.pending_start = False
         self.segments.reset()
+        self.frozen_left_pose = action_from_state(self.last_state)[
+            :GRIPPER_INDEX
+        ].copy()
         update = self.runtime.begin_episode(now)
         self._send_policy_command(update.command)
         self.waiting_for_settle = False
         self.rebase_human_origin = False
         self.human_gripper_session = False
 
-    def _begin_finalize(self, record_hold_frame: bool = True) -> None:
+    def _begin_finalize(self) -> None:
         assert self.pending_finalize is not None
         outcome, reason, stop_after = self.pending_finalize
         update = self.runtime.begin_finalize(reason)
         self._send_policy_command(update.command)
         self.waiting_for_settle = False
         self.human_gripper_session = False
-        if record_hold_frame:
-            try:
-                self._record_current_frame()
-            except Exception as exc:  # noqa: BLE001 - recorder cleanup must still continue
-                print(
-                    f"[policy_collection] Could not append final hold frame: {exc}",
-                    flush=True,
-                )
         stopped = not self.recorder.toggle_recording()
         if not stopped:
             raise RuntimeError("Recorder did not stop the active episode")
@@ -421,6 +422,7 @@ class PolicyCollectionNode:
         self.runtime.finish_finalize()
         self.limiter = None
         self.applied_action = None
+        self.frozen_left_pose = None
         self.rebase_human_origin = True
         print(
             f"[policy_collection] episode finalized outcome={outcome} quality={quality} "
@@ -434,6 +436,11 @@ class PolicyCollectionNode:
     def _record_current_frame(self) -> None:
         if (
             not self.runtime.episode_active
+            or self.runtime.source not in (ActionSource.MODEL, ActionSource.HUMAN)
+            or (
+                self.runtime.source == ActionSource.HUMAN
+                and not self._human_action_requested
+            )
             or self.last_state is None
             or self.applied_action is None
         ):
@@ -502,8 +509,10 @@ class PolicyCollectionNode:
             )
         return observation
 
-    def _publish_action(self, action: np.ndarray) -> None:
-        if not self.reference_publish_paused:
+    def _publish_action(
+        self, action: np.ndarray, publish_reference: bool = True
+    ) -> None:
+        if publish_reference and not self.reference_publish_paused:
             payload = action_to_reference_payload(action)
             message = String()
             message.data = json.dumps(payload)
@@ -543,6 +552,7 @@ class PolicyCollectionNode:
                 state["command"] = 1.0 - float(state["command"])
 
     def _human_target(self) -> np.ndarray | None:
+        self._human_pose_active = False
         if (
             not self.runtime.allow_manual_control()
             or self.applied_action is None
@@ -555,43 +565,60 @@ class PolicyCollectionNode:
                 self.robot.set_new_origin(side)
             self.rebase_human_origin = False
         self._ensure_human_gripper_session()
+        measured = action_from_state(self.last_state)
         target = self.applied_action.copy()
-        moved = False
+        human_action_requested = False
         for side, offset in (("left", 0), ("right", ARM_DIM)):
             gripper_index = offset + GRIPPER_INDEX
             current_gripper = float(self.applied_action[gripper_index])
             latched = self.human_gripper[side]["command"]
             desired_gripper = float(latched) if latched is not None else current_gripper
             if not np.isclose(desired_gripper, current_gripper):
-                target[gripper_index] = desired_gripper
-                moved = True
+                human_action_requested = True
+            target[gripper_index] = desired_gripper
             self.robot.gripper_state[side]["cmd"] = desired_gripper
 
-            teleop = self.teleop.get(side)
-            if teleop is None:
-                continue
-            raw, valid, received_at = teleop
-            if (
-                now - received_at > 0.25
-                or raw.shape[0] < 8
-                or not np.all(np.isfinite(raw))
-            ):
-                continue
-            if not valid:
-                # VR poses are relative. Re-anchor while the trigger is
-                # released so the next press continues from the current pose.
+            if side == "left" and self.frozen_left_pose is not None:
+                target[offset:gripper_index] = self.frozen_left_pose
                 self.robot.set_new_origin(side)
                 continue
-            converted = self.robot.abs_quat_to_rot6d(
-                raw,
-                side,
-                return_raw=True,
-                return_filtered=False,
-            )["raw_vr_data"]
-            target[offset : offset + ARM_DIM] = np.asarray(converted, dtype=np.float64)
-            target[gripper_index] = desired_gripper
-            moved = True
-        return target if moved else None
+
+            teleop = self.teleop.get(side)
+            teleop_valid = False
+            if teleop is not None:
+                raw, valid, received_at = teleop
+                teleop_valid = (
+                    valid
+                    and now - received_at <= 0.25
+                    and raw.shape[0] >= 8
+                    and np.all(np.isfinite(raw))
+                )
+            if teleop_valid:
+                converted = self.robot.abs_quat_to_rot6d(
+                    raw,
+                    side,
+                    return_raw=True,
+                    return_filtered=False,
+                )["raw_vr_data"]
+                target[offset : offset + ARM_DIM] = np.asarray(
+                    converted, dtype=np.float64
+                )
+                target[gripper_index] = desired_gripper
+                human_action_requested = True
+                self._human_pose_active = True
+                continue
+
+            # Keep the measured pose as the target on release; _tick suppresses
+            # /reference/pose while neither arm has a valid enable trigger.
+            self.robot.set_new_origin(side)
+            target[offset:gripper_index] = measured[offset:gripper_index]
+            if self.limiter is not None:
+                self.limiter.current[offset:gripper_index] = measured[
+                    offset:gripper_index
+                ]
+
+        self._human_action_requested = human_action_requested
+        return target
 
     def _images_fresh(self, now: float) -> bool:
         if any(key not in self.images for key in CAMERA_KEYS):
@@ -613,8 +640,14 @@ class PolicyCollectionNode:
                 self._request_pause(f"invalid_policy_action: {exc}")
                 return None
             if self.runtime.accept_policy_action(epoch, now):
-                return self.model_gripper.step(target)
+                return self._apply_left_arm_freeze(self.model_gripper.step(target))
         return None
+
+    def _apply_left_arm_freeze(self, action: np.ndarray) -> np.ndarray:
+        result = np.asarray(action, dtype=np.float64).copy()
+        if self.frozen_left_pose is not None:
+            result[:GRIPPER_INDEX] = self.frozen_left_pose
+        return result
 
     def _update_settle(self, now: float) -> bool:
         if not self.waiting_for_settle:
@@ -637,7 +670,9 @@ class PolicyCollectionNode:
             # Start a fresh limiter from the measured pose. The old command
             # target may be unreachable even though the robot is stationary.
             self.limiter = ActionSafetyLimiter(measured, self.safety_limits)
-            self.applied_action = measured.copy()
+            self.applied_action = self.limiter.limit(
+                self._apply_left_arm_freeze(measured)
+            )
             self.waiting_for_settle = False
             return True
         if now - self.settle_since > self.settle_timeout:
@@ -697,7 +732,7 @@ class PolicyCollectionNode:
 
         if self.runtime.episode_active and not self._images_fresh(now):
             self.pending_finalize = ("abort", "camera_stream_stale", False)
-            self._begin_finalize(record_hold_frame=False)
+            self._begin_finalize()
             return
 
         fresh_policy_action = False
@@ -708,24 +743,31 @@ class PolicyCollectionNode:
                 self._publish_action(self.applied_action)
                 fresh_policy_action = True
 
+        publish_reference = True
         if self.runtime.allow_manual_control():
+            publish_reference = False
             human_target = self._human_target()
             if human_target is not None:
                 self.applied_action = self.limiter.limit(human_target)
-                if self.runtime.episode_active:
+                if self.runtime.episode_active and self._human_action_requested:
                     self.runtime.mark_human_action()
                 fresh_policy_action = False
+                publish_reference = self._human_pose_active
 
         if self.runtime.mode is ControlMode.POLICY and not fresh_policy_action:
             self.runtime.mark_hold("policy_waiting_for_action")
         if not self.runtime.episode_active:
             if self.runtime.allow_manual_control():
-                self._publish_action(self.applied_action)
+                self._publish_action(
+                    self.applied_action, publish_reference=publish_reference
+                )
             return
 
         # A policy chunk is consumed only after the current, synchronized frame
         # has been recorded.  The worker evaluates the same observation.
-        self._publish_action(self.applied_action)
+        self._publish_action(
+            self.applied_action, publish_reference=publish_reference
+        )
         self._record_current_frame()
 
         epoch = self.runtime.active_policy_epoch
