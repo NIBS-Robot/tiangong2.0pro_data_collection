@@ -38,6 +38,22 @@ struct Configuration
   int wrist;
 };
 
+bool compatibleConfiguration(const Configuration & current, const Configuration & candidate);
+
+class BranchHysteresis
+{
+public:
+  explicit BranchHysteresis(int required_cycles = 1);
+
+  bool accepts(const Configuration & current, const Configuration & candidate);
+  void reset();
+
+private:
+  int required_cycles_;
+  int pending_cycles_{0};
+  std::optional<Configuration> pending_;
+};
+
 struct ArmAngleInterval
 {
   double lower, upper;  // Radians, split at the -pi/+pi seam.

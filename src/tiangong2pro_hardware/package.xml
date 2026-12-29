@@ -5,7 +5,7 @@
   <version>0.1.0</version>
   <description>
     天工2.0 Pro 上身真机 ros2_control 硬件接口。
-    把天工官方 SDK (bodyctrl_msgs: /arm/status, /arm/cmd_pos, /power/board/key_status)
+    把天工官方 SDK (bodyctrl_msgs: /arm/status, /arm/cmd_pos)
     包成 hardware_interface::SystemInterface，使 DLS 链路从仿真直接切到真机。
   </description>
 
@@ -20,7 +20,6 @@
   <depend>rclcpp_lifecycle</depend>
   <depend>bodyctrl_msgs</depend>
   <depend>std_msgs</depend>
-  <depend>std_srvs</depend>
 
   <exec_depend>controller_manager</exec_depend>
 

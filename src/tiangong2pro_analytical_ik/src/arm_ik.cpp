@@ -206,6 +206,47 @@ Configuration configuration(const Joints & q)
   return {sign(std::cos(q[1])), sign(std::sin(q[3] - elbowPhase)), sign(std::cos(q[5]))};
 }
 
+bool compatibleConfiguration(const Configuration & current, const Configuration & candidate)
+{
+  const auto compatible = [](int a, int b) { return a == 0 || b == 0 || a == b; };
+  return compatible(current.shoulder, candidate.shoulder) &&
+    compatible(current.elbow, candidate.elbow) &&
+    compatible(current.wrist, candidate.wrist);
+}
+
+BranchHysteresis::BranchHysteresis(int required_cycles)
+: required_cycles_(std::max(1, required_cycles))
+{
+}
+
+void BranchHysteresis::reset()
+{
+  pending_cycles_ = 0;
+  pending_.reset();
+}
+
+bool BranchHysteresis::accepts(const Configuration & current, const Configuration & candidate)
+{
+  if (compatibleConfiguration(current, candidate))
+  {
+    reset();
+    return true;
+  }
+  if (pending_ && pending_->shoulder == candidate.shoulder &&
+    pending_->elbow == candidate.elbow && pending_->wrist == candidate.wrist)
+  {
+    ++pending_cycles_;
+  } else {
+    pending_ = candidate;
+    pending_cycles_ = 1;
+  }
+  if (pending_cycles_ < required_cycles_) {
+    return false;
+  }
+  reset();
+  return true;
+}
+
 namespace
 {
 template<class Function>

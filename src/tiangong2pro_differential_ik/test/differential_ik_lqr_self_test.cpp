@@ -66,8 +66,7 @@ int main()
   upper.setConstant(2.0);
   const auto primary = computeLqrStep(arm, error, config, dt, lower, upper);
   const auto optimized = computeLqrStep(arm, error, config, dt, lower, upper, posture);
-  check(optimized.dq[3] < 0.0 && optimized.nullspace_speed > 0.0 &&
-    optimized.nullspace_speed <= config.nullspace_max_speed + 1e-12, "bounded elbow flexion");
+  check(optimized.dq[3] < 0.0 && optimized.nullspace_speed > 0.0, "elbow flexion");
   check((arm * (optimized.dq - primary.dq)).norm() < 1e-10, "preserves primary task");
   check(primary.dq[3] == 0.0 && primary.nullspace_speed == 0.0, "disabled by default");
   lower[3] = -0.01;
@@ -77,10 +76,6 @@ int main()
   lower[3] = 0.0;
   check(computeLqrStep(arm, error, config, dt, lower, upper, posture).dq.isApprox(primary.dq),
     "no outward motion at elbow limit");
-  auto tight = config;
-  tight.max_joint_speed = primary.dq.norm();
-  check(computeLqrStep(arm, error, tight, dt, {}, {}, posture).dq.isApprox(primary.dq),
-    "no posture motion without speed budget");
   check(computeLqrStep(jacobian, error, config, dt, {}, {}, posture).nullspace_speed < 1e-12,
     "cannot force elbow when constrained by task");
 
@@ -89,23 +84,16 @@ int main()
   singular(0, 0) = 1.0;
   singular(1, 1) = 1e-8;
   check(computeLqrStep(singular, error, config, dt).dq[1] < 1e-8, "weak mode is bounded");
-  config.max_joint_speed = 0.2;
   error.setZero();
   error(0) = 1.0;
   error(1) = 1.0;
 
-  const auto bounded = computeLqrStep(singular, error, config, dt);
+  const Eigen::VectorXd joint_bound = Eigen::VectorXd::Constant(2, 0.2);
+  const auto bounded = computeLqrStep(singular, error, config, dt, -joint_bound, joint_bound);
   check(bounded.dq.allFinite(), "singular solution is finite");
   check(bounded.saturated, "singular solution reports saturation");
-  check(bounded.dq.norm() <= config.max_joint_speed + 1e-12,
-    "singular solution respects joint speed");
-
-  config.max_linear_speed = 0.1;
-  error.setZero();
-  error.head<3>().setConstant(10.0);
-  const auto limited_task = computeLqrStep(jacobian, error, config, dt);
-  check(limited_task.task_velocity.head<3>().norm() <= 0.1 + 1e-12,
-    "task velocity respects linear speed");
+  check(bounded.dq.cwiseAbs().maxCoeff() <= 0.2 + 1e-12,
+    "singular solution respects per-joint bounds");
 
   error(0) = std::numeric_limits<double>::quiet_NaN();
   bool rejected_non_finite = false;

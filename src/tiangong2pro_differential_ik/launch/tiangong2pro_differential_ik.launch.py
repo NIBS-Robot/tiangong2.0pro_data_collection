@@ -13,18 +13,13 @@ def generate_launch_description():
         'differential_ik.yaml',
     )
     return launch.LaunchDescription([
-        launch.actions.DeclareLaunchArgument('solver', default_value='lqr', choices=['lqr', 'analytical']),
+        launch.actions.DeclareLaunchArgument('solver', default_value='analytical', choices=['lqr', 'analytical']),
         launch.actions.DeclareLaunchArgument(
             name='urdfFile',
             default_value=get_package_share_directory('tiangong2pro_urdf')
                           + '/urdf/tiangong2.0_pro_urdf.urdf'
         ),
         launch.actions.DeclareLaunchArgument(name='publish_enabled', default_value='false'),
-        launch.actions.DeclareLaunchArgument(
-            name='configPath',
-            default_value=get_package_share_directory('astrabot_arbitration')
-                          + '/config/config.json'
-        ),
         launch.actions.DeclareLaunchArgument(
             name='controlConfig',
             default_value=config_file,
@@ -44,15 +39,6 @@ def generate_launch_description():
                         value_type=bool,
                     )
                 },
-            ]
-        ),
-        launch_ros.actions.Node(
-            package='astrabot_arbitration',
-            executable='astrabot_arbitration_node',
-            name='astrabot_arbitration',
-            output='screen',
-            parameters=[
-                {'configPath': launch.substitutions.LaunchConfiguration('configPath')}
             ]
         ),
     ])

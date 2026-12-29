@@ -94,34 +94,15 @@ cd /home/ws
 
 ## 真机双臂 VR 启动
 
-使用现有 Jazzy 容器、厂商 `body_control` 和 `ros2_control`。先确认 SDK 的域号和网络，停止仿真和其他控制程序。所有终端进入同一容器的 `/home/ws`，不要套用下文仿真用的域号和本机发现限制。沿用 x86 Dora 环境，确认图中的 `LIVEKIT_SERVER_IP` 可从头显访问。
-
-工作区更新后先按安装说明编译。在四个终端分别运行以下命令。
+`./start_all.sh` 是唯一的真机启动入口。先确认厂商 `body_control` 正在运行，然后在容器中的仓库根目录执行：
 
 ```bash
-./start_tiangong2pro_hardware.sh --run
-bash start_livekit.sh
-bash start_livekit_srv.sh
-./start_data_collection.sh --real
+./start_all.sh
 ```
 
-`--run` 先检查反馈，再以前台方式启动硬件、TF、控制器、仲裁和低速解析 IK。等两个控制器都激活，保持握键松开，确认现场能独立急停，核实厂商驱动的停发行为和关节参数。另开终端执行 `./start_tiangong2pro_hardware.sh --enable`，看到“已从实测关节角开始输出”后再握键。真机模式禁用 B 键复位和夹爪指令。单手输入中断超过 150 ms 后需释放再握。低速参数见 [real_arms.yaml](src/tiangong2pro_hardware/launch/real_arms.yaml)。
+脚本会依次启动夹爪、真机硬件与控制器、解析 IK、LiveKit、令牌服务和 Dora 数据采集，日志写入 `logs/start_all_*`。启动后确认现场硬件急停可用，看到“已从实测关节角开始输出”后再握键。长按 B 键回到初始关节位姿，单手输入中断超过 150 ms 后会重新以当前实测位姿为锚点。
 
-结束时先松握键，执行 `./start_tiangong2pro_hardware.sh --disable` 并确认返回成功，再对四个终端使用 Ctrl+C。禁止发布指令不等于硬件急停。所有使用新版硬件插件的入口均默认禁止输出。不要并行运行 `start_all.sh` 或旧真机脚本。未确认真机状态时只使用下方只读检查。
-
-## 真机硬件只读启动
-
-先在运控机确认厂商 `body_control` 已运行。在项目根目录执行以下命令进入 Jazzy 容器。容器的 `ROS_DOMAIN_ID` 应与厂商 SDK 一致，跨机发现不能沿用仿真的 `LOCALHOST` 限制。
-
-```bash
-docker exec -it -w /home/ws tiangong2pro_jazzy bash
-./start_tiangong2pro_hardware.sh --check
-./start_tiangong2pro_hardware.sh --rviz
-```
-
-不带参数时持续打印双臂 14 个关节角和电源板状态，Ctrl+C 退出。默认等待 10 秒，可用 `--timeout 20` 调整。单次检查返回 0 表示收到完整双臂反馈且电源板报告已上电、无急停，2 表示急停或未上电，1 表示反馈异常或启动失败。检查结果不代表已具备运动条件。
-
-监视器只订阅厂商 `/arm/status` 和 `/power/board/key_status`，持续模式将有效反馈转到 `/tiangong_hw/joint_states`。RViz 使用同一命名空间下的 TF 和模型，以上身为基准，只显示有反馈的关节。只读模式不启动厂商服务、运动控制器、VR 或夹爪，也不会停止其他控制进程。旧真机脚本的 `--staged` 会加载硬件写入接口，不能用作只读检查。
+结束时先松开握键，再按 Ctrl+C 一次停止全部子进程。禁止发布指令不等于硬件急停。
 
 ## 日常启动
 
@@ -171,7 +152,7 @@ ros2 topic echo /reference/cmd --once --full-length
 
 ```text
 Quest → LiveKit → robot_daemon → teleop → control_tiangong2pro
-  → /reference/pose → 仲裁 → /reference/cmd → 解析 IK 或 LQR
+  → /reference/cmd → 解析 IK 或 LQR
   → 双臂 14 维关节指令 → RViz 模拟反馈 → /joint_states
   → robot_state_publisher → TF → control_tiangong2pro
 ```
@@ -227,7 +208,7 @@ ls -l /dev/right_camera /dev/left_camera
 |---|---|
 | 无法连接 DISPLAY 或 X11 授权失败 | 从宿主机桌面终端检查 `echo "$DISPLAY"` 与 `xdpyinfo`。重新授权并通过 `docker compose exec -e DISPLAY="$DISPLAY" ros2 bash` 传递当前显示号，勿硬编码 :0 或 :1。 |
 | 找不到 Python 模块或 dora | 检查容器内 Python 3.12、采集目录的 .venv、ROS setup 和启动工作目录。 |
-| 握键后没有动作 | 依次检查房间内两个身份、ROS 域、/reference/pose、/reference/cmd、/joint_states。检查握键有效标志和 TF。 |
+| 握键后没有动作 | 依次检查房间内两个身份、ROS 域、/reference/cmd、/joint_states。检查握键有效标志和 TF。 |
 | 控制器提示 no feasible analytical step | 当前目标步长、构型或限位约束不满足。先松开握键，再从当前姿态小幅移动，检查是否靠近关节限位。 |
 | 状态过期或出现重复控制器 | 检查 /joint_states 频率、发布节点和残留 launch 进程，确认同一域中只有一套仿真。 |
 

@@ -19,11 +19,6 @@ def generate_launch_description():
         'rviz',
         'tiangong2pro_control.rviz',
     )
-    arbitration_config = os.path.join(
-        get_package_share_directory('astrabot_arbitration'),
-        'config',
-        'config.json',
-    )
     config_dir = os.path.join(
         get_package_share_directory('tiangong2pro_differential_ik'),
         'config',
@@ -39,13 +34,6 @@ def generate_launch_description():
         DeclareLaunchArgument('urdfFile', default_value=urdf_file),
         DeclareLaunchArgument('rvizConfig', default_value=rviz_config),
         DeclareLaunchArgument('controlConfig', default_value=os.path.join(config_dir, 'rviz_lqr.yaml')),
-        Node(
-            package='astrabot_arbitration',
-            executable='astrabot_arbitration_node',
-            name='astrabot_arbitration',
-            parameters=[{'configPath': arbitration_config}],
-            output='screen',
-        ),
         Node(
             package='tiangong2pro_differential_ik',
             executable='tiangong2pro_rviz_playground_node',

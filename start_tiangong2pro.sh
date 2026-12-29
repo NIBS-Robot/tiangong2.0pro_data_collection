@@ -93,7 +93,6 @@ KILL_PATTERNS=(
   'tiangong2pro_mpc_node'
   'tiangong2pro_mrt_node'
   'tiangong2pro_differential_ik_node'
-  'astrabot_arbitration_node'
   'controller_manager/spawner'
   'robot_state_publisher'
   'ros_gz_bridge'
@@ -105,7 +104,7 @@ KILL_PATTERNS=(
 )
 
 leftover_check() {
-  pgrep -af 'gz sim|gz-sim-server|gz-sim-gui|tiangong2pro_mpc_node|tiangong2pro_mrt_node|tiangong2pro_differential_ik_node|astrabot_arbitration_node|replay_ee_pose\.py' 2>/dev/null
+  pgrep -af 'gz sim|gz-sim-server|gz-sim-gui|tiangong2pro_mpc_node|tiangong2pro_mrt_node|tiangong2pro_differential_ik_node|replay_ee_pose\.py' 2>/dev/null
 }
 
 kill_matching() { # $1=signal $2=pattern — 按模式杀进程, 跳过脚本自身与调用链

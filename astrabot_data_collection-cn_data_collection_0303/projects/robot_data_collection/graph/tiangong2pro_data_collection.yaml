@@ -97,7 +97,7 @@ nodes:
         FPS: 15
         TOKIO_WORKER_THREADS: 5
         # 本机局域网地址（LiveKit 就跑在这台机器上）。这是 DHCP 下发的地址，换网络后要跟着改。
-        LIVEKIT_SERVER_IP: 192.168.1.106
+        LIVEKIT_SERVER_IP: 192.168.1.103
         # 信令端口，与 start_livekit.sh 的 --port 保持一致（默认 7880 已被改为 7882）。
         LIVEKIT_SERVER_PORT: 7882
         # robot_daemon 自己的 token 服务端口，不是 LiveKit 的端口，不要跟着改。

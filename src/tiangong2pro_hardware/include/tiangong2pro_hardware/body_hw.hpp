@@ -3,7 +3,7 @@
 // 天工2.0 Pro 上身真机 ros2_control 硬件接口
 //
 // 把天工官方 SDK (bodyctrl_msgs) 包成 hardware_interface::SystemInterface,
-// 复用 ForwardCommandController。启动时禁止写入，现场显式使能后才发送位置指令。
+// 复用 ForwardCommandController。反馈与指令均有效时发送位置指令。
 #ifndef TIANGONG2PRO_HARDWARE__BODY_HW_HPP_
 #define TIANGONG2PRO_HARDWARE__BODY_HW_HPP_
 
@@ -25,9 +25,6 @@
 
 #include <bodyctrl_msgs/msg/cmd_set_motor_position.hpp>
 #include <bodyctrl_msgs/msg/motor_status_msg.hpp>
-#include <bodyctrl_msgs/msg/power_board_key_status.hpp>
-#include <std_srvs/srv/trigger.hpp>
-#include <std_srvs/srv/set_bool.hpp>
 #include <std_msgs/msg/float64_multi_array.hpp>
 
 namespace tiangong2pro_hardware
@@ -83,10 +80,6 @@ private:
 
   // ---- ROS 回调 ----
   void statusCallback(const bodyctrl_msgs::msg::MotorStatusMsg::SharedPtr msg);
-  void estopCallback(const bodyctrl_msgs::msg::PowerBoardKeyStatus::SharedPtr msg);
-  void clearEstopCallback(
-    const std_srvs::srv::Trigger::Request::SharedPtr req,
-    std_srvs::srv::Trigger::Response::SharedPtr res);
 
   /// 把 <param> 表里的条目取成 double/uint16, 缺省则返回 fallback 并告警。
   std::string paramOr(
@@ -106,14 +99,10 @@ private:
   std::vector<JointConfig> joints_;
   std::string arm_status_topic_{"/arm/status"};
   std::string arm_cmd_topic_{"/arm/cmd_pos"};
-  std::string estop_topic_{"/power/board/key_status"};
-  std::string clear_estop_service_{"~/clear_estop"};
 
   bool readyForOutput() const;
-  rclcpp::Service<std_srvs::srv::SetBool>::SharedPtr enable_srv_;
   rclcpp::Subscription<std_msgs::msg::Float64MultiArray>::SharedPtr command_watch_;
-  std::atomic<std::int64_t> power_ns_{0}, command_ns_{0};
-  std::atomic<bool> enabled_{false}, reset_output_{false};
+  std::atomic<std::int64_t> command_ns_{0};
   bool first_write_{true};  // 仅控制循环访问
 
   double status_timeout_ms_{500.0};   ///< 运行中 /arm/status 断流判据 (激活之后)
@@ -126,8 +115,6 @@ private:
   rclcpp::Node::SharedPtr node_;
   rclcpp::Publisher<bodyctrl_msgs::msg::CmdSetMotorPosition>::SharedPtr cmd_pub_;
   rclcpp::Subscription<bodyctrl_msgs::msg::MotorStatusMsg>::SharedPtr status_sub_;
-  rclcpp::Subscription<bodyctrl_msgs::msg::PowerBoardKeyStatus>::SharedPtr estop_sub_;
-  rclcpp::Service<std_srvs::srv::Trigger>::SharedPtr clear_estop_srv_;
   bodyctrl_msgs::msg::CmdSetMotorPosition cmd_msg_;   ///< 预分配, RT 路径复用
 
   // ---- 接口句柄 (首次 read()/write() 缓存, 之后 RT 路径上零字符串查找) ----
@@ -143,9 +130,7 @@ private:
   std::atomic<std::int64_t> status_stamp_ns_{0};
   std::atomic<bool> status_seen_{false};
 
-  // ---- 急停与激活状态 ----
-  std::atomic<bool> estop_latched_{false};   ///< 闩锁, 只能手动 ~/clear_estop 复位
-  std::atomic<bool> estop_active_{false};    ///< 当前 is_estop || is_remote_estop
+  // ---- 激活状态 ----
   std::atomic<bool> active_{false};
   std::atomic<std::int64_t> t_activated_ns_{0};   ///< 0 = 未激活
 };

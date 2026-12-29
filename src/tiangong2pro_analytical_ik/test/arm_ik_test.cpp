@@ -156,6 +156,21 @@ int main(int argc, char ** argv)
   std::mt19937 rng(20251215);
   constexpr double pi = 3.14159265358979323846;
 
+  const Configuration branch_a{1, 1, 1};
+  const Configuration branch_b{-1, 1, 1};
+  const Configuration merged{0, 1, 1};
+  check(compatibleConfiguration(branch_a, merged), "merged branch is compatible");
+  check(!compatibleConfiguration(branch_a, branch_b), "opposite branch is not compatible");
+  BranchHysteresis hysteresis(3);
+  check(!hysteresis.accepts(branch_a, branch_b), "first branch switch cycle deferred");
+  check(!hysteresis.accepts(branch_a, branch_b), "second branch switch cycle deferred");
+  check(hysteresis.accepts(branch_a, branch_b), "confirmed branch switch accepted");
+  hysteresis.reset();
+  check(!hysteresis.accepts(branch_a, branch_b), "pending switch restarted");
+  check(hysteresis.accepts(branch_a, branch_a), "same branch clears pending switch");
+  check(!hysteresis.accepts(branch_a, branch_b), "pending switch restarts after same branch");
+  check(hysteresis.accepts(branch_a, merged), "merged branch switches immediately");
+
   for (Side side : {Side::Left, Side::Right}) {
     const bool left = side == Side::Left;
     const std::string suffix = left ? "_l" : "_r";

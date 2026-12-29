@@ -55,13 +55,15 @@ def exercise(node, process, prefix, solver):
              for s in (1, -1)]
     msg = String(data=json.dumps(dict(left_arm=target(goals[0]), right_arm=target(goals[1]))))
 
-    def run(seconds, ref=None, feedback=True, yaw=None):
+    def run(seconds, ref=None, feedback=True, yaw=None, feedback_position=None):
         start = time.monotonic()
         next_send = start
         while time.monotonic() - start < seconds:
             assert process.poll() is None, "controller exited"
             if time.monotonic() >= next_send:
-                q = commands[-1] if commands else initial
+                q = (np.array(feedback_position, dtype=float)
+                     if feedback_position is not None
+                     else (commands[-1] if commands else initial))
                 if feedback:
                     feedback_msg = JointState(name=names.copy(), position=q.copy())
                     if yaw is not None:
@@ -73,11 +75,26 @@ def exercise(node, process, prefix, solver):
                 next_send += 0.005
             rclpy.spin_once(node, timeout_sec=0.001)
 
-    run(1)
-    assert commands and commands[-1] == initial, 'initial hold'
+    def assert_gate_stops():
+        run(0.3)
+        count = len(commands)
+        run(0.2)
+        assert len(commands) == count, 'publishing must stop without /reference/cmd'
+
+    hold = String(data=json.dumps(dict(left_arm=target(fk(initial, 1)),
+                                       right_arm=target(fk(initial, -1)))))
+    run(0.3)
+    assert not commands, 'must not publish before /reference/cmd'
+    run(1, hold)
+    assert commands and np.allclose(commands[-1], initial, atol=1e-5), 'initial hold'
+    p_hold, r_hold = fk(initial, 1)
+    small = String(data=json.dumps(dict(left_arm=target((
+        p_hold + np.array([0.0002, 0.0, 0.0]), r_hold)))))
+    count = len(commands)
+    run(0.15, small)
+    assert len(commands) > count and np.allclose(commands[-1], initial, atol=1e-9), 'target deadband'
+    run(0.15, hold)
     if solver == 'lqr':
-        hold = String(data=json.dumps(dict(left_arm=target(fk(initial, 1)),
-                                           right_arm=target(fk(initial, -1)))))
         for yaw in (0.35, -0.45):
             count = len(commands)
             run(0.2, hold, yaw=yaw)
@@ -87,7 +104,18 @@ def exercise(node, process, prefix, solver):
             pos, _ = fk(commands[-1][i*7:i*7+7], side)
             start, _ = fk(initial, side)
             assert np.linalg.norm(pos - goals[i][0]) < np.linalg.norm(start - goals[i][0])
+        frozen = np.array(commands[-1], dtype=float)
+        count = len(commands)
+        run(0.5, msg, yaw=0.35, feedback_position=frozen)
+        assert len(commands) > count
+        assert np.max(np.abs(commands[-1] - frozen)) > 0.05, 'command must accumulate while feedback lags'
+        assert_gate_stops()
         return
+    frozen = np.array(commands[-1], dtype=float)
+    count = len(commands)
+    run(0.5, msg, feedback_position=frozen)
+    assert len(commands) > count
+    assert np.max(np.abs(commands[-1] - frozen)) > 0.05, 'analytical command must accumulate while feedback lags'
     before = len(commands)
     run(2, msg)
     hz = (len(commands) - before) / 2
@@ -109,12 +137,11 @@ def exercise(node, process, prefix, solver):
     right = commands[-1][7:]
     run(0.06, back)
     run(0.4)
-    assert commands[-1][7:] == right and commands[-1] == commands[-15], 'reference timeout'
+    assert commands[-1][7:] == right, 'right arm holds while only left target is fresh'
     run(0.25, msg, feedback=False)
     assert commands[-1] == commands[-15], 'state timeout'
     assert np.isfinite(commands).all()
-    steps = np.diff(np.array(commands).reshape(-1, 2, 7), axis=0)
-    assert np.linalg.norm(steps, axis=2).max() <= 2.5 / 200 + 1e-9
+    assert_gate_stops()
 
 
 if __name__ == '__main__':

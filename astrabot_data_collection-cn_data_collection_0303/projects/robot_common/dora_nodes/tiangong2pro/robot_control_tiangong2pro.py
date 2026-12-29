@@ -13,7 +13,7 @@ surface replaced:
   gripper is opt-in via GRIPPER_CMD_TOPIC_LEFT / GRIPPER_CMD_TOPIC_RIGHT so the same
   code runs on the simulation stack (which has no gripper).
 
-The /reference/pose JSON contains torso-relative poses (metres, xyzw).
+The /reference/cmd JSON contains torso-relative poses (metres, xyzw).
 """
 import os
 import time
@@ -92,21 +92,19 @@ class Tiangong2ProRobotController(Node):
 
     def _init_ros_components(self):
         # publishers
-        real_arms = os.getenv('TIANGONG_REAL_ARMS') == '1'
         self.pub_dict = {
-            'action': self.create_publisher(String, "/reference/pose", 10),
-            'arm_cmd': None if real_arms else self.create_publisher(Float64MultiArray, self.ARM_CMD_TOPIC, 10),
+            'action': self.create_publisher(String, "/reference/cmd", 10),
+            'arm_cmd': self.create_publisher(Float64MultiArray, self.ARM_CMD_TOPIC, 10),
             'vr_left_ee': self.create_publisher(Pose, "/tiangong2pro/left_ee_vr/pose", 10),
             'vr_right_ee': self.create_publisher(Pose, "/tiangong2pro/right_ee_vr/pose", 10),
             'fiter_left_ee': self.create_publisher(Pose, "/tiangong2pro/left_ee_filter/pose", 10),
             'fiter_right_ee': self.create_publisher(Pose, "/tiangong2pro/right_ee_filter/pose", 10),
         }
 
-        # Gripper command publishers are opt-in: the simulation stack has no gripper,
-        # the real robot topics are configured via env.
+        # Gripper command publishers are configured via GRIPPER_CMD_TOPIC_*.
         for side, var in (('left', "GRIPPER_CMD_TOPIC_LEFT"), ('right', "GRIPPER_CMD_TOPIC_RIGHT")):
             topic = os.getenv(var, "").strip()
-            if topic and not real_arms:
+            if topic:
                 self.pub_dict[f'{side}_gripper'] = self.create_publisher(Float64, topic, 10)
                 print(f"[tiangong2pro_robot_controller]: {side} gripper command topic: {topic}")
             else:
@@ -278,7 +276,7 @@ class Tiangong2ProRobotController(Node):
         abs_vr_pose = self.ee_states[side]['origin'] * self.fixed_teleop_to_ee.inverse() * tf_teleop * self.fixed_teleop_to_ee
 
         # Keep the raw target around: step_teleop reads it back (it is what
-        # /reference/pose carries when the filter is off) and it is the pose
+        # /reference/cmd carries when the filter is off) and it is the pose
         # broadcast as BASE_LINK -> *_vr_target in TF.
         self.ee_states[side]['vr_ee_pose'] = abs_vr_pose
 
@@ -515,7 +513,7 @@ class Tiangong2ProRobotController(Node):
 
         filtered=False broadcasts abs_vr_pose, the unfiltered target computed in
         abs_quat_to_rot6d; filtered=True broadcasts the sliding-window smoothed
-        pose, which is the one actually handed to /reference/pose. Both are
+        pose, which is the one actually handed to /reference/cmd. Both are
         expressed in the waist_yaw_link frame, so RViz can overlay them on the measured
         left/right_tcp_link to spot a teleop frame mismatch.
         """
@@ -582,8 +580,6 @@ class Tiangong2ProRobotController(Node):
         tiangong2pro_hardware forwards to the vendor driver, then refresh the
         anchors from measured torso-relative TF.
         """
-        if self.pub_dict['arm_cmd'] is None:
-            return
         start = np.array([self.joint_positions[side] for side in ('left', 'right')], dtype=float)
         target = np.array([self.INITIAL_JOINTS[side] for side in ('left', 'right')], dtype=float)
 

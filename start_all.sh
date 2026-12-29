@@ -2,7 +2,7 @@
 # ============================================================================
 # start_all.sh — 真机一键启动: 按顺序拉起各 start_*.sh (见 CLAUDE.md "Running the stack")
 #
-# 每步后台运行并单独写日志; 等待 DELAY 秒 (默认 5, 可用环境变量覆盖) 再起下一步。
+# 每步后台运行并单独写日志; 等待 DELAY 秒 (默认 3, 可用环境变量覆盖) 再起下一步。
 #
 # 用法:
 #   ./start_all.sh              # 启动全部, Ctrl-C 一次性停掉
@@ -16,6 +16,7 @@ SCRIPTS=(
   start_differential_ik.sh
   start_livekit.sh
   start_livekit_srv.sh
+  start_data_collection.sh
 )
 
 LOG_DIR="logs/start_all_$(date +%Y%m%d_%H%M%S)"

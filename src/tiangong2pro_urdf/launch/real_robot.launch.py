@@ -14,7 +14,7 @@ Gazebo 不在了就没人做的事:
     robot_state_publisher               →  robot_state_publisher
     spawner x2                          →  spawner x2 (同名同参数)
 
-先启动厂商 body_control。硬件插件默认禁止输出，激活控制器后还需显式使能。
+先启动厂商 body_control。控制器激活且反馈与指令均有效后，硬件插件自动输出。
 
 用法:
     ros2 launch tiangong2pro_urdf real_robot.launch.py

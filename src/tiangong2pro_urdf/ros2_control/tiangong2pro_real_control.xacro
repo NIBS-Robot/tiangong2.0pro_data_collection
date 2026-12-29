@@ -52,14 +52,8 @@
         <!-- ===================== 话题 ===================== -->
         <!-- 关节状态: bodyctrl_msgs/MotorStatusMsg -->
         <param name="arm_status_topic">/arm/status</param>
-        <!-- 位置指令在硬件插件显式使能后发布。断流后的驱动行为由厂商决定。 -->
+        <!-- 位置指令在反馈和指令都有效时发布。断流后的驱动行为由厂商决定。 -->
         <param name="arm_cmd_topic">/arm/cmd_pos</param>
-        <!-- 软急停: bodyctrl_msgs/PowerBoardKeyStatus。
-             硬件接口收到急停后会闩锁并停止下发指令, 复位靠下面的服务。 -->
-        <param name="estop_topic">/power/board/key_status</param>
-        <!-- 手动复位急停闩锁的服务 (相对名, 实际名字取决于本组件 node 名;
-             用 `ros2 service list | grep clear_estop` 查) -->
-        <param name="clear_estop_service">~/clear_estop</param>
 
         <!-- ===================== 限幅 ===================== -->
         <!-- /arm/status 运行中断流判据 [ms]。已在正常收数据的前提下, 超过这么久

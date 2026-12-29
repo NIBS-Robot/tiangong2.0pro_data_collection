@@ -101,8 +101,6 @@ bool Tiangong2ProBodyHW::readCommonParams(
 {
   arm_status_topic_ = paramOr(p, "arm_status_topic", arm_status_topic_);
   arm_cmd_topic_ = paramOr(p, "arm_cmd_topic", arm_cmd_topic_);
-  estop_topic_ = paramOr(p, "estop_topic", estop_topic_);
-  clear_estop_service_ = paramOr(p, "clear_estop_service", clear_estop_service_);
   status_timeout_ms_ = paramDouble(p, "status_timeout_ms", status_timeout_ms_);
   status_startup_timeout_ms_ =
     paramDouble(p, "status_startup_timeout_ms", status_startup_timeout_ms_);
@@ -241,9 +239,9 @@ hardware_interface::CallbackReturn Tiangong2ProBodyHW::on_init(
 
   RCLCPP_INFO(
     get_logger(),
-    "初始化完成: %zu 个臂关节 | status=%s cmd=%s estop=%s 断流阈值=%.0f ms (启动期 %.0f ms)",
-    joints_.size(), arm_status_topic_.c_str(), arm_cmd_topic_.c_str(), estop_topic_.c_str(),
-    status_timeout_ms_, status_startup_timeout_ms_);
+    "初始化完成: %zu 个臂关节 | status=%s cmd=%s 断流阈值=%.0f ms (启动期 %.0f ms)",
+    joints_.size(), arm_status_topic_.c_str(), arm_cmd_topic_.c_str(), status_timeout_ms_,
+    status_startup_timeout_ms_);
   return hardware_interface::CallbackReturn::SUCCESS;
 }
 
@@ -273,49 +271,18 @@ hardware_interface::CallbackReturn Tiangong2ProBodyHW::on_configure(
     arm_status_topic_, sub_qos,
     [this](bodyctrl_msgs::msg::MotorStatusMsg::SharedPtr msg) { statusCallback(msg); });
 
-  if (!estop_topic_.empty()) {
-    estop_sub_ = node_->create_subscription<bodyctrl_msgs::msg::PowerBoardKeyStatus>(
-      estop_topic_, sub_qos,
-      [this](bodyctrl_msgs::msg::PowerBoardKeyStatus::SharedPtr msg) { estopCallback(msg); });
-  }
-
   // ForwardCommandController holds the last value, so timestamp actual input arrivals.
   command_watch_ = node_->create_subscription<std_msgs::msg::Float64MultiArray>(
     "/tiangong2pro_arm_forward_position_controller/commands", rclcpp::QoS(1).best_effort(),
     [this](std_msgs::msg::Float64MultiArray::SharedPtr msg) {
-      if (msg->data.size() != joints_.size() || command_watch_->get_publisher_count() != 1 ||
+      if (msg->data.size() != joints_.size() ||
         !std::all_of(msg->data.begin(), msg->data.end(), [](double q) {return std::isfinite(q);}))
       {
         command_ns_ = 0;
-        enabled_ = false;
         return;
       }
       command_ns_ = nowNs();
     });
-  enable_srv_ = node_->create_service<std_srvs::srv::SetBool>(
-    "/tiangong2pro/enable_arms",
-    [this](std_srvs::srv::SetBool::Request::SharedPtr req,
-           std_srvs::srv::SetBool::Response::SharedPtr res) {
-      if (req->data && (!readyForOutput() || node_->count_publishers(arm_cmd_topic_) != 1 ||
-        node_->count_publishers("/joint_states") != 1 || command_watch_->get_publisher_count() != 1))
-      {
-        res->message = "拒绝使能，请检查反馈、急停、控制器和重复发布者";
-        res->success = false;
-        return;
-      }
-      if (req->data && !enabled_) {
-        reset_output_ = true;
-      }
-      enabled_ = req->data;
-      res->success = true;
-      res->message = req->data ? "已请求使能，请检查硬件日志确认首帧" : "已禁止双臂输出";
-    });
-
-  clear_estop_srv_ = node_->create_service<std_srvs::srv::Trigger>(
-    clear_estop_service_,
-    [this](
-      const std_srvs::srv::Trigger::Request::SharedPtr req,
-      std_srvs::srv::Trigger::Response::SharedPtr res) { clearEstopCallback(req, res); });
 
   // 把本组件的 node 挂到 controller_manager 的执行器上, 回调才会被 spin 到。
   // 基类不会自动做这件事 —— params.executor 就是为此提供的。
@@ -331,14 +298,13 @@ hardware_interface::CallbackReturn Tiangong2ProBodyHW::on_configure(
     RCLCPP_ERROR(
       get_logger(),
       "controller_manager 的 executor 已失效, 无法挂载 node —— 回调不会被 spin, "
-      "状态与软急停都不会生效。");
+      "状态回调不会生效。");
     return hardware_interface::CallbackReturn::ERROR;
   }
 
   RCLCPP_INFO(
-    get_logger(), "已配置: node='%s' 订阅 %s / %s, 发布 %s, 服务 %s",
-    node_->get_name(), arm_status_topic_.c_str(), estop_topic_.c_str(),
-    arm_cmd_topic_.c_str(), clear_estop_service_.c_str());
+    get_logger(), "已配置: node='%s' 订阅 %s, 发布 %s", node_->get_name(),
+    arm_status_topic_.c_str(), arm_cmd_topic_.c_str());
   return hardware_interface::CallbackReturn::SUCCESS;
 }
 
@@ -351,11 +317,10 @@ hardware_interface::CallbackReturn Tiangong2ProBodyHW::on_activate(
     return hardware_interface::CallbackReturn::ERROR;
   }
 
-  enabled_ = false;
   first_write_ = true;
   t_activated_ns_.store(nowNs(), std::memory_order_relaxed);
   active_.store(true, std::memory_order_release);
-  RCLCPP_INFO(get_logger(), "硬件已激活，等待 /tiangong2pro/enable_arms 使能。");
+  RCLCPP_INFO(get_logger(), "硬件已激活，反馈与指令有效后自动输出。");
   return hardware_interface::CallbackReturn::SUCCESS;
 }
 
@@ -365,7 +330,6 @@ hardware_interface::CallbackReturn Tiangong2ProBodyHW::on_deactivate(
   active_.store(false, std::memory_order_release);
   t_activated_ns_.store(0, std::memory_order_relaxed);
 
-  enabled_ = false;
   RCLCPP_WARN(get_logger(), "已停止向 %s 发送指令", arm_cmd_topic_.c_str());
   return hardware_interface::CallbackReturn::SUCCESS;
 }
@@ -385,7 +349,6 @@ void Tiangong2ProBodyHW::statusCallback(const bodyctrl_msgs::msg::MotorStatusMsg
     for (std::size_t i = 0; i < joints_.size(); ++i) {
       if (joints_[i].motor_id == s.name) {
         if (seen[i] || s.error || !std::isfinite(s.pos) || !std::isfinite(s.speed)) {
-          enabled_ = false;
           status_seen_ = false;
           return;
         }
@@ -399,7 +362,6 @@ void Tiangong2ProBodyHW::statusCallback(const bodyctrl_msgs::msg::MotorStatusMsg
 
   for (std::size_t i = 0; i < joints_.size(); ++i) {
     if (!seen[i]) {
-      enabled_ = false;
       status_seen_ = false;
       return;
     }
@@ -414,53 +376,10 @@ void Tiangong2ProBodyHW::statusCallback(const bodyctrl_msgs::msg::MotorStatusMsg
   status_seen_.store(true, std::memory_order_release);
 }
 
-void Tiangong2ProBodyHW::estopCallback(
-  const bodyctrl_msgs::msg::PowerBoardKeyStatus::SharedPtr msg)
-{
-  const bool active = msg->is_estop.data || msg->is_remote_estop.data;
-  estop_active_.store(active, std::memory_order_relaxed);
-
-  power_ns_ = msg->is_power_on.data ? nowNs() : 0;
-  if (active || !msg->is_power_on.data ||
-    (enabled_ && (node_->count_publishers(arm_cmd_topic_) != 1 ||
-    node_->count_publishers("/joint_states") != 1))) {
-    enabled_ = false;
-  }
-  if (active && !estop_latched_.exchange(true, std::memory_order_acq_rel)) {
-    RCLCPP_ERROR(
-      get_logger(),
-      "检测到急停 (is_estop=%d is_remote_estop=%d): 已闩锁并停止下发指令。"
-      "排除后需手动调用 '%s' 复位。",
-      static_cast<int>(msg->is_estop.data), static_cast<int>(msg->is_remote_estop.data),
-      clear_estop_service_.c_str());
-  }
-  if (!msg->is_power_on.data) {
-    RCLCPP_WARN_THROTTLE(
-      get_logger(), *get_clock(), 5000, "%s 报告 is_power_on=false (机体未上电)。",
-      estop_topic_.c_str());
-  }
-}
-
-void Tiangong2ProBodyHW::clearEstopCallback(
-  const std_srvs::srv::Trigger::Request::SharedPtr /*req*/,
-  std_srvs::srv::Trigger::Response::SharedPtr res)
-{
-  if (estop_active_ || power_ns_ == 0 || nowNs() - power_ns_ > 3000000000LL) {
-    res->success = false;
-    res->message = "急停仍有效或电源板状态不可用";
-    return;
-  }
-  estop_latched_ = false;
-  res->success = true;
-  res->message = "急停锁存已清除，仍需重新使能";
-}
-
 bool Tiangong2ProBodyHW::readyForOutput() const
 {
   const auto now = nowNs();
-  return active_ && status_seen_ && !estop_latched_ && !estop_active_ &&
-    power_ns_ > 0 && now - power_ns_ < 3000000000LL &&
-    command_ns_ > 0 && now - command_ns_ < 100000000LL &&
+  return active_ && status_seen_ && command_ns_ > 0 && now - command_ns_ < 100000000LL &&
     now - status_stamp_ns_ < 100000000LL;
 }
 
@@ -551,27 +470,18 @@ hardware_interface::return_type Tiangong2ProBodyHW::write(
     return hardware_interface::return_type::ERROR;
   }
 
-  if (!enabled_ || !readyForOutput()) {
-    if (enabled_.exchange(false)) {
-      RCLCPP_ERROR(get_logger(), "状态或指令失效，已撤销使能");
-    }
+  if (!readyForOutput()) {
     first_write_ = true;
     return hardware_interface::return_type::OK;
-  }
-  if (reset_output_.exchange(false)) {
-    first_write_ = true;
   }
   double measured[kMaxJoints];
   snapshotPositions(measured);
   for (std::size_t i = 0; i < joints_.size(); ++i) {
     double target = 0.0;
-    if (!get_command(pos_cmd_handle_[i], target, false) || !std::isfinite(target) ||
-      std::abs(target - measured[i]) > (first_write_ ? 0.01 : 0.05) ||
-      (!first_write_ && std::abs(target - cmd_msg_.cmds[i].pos) > 0.01))
+    if (!get_command(pos_cmd_handle_[i], target, false) || !std::isfinite(target))
     {
-      enabled_ = false;
       first_write_ = true;
-      RCLCPP_ERROR(get_logger(), "关节 %zu 指令无效或偏差过大，已撤销使能", i);
+      RCLCPP_ERROR(get_logger(), "关节 %zu 指令无效，重新对齐实测角", i);
       return hardware_interface::return_type::OK;
     }
     const auto & cfg = joints_[i];
@@ -582,13 +492,15 @@ hardware_interface::return_type Tiangong2ProBodyHW::write(
     c.cur = static_cast<float>(cfg.cur);
   }
 
+  if (!readyForOutput()) {
+    first_write_ = true;
+    return hardware_interface::return_type::OK;
+  }
   cmd_msg_.header.stamp = time;
-  if (enabled_ && readyForOutput()) {
-    cmd_pub_->publish(cmd_msg_);
-    if (first_write_) {
-      RCLCPP_INFO(get_logger(), "已从实测关节角开始输出");
-      first_write_ = false;
-    }
+  cmd_pub_->publish(cmd_msg_);
+  if (first_write_) {
+    RCLCPP_INFO(get_logger(), "已从实测关节角开始输出");
+    first_write_ = false;
   }
   return hardware_interface::return_type::OK;
 }

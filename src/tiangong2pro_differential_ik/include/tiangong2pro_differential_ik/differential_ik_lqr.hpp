@@ -17,10 +17,6 @@ struct LqrConfig
   double position_weight{400.0};
   double orientation_weight{16.0};
   double velocity_weight{1.0};
-  double max_linear_speed{0.25};
-  double max_angular_speed{0.75};
-  double max_joint_speed{2.0};
-  double nullspace_max_speed{0.5};
 };
 
 struct LqrResult
@@ -31,13 +27,6 @@ struct LqrResult
   bool saturated{false};
   double nullspace_speed{0.0};
 };
-
-template<typename Derived>
-inline double normLimitScale(const Eigen::MatrixBase<Derived> & vector, double max_norm)
-{
-  const double norm = vector.norm();
-  return norm > max_norm ? max_norm / norm : 1.0;
-}
 
 inline Eigen::VectorXd lqrVelocity(
   const Eigen::Ref<const Eigen::MatrixXd> & jacobian,
@@ -51,11 +40,10 @@ inline Eigen::VectorXd lqrVelocity(
     throw std::invalid_argument("LQR inputs must be finite");
   }
   for (double value : {dt, config.position_weight, config.orientation_weight,
-      config.velocity_weight, config.max_linear_speed, config.max_angular_speed,
-      config.max_joint_speed})
+      config.velocity_weight})
   {
     if (!std::isfinite(value) || value <= 0.0) {
-      throw std::invalid_argument("LQR period, weights and limits must be finite and positive");
+      throw std::invalid_argument("LQR period and weights must be finite and positive");
     }
   }
 
@@ -82,21 +70,13 @@ inline Eigen::VectorXd lqrVelocity(
   return svd.matrixV() * modes;
 }
 
-inline void limitSpeeds(
-  LqrResult & result, const Eigen::Ref<const Eigen::MatrixXd> & jacobian,
-  const LqrConfig & config)
+inline void updateTaskVelocity(
+  LqrResult & result, const Eigen::Ref<const Eigen::MatrixXd> & jacobian)
 {
   result.task_velocity = jacobian * result.dq;
   if (!result.dq.allFinite() || !result.task_velocity.allFinite()) {
     throw std::runtime_error("Non-finite LQR output");
   }
-  const double scale = std::min({
-    normLimitScale(result.task_velocity.head<3>(), config.max_linear_speed),
-    normLimitScale(result.task_velocity.tail<3>(), config.max_angular_speed),
-    normLimitScale(result.dq, config.max_joint_speed)});
-  result.dq *= scale;
-  result.task_velocity *= scale;
-  result.saturated = result.saturated || scale < 1.0;
 }
 
 inline LqrResult computeLqrStep(
@@ -126,7 +106,7 @@ inline LqrResult computeLqrStep(
         result.dq[i] = fixed[i];
       }
     }
-    limitSpeeds(result, jacobian, config);
+    updateTaskVelocity(result, jacobian);
     if (!bounded) {
       break;
     }
@@ -148,23 +128,21 @@ inline LqrResult computeLqrStep(
   if (clipped.size()) {
     // Half compensation damps abrupt changes when the set of free joints changes.
     result.dq = 0.5 * (clipped + result.dq);
-    limitSpeeds(result, jacobian, config);
+    updateTaskVelocity(result, jacobian);
   }
   // Reuse the diagnostic SVD of the original Jacobian, even after a bounded solve.
   Eigen::JacobiSVD<Eigen::MatrixXd> svd(
     jacobian, posture_velocity.size() ? Eigen::ComputeFullV : 0);
   result.min_singular_value = svd.singularValues().minCoeff();
   if (posture_velocity.size()) {
-    if (posture_velocity.size() != jacobian.cols() || !posture_velocity.allFinite() ||
-      !std::isfinite(config.nullspace_max_speed) || config.nullspace_max_speed <= 0.0)
+    if (posture_velocity.size() != jacobian.cols() || !posture_velocity.allFinite())
     {
-      throw std::invalid_argument("Invalid nullspace velocity or speed limit");
+      throw std::invalid_argument("Invalid nullspace velocity");
     }
     const auto basis = svd.matrixV().rightCols(jacobian.cols() - svd.rank());
     const Eigen::VectorXd secondary = basis * (basis.transpose() * posture_velocity);
     // Scale the whole secondary step. Per-joint clipping would break J * secondary = 0.
-    const double remaining = std::max(0.0, config.max_joint_speed - result.dq.norm());
-    double scale = normLimitScale(secondary, std::min(config.nullspace_max_speed, remaining));
+    double scale = 1.0;
     if (bounded) {
       for (Eigen::Index i = 0; i < secondary.size(); ++i) {
         if (secondary[i] > 0.0) {

@@ -17,7 +17,6 @@ find_package(rclcpp REQUIRED)
 find_package(rclcpp_lifecycle REQUIRED)
 find_package(bodyctrl_msgs REQUIRED)
 find_package(std_msgs REQUIRED)
-find_package(std_srvs REQUIRED)
 
 add_library(${PROJECT_NAME} SHARED
   src/body_hw.cpp
@@ -33,7 +32,6 @@ ament_target_dependencies(${PROJECT_NAME}
   rclcpp_lifecycle
   bodyctrl_msgs
   std_msgs
-  std_srvs
 )
 
 # 让 pluginlib 能在运行时找到 tiangong2pro_hardware/Tiangong2ProBodyHW
@@ -44,7 +42,6 @@ install(TARGETS ${PROJECT_NAME}
   LIBRARY DESTINATION lib
   RUNTIME DESTINATION bin
 )
-install(DIRECTORY launch DESTINATION share/${PROJECT_NAME})
 install(DIRECTORY include/
   DESTINATION include
 )
@@ -58,7 +55,6 @@ ament_export_dependencies(
   rclcpp_lifecycle
   bodyctrl_msgs
   std_msgs
-  std_srvs
 )
 
 ament_package()

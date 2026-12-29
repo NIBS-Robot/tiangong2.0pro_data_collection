@@ -63,19 +63,57 @@ class TestArmFrame(unittest.TestCase):
                                  ('waist_yaw_link', 'right_tcp_link')])
 
 
-class TestRealGrip(unittest.TestCase):
-    def test_lost_hand_must_release_before_resuming(self):
+class TestInputTimeout(unittest.TestCase):
+    def test_lost_input_reanchors_without_release_gate(self):
         node = Tiangong2ProRobotNode.__new__(Tiangong2ProRobotNode)
-        node.real_arms = True
         node.last_input = {"left": -1., "right": -1.}
         node.arm_step_flags = {"left": True, "right": False}
-        node.require_release = dict.fromkeys(node.arm_step_flags, False)
         anchors = []
         node.robot = SimpleNamespace(set_new_origin=anchors.append, step_teleop=self.fail)
         node._handle_step_tick()
         self.assertEqual(anchors, ["left"])
         self.assertFalse(node.arm_step_flags["left"])
-        self.assertTrue(node.require_release["left"])
+
+
+class TestActionGate(unittest.TestCase):
+    def test_first_valid_action_is_accepted(self):
+        node = Tiangong2ProRobotNode.__new__(Tiangong2ProRobotNode)
+        node.config = NodeConfig(
+            teleop_mode=True,
+            output_raw_vr=True,
+            output_filter_vr=False,
+        )
+        node.last_input = {"left": 0., "right": 0.}
+        node.arm_step_flags = {"left": False, "right": False}
+        node.reset_count = 0
+        calls = []
+        node.robot = SimpleNamespace(
+            step_gripper=lambda action, side: calls.append(("grip", side)),
+            get_state=lambda: calls.append(("state",)),
+            set_new_origin=lambda side: calls.append(("origin", side)),
+            abs_quat_to_rot6d=lambda *args, **kwargs: None,
+            ee_states={
+                side: {
+                    "origin": SimpleNamespace(translation=np.zeros(3)),
+                    "vr_ee_pose": SimpleNamespace(translation=np.zeros(3)),
+                }
+                for side in ("left", "right")
+            },
+            sw_pose_filters={
+                "left": SimpleNamespace(reset_state=lambda: calls.append(("filter", "left"))),
+                "right": SimpleNamespace(reset_state=lambda: None),
+            },
+        )
+        event = {
+            "metadata": {"is_valid": True},
+            "value": SimpleNamespace(to_numpy=lambda: np.zeros(8)),
+        }
+
+        node._handle_teleop_action(event, "left")
+
+        self.assertTrue(node.arm_step_flags["left"])
+        self.assertGreater(node.last_input["left"], 0.0)
+        self.assertIn(("origin", "left"), calls)
 
 
 class TestActionSource(unittest.TestCase):
