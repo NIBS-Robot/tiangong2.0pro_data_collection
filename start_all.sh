@@ -16,7 +16,7 @@ SCRIPTS=(
   start_differential_ik.sh
   start_livekit.sh
   start_livekit_srv.sh
-  start_data_collection.sh
+  # start_data_collection.sh
 )
 
 LOG_DIR="logs/start_all_$(date +%Y%m%d_%H%M%S)"
